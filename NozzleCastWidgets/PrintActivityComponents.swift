@@ -145,6 +145,7 @@ struct BuildUpThumbnail: View {
     /// The cover fitted inside the tile (it's already trimmed, so cropping it would cut off the
     /// model): greyed out, with the colour refilled from the bottom up to the print height and a
     /// glowing edge on top. The fill follows the image, which is the model's own height.
+    @ViewBuilder
     private func model(_ cover: CoverArt) -> some View {
         let inset = min(width, height) * Self.insetRatio
         let boxWidth = width - inset * 2, boxHeight = height - inset * 2
@@ -153,7 +154,16 @@ struct BuildUpThumbnail: View {
         let modelHeight = fitsWidth ? boxWidth / cover.aspectRatio : boxHeight
         let filled = modelHeight * (showsBuildUp ? fraction : 1)
 
-        return ZStack(alignment: .bottom) {
+        if !showsBuildUp {
+            // The widget's plain cover: grayscale and mask effects pull the image back into the
+            // Tinted/Clear accent group (a white silhouette on the light backdrop), so none here.
+            cover.image
+                .resizable()
+                .interpolation(.high)
+                .widgetAccentedRenderingMode(.fullColor)
+                .frame(width: modelWidth, height: modelHeight)
+        } else {
+            ZStack(alignment: .bottom) {
             // `.fullColor`: in a Tinted/Clear home screen the widget would otherwise flatten the
             // cover to one accent colour, a blank square (no effect in the Live Activity).
             cover.image
@@ -181,6 +191,7 @@ struct BuildUpThumbnail: View {
             }
         }
         .frame(width: modelWidth, height: modelHeight)
+        }
     }
 }
 
