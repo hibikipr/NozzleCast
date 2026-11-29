@@ -127,7 +127,18 @@ private struct StockSmallView: View {
         let columns = slots.count <= 4 ? 2 : 3
         let lowCount = slots.reduce(0) { $0 + ($1.tray.isLow == true ? 1 : 0) }
 
-        VStack(alignment: .leading, spacing: 8) {
+        // The small canvas differs by device (an iPad mini's is shorter than an iPhone's), so try
+        // the roomy layout first and fall back to smaller rings rather than clip the labels.
+        ViewThatFits(in: .vertical) {
+            content(slots: slots, columns: columns, lowCount: lowCount, ring: columns == 2 ? 44 : 30, gap: 8)
+            content(slots: slots, columns: columns, lowCount: lowCount, ring: columns == 2 ? 34 : 26, gap: 4)
+            content(slots: slots, columns: columns, lowCount: lowCount, ring: columns == 2 ? 28 : 22, gap: 3)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func content(slots: [AMSSlot], columns: Int, lowCount: Int, ring: CGFloat, gap: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: gap) {
             HStack {
                 Text(printer.printerName)
                     .font(.caption.weight(.semibold))
@@ -137,13 +148,12 @@ private struct StockSmallView: View {
                 Spacer(minLength: 4)
                 LowBadge(count: lowCount)
             }
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: 6) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: gap) {
                 ForEach(slots) { slot in
-                    StockRing(tray: slot.tray, size: columns == 2 ? 44 : 30)
+                    StockRing(tray: slot.tray, size: ring)
                 }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
@@ -195,6 +205,15 @@ private struct StockMediumView: View {
     let capturedAt: Date?
 
     var body: some View {
+        // On a shorter canvas (iPad mini) the staleness stamp is the first thing to go.
+        ViewThatFits(in: .vertical) {
+            content(showsStamp: true)
+            content(showsStamp: false)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func content(showsStamp: Bool) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
                 PrinterHeader(printer: printer, trailing: nil)
@@ -202,9 +221,8 @@ private struct StockMediumView: View {
             }
             StockList(printers: [printer], rowLimit: 4, showsPrinterNames: false)
             Spacer(minLength: 0)
-            StaleStamp(capturedAt: capturedAt, compact: true)
+            if showsStamp { StaleStamp(capturedAt: capturedAt, compact: true) }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
@@ -213,6 +231,18 @@ private struct StockLargeView: View {
     let capturedAt: Date?
 
     var body: some View {
+        // An iPad mini's large canvas is shorter than an iPhone's: show fewer rows, then drop the
+        // staleness stamp, instead of letting WidgetKit clip the top and bottom.
+        ViewThatFits(in: .vertical) {
+            content(rowLimit: 11, showsStamp: true)
+            content(rowLimit: 9, showsStamp: true)
+            content(rowLimit: 8, showsStamp: false)
+            content(rowLimit: 7, showsStamp: false)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func content(rowLimit: Int, showsStamp: Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text("FILAMENT IN AMS")
@@ -222,14 +252,15 @@ private struct StockLargeView: View {
                 Spacer()
                 LowBadge(count: printers.reduce(0) { $0 + $1.lowCount })
             }
-            StockList(printers: printers, rowLimit: 11, showsPrinterNames: true)
+            StockList(printers: printers, rowLimit: rowLimit, showsPrinterNames: true)
             Spacer(minLength: 0)
-            HStack {
-                Spacer()
-                StaleStamp(capturedAt: capturedAt)
+            if showsStamp {
+                HStack {
+                    Spacer()
+                    StaleStamp(capturedAt: capturedAt)
+                }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 

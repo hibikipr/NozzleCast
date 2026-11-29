@@ -154,15 +154,19 @@ struct BuildUpThumbnail: View {
         let filled = modelHeight * (showsBuildUp ? fraction : 1)
 
         return ZStack(alignment: .bottom) {
+            // `.fullColor`: in a Tinted/Clear home screen the widget would otherwise flatten the
+            // cover to one accent colour, a blank square (no effect in the Live Activity).
             cover.image
                 .resizable()
                 .interpolation(.high)
+                .widgetAccentedRenderingMode(.fullColor)
                 .frame(width: modelWidth, height: modelHeight)
                 .grayscale(1)
                 .opacity(cover.backdropIsLight ? 0.4 : 0.32)
             cover.image
                 .resizable()
                 .interpolation(.high)
+                .widgetAccentedRenderingMode(.fullColor)
                 .frame(width: modelWidth, height: modelHeight)
                 .mask(alignment: .bottom) {
                     Rectangle().frame(height: filled)
