@@ -1,6 +1,8 @@
 import Foundation
 
 enum MockData {
+    static let labH3C = "mock-lab-h3c"
+    static let loftP3C = "mock-loft-p3c"
     static let studioH2C = "mock-studio-h2c"
     static let workshopX1C = "mock-workshop-x1c"
     static let garageA1 = "mock-garage-a1"
@@ -20,7 +22,54 @@ enum MockData {
     static let panchromaYellowGlow = "mock-spool-panchroma-yellow-glow"
     static let panchromaYellowMatte = "mock-spool-panchroma-yellow-matte"
 
+    /// The spools in a rack printer's own AMS (the H3C's nine slots, the P3C's seven): one entry per
+    /// slot, nil for an empty one. (material, colour name, hex, brand, percent left)
+    private typealias RackSlot = (String, String, String, String, Int)
+
+    private static let h3cSlots: [RackSlot?] = [
+        ("PLA", "Sunset Orange", "#E8622C", "Bambu Lab", 72), ("PLA", "Onyx Black", "#1A1A1A", "Bambu Lab", 45),
+        ("PETG", "Cobalt Blue", "#2A5FCC", "Polymaker", 88), ("PLA", "Forest Green", "#2F6B3A", "Bambu Lab", 100),
+        ("PLA", "Amber Gold", "#D9A426", "eSun", 64), nil,
+        ("PETG", "Pure White", "#F2F2F2", "Bambu Lab", 80), ("PLA", "Magenta Pink", "#C22A7A", "Overture", 18),
+        ("PLA", "Sky Blue", "#5BA9E0", "Bambu Lab", 92),
+    ]
+
+    private static let p3cSlots: [RackSlot?] = [
+        ("PLA", "Mandarin Orange", "#F99963", "Bambu Lab", 95), ("PLA", "Matte Charcoal", "#4A4A4A", "Bambu Lab", 58),
+        ("PETG", "Teal", "#1FA89A", "Polymaker", 76), ("PLA", "Lime", "#8BC34A", "eSun", 40),
+        ("PLA", "Lavender", "#9A7BD8", "Bambu Lab", 85), nil,
+        ("ABS", "Red", "#D32F2F", "Bambu Lab", 22),
+    ]
+
+    private static func rackSpoolID(_ printerID: String, _ slot: Int) -> String { "mock-spool-\(printerID)-\(slot)" }
+
+    private static func rackSpools(printerID: String, amsIndex: Int, slots: [RackSlot?]) -> [Spool] {
+        slots.enumerated().compactMap { slot, entry in
+            guard let (material, name, hex, brand, percent) = entry else { return nil }
+            return Spool(
+                id: rackSpoolID(printerID, slot), material: material, colorName: name, colorHex: hex, brand: brand, remainingPercent: percent,
+                netWeightGrams: 1000, location: .ams(printerID: printerID, amsIndex: amsIndex, trayIndex: slot))
+        }
+    }
+
+    /// A rack printer's AMS unit (`amsType` 6 for the AMS 3H, 7 for the AMS 3P).
+    private static func rackUnit(printerID: String, index: Int, amsType: Int, slots: [RackSlot?]) -> AMSUnit {
+        AMSUnit(
+            index: index,
+            trays: slots.indices.map {
+                AMSTray(amsIndex: index, trayIndex: $0, spoolID: slots[$0] == nil ? nil : rackSpoolID(printerID, $0), amsType: amsType)
+            },
+            amsType: amsType
+        )
+    }
+
     static func makeSpools() -> [Spool] {
+        rackSpools(printerID: labH3C, amsIndex: 32, slots: h3cSlots)
+            + rackSpools(printerID: loftP3C, amsIndex: 33, slots: p3cSlots)
+            + makeCoreSpools()
+    }
+
+    private static func makeCoreSpools() -> [Spool] {
         [
             Spool(id: sunsetOrange, material: "PLA", colorName: "Sunset Orange", colorHex: "#E8622C", brand: "Bambu Lab", remainingPercent: 72, netWeightGrams: 1000, location: .ams(printerID: studioH2C, amsIndex: 0, trayIndex: 0)),
             Spool(id: onyxBlack, material: "PLA", colorName: "Onyx Black", colorHex: "#1A1A1A", brand: "Bambu Lab", remainingPercent: 45, netWeightGrams: 1000, location: .ams(printerID: studioH2C, amsIndex: 0, trayIndex: 1)),
@@ -44,6 +93,44 @@ enum MockData {
 
     static func makePrinters() -> [Printer] {
         [
+            Printer(
+                id: labH3C,
+                name: "Lab H3C",
+                model: "H3C",
+                imageAssetName: "PrinterH3C",
+                state: .printing,
+                jobFileName: "Twist_Vase_Tall.3mf",
+                progress: 0.48,
+                etaMinutesRemaining: 96,
+                currentLayer: 118,
+                totalLayers: 246,
+                nozzle: TemperatureReading(current: 220, target: 220),
+                bed: TemperatureReading(current: 60, target: 60),
+                chamber: TemperatureReading(current: 36, target: nil),
+                lightOn: true,
+                amsUnits: [rackUnit(printerID: labH3C, index: 32, amsType: 6, slots: h3cSlots)],
+                fanSpeeds: FanSpeeds(partCooling: 100, auxiliary: 40, chamber: 20),
+                activeTrayID: RackAMS.ams3H.trayBase + 3
+            ),
+            Printer(
+                id: loftP3C,
+                name: "Loft P3C",
+                model: "P3C",
+                imageAssetName: "PrinterP3C",
+                state: .printing,
+                jobFileName: "Phone_Stand.3mf",
+                progress: 0.27,
+                etaMinutesRemaining: 74,
+                currentLayer: 61,
+                totalLayers: 224,
+                nozzle: TemperatureReading(current: 215, target: 215),
+                bed: TemperatureReading(current: 55, target: 55),
+                chamber: TemperatureReading(current: 33, target: nil),
+                lightOn: true,
+                amsUnits: [rackUnit(printerID: loftP3C, index: 33, amsType: 7, slots: p3cSlots)],
+                fanSpeeds: FanSpeeds(partCooling: 100, auxiliary: 30, chamber: 15),
+                activeTrayID: RackAMS.ams3P.trayBase + 4
+            ),
             Printer(
                 id: studioH2C,
                 name: "Studio H2C",
