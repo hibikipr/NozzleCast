@@ -300,17 +300,20 @@ private struct StatusCard: View {
     let now: Date
     let thumbHeight: CGFloat
     let detailed: Bool
+    /// A narrow canvas (the iPad mini's widgets are ~255pt wide): a smaller thumbnail and countdown,
+    /// no end-time row, and the temperature chips only when they fit.
+    var compact = false
 
     /// Medium only: a dual-nozzle print's three temperature chips fill the row the stamp shares.
     private var stampBesideName: Bool {
-        detailed && snapshot.isActive && snapshot.nozzleTempC != nil && snapshot.rightNozzleTempC != nil
+        detailed && snapshot.isActive && (compact || (snapshot.nozzleTempC != nil && snapshot.rightNozzleTempC != nil))
     }
 
     var body: some View {
         let state = snapshot.contentState
-        HStack(alignment: .top, spacing: 14) {
+        HStack(alignment: .top, spacing: compact ? 10 : 14) {
             SafeSection {
-                statusCover(snapshot, cover: cover, width: 96, height: thumbHeight, cornerRadius: 16)
+                statusCover(snapshot, cover: cover, width: compact ? 70 : 96, height: thumbHeight, cornerRadius: compact ? 12 : 16)
             }
 
             VStack(alignment: .leading, spacing: 3) {
@@ -328,30 +331,45 @@ private struct StatusCard: View {
                     SafeSection { JobSubtitle(state: state, font: .caption) }
                     SafeSection {
                         Countdown(state: state, referenceDate: now)
-                            .font(.system(size: 30, weight: .bold))
+                            .font(.system(size: compact ? 24 : 30, weight: .bold))
+                            .minimumScaleFactor(0.7)
+                            .lineLimit(1)
                             .foregroundStyle(.white)
                     }
-                    SafeSection {
-                        HStack {
-                            if let end = state.estimatedEndAt {
-                                HStack(spacing: 3) {
-                                    Image(systemName: "stopwatch")
-                                    Text(end, style: .time)
+                    if !compact {
+                        SafeSection {
+                            HStack {
+                                if let end = state.estimatedEndAt {
+                                    HStack(spacing: 3) {
+                                        Image(systemName: "stopwatch")
+                                        Text(end, style: .time)
+                                    }
                                 }
+                                // No layer count: like the %, it only moves when the app refreshes.
+                                Spacer()
                             }
-                            // No layer count: like the %, it only moves when the app refreshes.
-                            Spacer()
+                            .font(.caption2)
+                            .foregroundStyle(.white.opacity(0.7))
                         }
-                        .font(.caption2)
-                        .foregroundStyle(.white.opacity(0.7))
                     }
                     if detailed {
                         SafeSection {
                             HStack(spacing: 6) {
                                 // Chips never compress. A dual-nozzle printer's three chips leave
                                 // ~20pt, which cut the stamp to "32m a…", so there it sits beside
-                                // the name instead (see `stampBesideName`).
-                                temperatureChips(state).fixedSize()
+                                // the name instead (see `stampBesideName`). On a narrow canvas the
+                                // chips become one line of text that shrinks to fit, since fixed-size
+                                // chips there widen the whole column past the widget's edge.
+                                if compact {
+                                    Text(compactTemperatures(state))
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .monospacedDigit()
+                                        .foregroundStyle(.white.opacity(0.8))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.6)
+                                } else {
+                                    temperatureChips(state).fixedSize()
+                                }
                                 Spacer(minLength: 0)
                                 if !stampBesideName {
                                     StatusStamp(capturedAt: capturedAt, now: now)
@@ -376,6 +394,22 @@ private struct StatusCard: View {
             }
         }
     }
+}
+
+/// Content width below which `StatusCard` goes compact: a 96pt thumbnail, 14pt gap and the three
+/// temperature chips (~200pt) need ~315pt; an iPad mini's medium widget has a little less.
+private let compactCardWidth: CGFloat = 315
+
+/// "L 220° · R 150° · Bed 60°" (or "220° · 60°" with one nozzle): `temperatureChips` as plain text.
+private func compactTemperatures(_ state: PrintActivityAttributes.ContentState) -> String {
+    var parts: [String] = []
+    if let left = state.nozzleTempC, let right = state.rightNozzleTempC {
+        parts += ["L \(left)°", "R \(right)°"]
+    } else if let nozzle = state.nozzleTempC {
+        parts.append("\(nozzle)°")
+    }
+    if let bed = state.bedTempC { parts.append("\(bed)°") }
+    return parts.joined(separator: " · ")
 }
 
 @MainActor
@@ -419,27 +453,41 @@ private struct PrintStatusSmallView: View {
     let now: Date
 
     var body: some View {
+        // The small canvas is ~117pt square on an iPad mini, so fall back to a smaller cover and
+        // finally none rather than clip the countdown.
+        ViewThatFits(in: .vertical) {
+            content(cover: (56, 72), nameSize: 14, countSize: 24, finishedSize: 16)
+            content(cover: (40, 44), nameSize: 13, countSize: 20, finishedSize: 14)
+            content(cover: nil, nameSize: 13, countSize: 20, finishedSize: 14)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func content(cover size: (CGFloat, CGFloat)?, nameSize: CGFloat, countSize: CGFloat, finishedSize: CGFloat) -> some View {
         let state = snapshot.contentState
-        VStack(alignment: .leading, spacing: 6) {
-            SafeSection {
-                statusCover(snapshot, cover: cover, width: 56, height: 72, cornerRadius: 12)
+        return VStack(alignment: .leading, spacing: 4) {
+            if let size {
+                SafeSection {
+                    statusCover(snapshot, cover: cover, width: size.0, height: size.1, cornerRadius: 12)
+                }
             }
             Spacer(minLength: 0)
             Text(snapshot.printerName)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: nameSize, weight: .semibold))
                 .foregroundStyle(.white)
                 .lineLimit(1)
             if snapshot.isActive {
                 SafeSection {
                     Countdown(state: state, referenceDate: now)
-                        .font(.system(size: 24, weight: .bold))
+                        .font(.system(size: countSize, weight: .bold))
+                        .minimumScaleFactor(0.7)
+                        .lineLimit(1)
                         .foregroundStyle(.white)
                 }
             } else {
-                FinishedText(snapshot: snapshot, size: 16)
+                FinishedText(snapshot: snapshot, size: finishedSize)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
@@ -455,7 +503,10 @@ private struct PrintStatusMediumView: View {
         // The thumbnail takes the full content height, which varies by device (the medium widget is
         // 170pt on most iPhones but shorter on the smallest), so it's measured, not fixed.
         GeometryReader { proxy in
-            StatusCard(snapshot: snapshot, cover: cover, capturedAt: capturedAt, now: now, thumbHeight: proxy.size.height, detailed: true)
+            StatusCard(
+                snapshot: snapshot, cover: cover, capturedAt: capturedAt, now: now, thumbHeight: proxy.size.height, detailed: true,
+                compact: proxy.size.width < compactCardWidth
+            )
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
@@ -470,29 +521,38 @@ private struct PrintStatusLargeView: View {
     let now: Date
 
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(snapshots.prefix(2).enumerated()), id: \.element.printerID) { index, snapshot in
-                if index > 0 {
-                    Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1)
-                        .padding(.vertical, 10)
+        // Measured: an iPad mini's large canvas (~255pt square) can't hold two 128pt cards.
+        GeometryReader { proxy in
+            let count = max(1, min(snapshots.count, 2))
+            let footer: CGFloat = 16
+            let dividers = CGFloat(count - 1) * 21
+            let thumb = min(128, (proxy.size.height - footer - dividers) / CGFloat(count))
+            VStack(spacing: 0) {
+                ForEach(Array(snapshots.prefix(2).enumerated()), id: \.element.printerID) { index, snapshot in
+                    if index > 0 {
+                        Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1)
+                            .padding(.vertical, 10)
+                    }
+                    Link(destination: snapshot.deepLink ?? URL(string: "nozzlecast://monitor")!) {
+                        StatusCard(
+                            snapshot: snapshot, cover: covers[snapshot.printerID], capturedAt: capturedAt, now: now, thumbHeight: thumb, detailed: false,
+                            compact: proxy.size.width < compactCardWidth)
+                    }
                 }
-                Link(destination: snapshot.deepLink ?? URL(string: "nozzlecast://monitor")!) {
-                    StatusCard(snapshot: snapshot, cover: covers[snapshot.printerID], capturedAt: capturedAt, now: now, thumbHeight: 128, detailed: false)
+                Spacer(minLength: 0)
+                if let capturedAt {
+                    HStack {
+                        Spacer()
+                        Text("Updated \(snapshotAge(capturedAt, at: now))")
+                            .font(.caption2)
+                            .foregroundStyle(.white.opacity(0.4))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
                 }
             }
-            Spacer(minLength: 0)
-            if let capturedAt {
-                HStack {
-                    Spacer()
-                    Text("Updated \(snapshotAge(capturedAt, at: now))")
-                        .font(.caption2)
-                        .foregroundStyle(.white.opacity(0.4))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                }
-            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
