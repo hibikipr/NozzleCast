@@ -12,7 +12,7 @@ description: |-
   A color-coded badge — yellow for a warning, red for an error — appears the moment your server reports an HMS issue serious enough to matter, matching the same severity your server's own dashboard shows. No more guessing whether "Paused" means a filament runout or nothing at all. Alerts arrive with a camera photo you can open full screen, and an alert you don't need can be muted with a swipe.
 
   YOUR WHOLE FARM AT A GLANCE
-  The Monitor tab shows every printer's state, job, progress, and AMS filament colors at once, with an animated picture of each printer showing what it's doing. Choose from four card layouts, with the live camera while printing, the job's cover while paused, and the last print when idle. Tap in for full detail: temperatures, print controls, and per-slot filament info.
+  The Monitor tab shows every printer's state, job, progress, and AMS filament colors at once, with an animated picture of each printer showing what it's doing, including the Bambu Lab P3C and H3C. Choose from four card layouts, with the live camera while printing, the job's cover while paused, and the last print when idle. Tap in for full detail: temperatures, print controls, and per-slot filament info.
 
   MADE FOR IPHONE DUO
   NozzleCast supports iPhone Duo. With the Duo open, your printer list and the selected printer sit side by side. Partly open, the printer's live camera view stays pinned on top while the controls scroll below it. Closed, you get the familiar single-column layout.
@@ -21,7 +21,7 @@ description: |-
   Track every spool — material, color, brand, remaining weight, and whether it's loaded in an AMS or sitting in storage. Scan a spool's barcode or printed label with your camera to add it in seconds, entirely on-device, or put it on a spool reader connected to your server. Label scanning reads barcodes, SKUs and the label's own words, and sets the spool's finish, such as matte, silk or dual color.
 
   PRINT QUEUE AND HISTORY
-  See what's queued and why, start staged jobs, and find out before a job starts on filament that won't last. Browse past prints with pictures, and mark how each one came out.
+  See what's queued and why, start staged jobs, and find out before a job starts on filament that won't last. If your server holds a job over its filament, you can choose Print Anyway. Browse past prints with pictures, and mark how each one came out.
 
   IN YOUR LANGUAGE
   NozzleCast is available in English, Chinese (Simplified and Traditional), Dutch, French, German, Italian, Japanese, Korean, Polish, Portuguese (Brazil), Russian, Spanish, Swedish, Turkish and Ukrainian.
@@ -30,11 +30,16 @@ description: |-
   NozzleCast talks directly to your self-hosted server's API. Live Activity push updates go through a small relay you run yourself (nozzlecast-relay, open source). There is no NozzleCast account and no NozzleCast server in between — your printer data stays on your own infrastructure.
 
   Requires an existing compatible self-hosted printer management server on your network. Live Activities and Lock Screen push updates require the optional nozzlecast-relay component.
-keywords: bambu,3d printing,filament,ams,print farm,live activity,x1c,p1s,a1,h3c,spool,queue,widget,inventory
-promotional_text: New Home Screen widgets for print status, AMS colors and filament stock, plus 15 more languages, all driven by your own self-hosted server.
+keywords: bambu,3d printing,filament,ams,print farm,live activity,x1c,p1s,h3c,p3c,spool,widget,inventory
+promotional_text: Now supports the Bambu Lab P3C and H3C with their AMS, plus Print Anyway for held jobs and Home Screen widgets for print status, AMS colors and filament stock.
 marketing_url: https://nozzlecast.townsville.cc
 support_url: https://nozzlecast.townsville.cc
 whats_new: |-
+  NEW PRINTERS AND SERVER ALIGNMENT
+  • Bambu Lab P3C support, with its own animated printer picture.
+  • The P3C and H3C rack AMS, and door sensors, now follow your server.
+  • Print Anyway lets you start a staged job your server held over its filament.
+
   HOME SCREEN WIDGETS
   • New Print Status widget shows your print like the Lock Screen Live Activity: the model's cover, the printer, the job name and a countdown that ticks on its own.
   • Small shows one printer, medium adds finish time and temperatures, and large shows two printers.
@@ -42,6 +47,7 @@ whats_new: |-
   • A paused print says Paused, and an idle printer keeps showing its last print and whether it finished, failed or was cancelled.
   • The AMS Colors widget is redrawn as a spool rack, with each slot in its filament's color and effect, and the slot feeding the current print glows.
   • New Filament Stock widget for your AMS slots.
+  • The Filament Stock and Print Status widgets now fit on the iPad mini.
   • Background refresh now updates your printers as well as alerts, so widgets stay current while NozzleCast is closed.
 
   NEW LANGUAGES
@@ -58,4 +64,6 @@ whats_new: |-
   • The time remaining is no longer cut off when another app's Live Activity or a phone call shares the island. It now reads 3h 25m, 25m, or 1m.
 
   RELIABILITY
+  • Fixes for several crashes, including one when NozzleCast refreshes in the background.
   • Printer state is kept through brief connection blips, and alerts are no longer lost quietly.
+  • Under-the-hood work on performance, widgets and battery use, and your server settings are now stored more safely in the Keychain.
