@@ -89,6 +89,10 @@ struct ScanView: View {
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var lookupTask: Task<Void, Never>?
     @State private var isAddingSpool = false
+    /// How many identical spools "Add to Inventory" creates (a bulk order).
+    @State private var quantity = 1
+    /// How many of them the server accepted, shown on the done screen.
+    @State private var addedCount = 0
 
     struct UnknownTag: Identifiable {
         var uid: String
@@ -494,6 +498,7 @@ struct ScanView: View {
                         effectField
                     }
                     netWeightField
+                    if pendingTag == nil { quantityField }
                     if result.barcode != nil {
                         labeledField(String(localized: "Barcode", comment: "Filament field label"), text: Binding(
                             get: { result.barcode ?? "" },
@@ -577,6 +582,7 @@ struct ScanView: View {
                     materialPickerField
                     labeledField(String(localized: "Color name", comment: "Filament field label"), text: $result.colorName)
                     netWeightField
+                    if pendingTag == nil { quantityField }
                 }
 
                 Button {
@@ -661,6 +667,24 @@ struct ScanView: View {
             }
     }
 
+    /// Not shown for a scanned NFC tag: a tag belongs to exactly one spool.
+    private var quantityField: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Quantity", comment: "Filament field label: how many identical spools to add")
+                .ncFont(size: 12, weight: .medium, relativeTo: .caption)
+                .foregroundStyle(NCColor.textSecondary)
+            Stepper(value: $quantity, in: 1...Self.maxQuantity) {
+                Text(verbatim: "\(quantity)")
+                    .ncFont(size: 15, relativeTo: .subheadline)
+                    .foregroundStyle(.white)
+            }
+            .padding(12)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+        }
+    }
+
+    private static let maxQuantity = 50
+
     private var colorBinding: Binding<Color> {
         Binding(
             get: { Color(hex: result.colorHex) },
@@ -696,6 +720,11 @@ struct ScanView: View {
                     Text("\(addedSpool.materialWithSubtype) · \(addedSpool.colorName)")
                         .ncFont(size: 15, weight: .medium, relativeTo: .subheadline)
                         .foregroundStyle(.white)
+                    if addedCount > 1 {
+                        Text(verbatim: "× \(addedCount)")
+                            .ncFont(size: 15, weight: .semibold, relativeTo: .subheadline)
+                            .foregroundStyle(NCColor.accentLight)
+                    }
                 }
                 .padding(12)
                 .glassCard()
@@ -784,18 +813,31 @@ struct ScanView: View {
         let netWeightGrams = result.netWeightGrams
         let tag = pendingTag
         let extras = pendingTagData?.createExtras(for: result) ?? result.createExtras
+        let count = tag == nil ? quantity : 1
         Task {
             defer { isAddingSpool = false }
-            guard let spool = await store.addSpool(
-                material: material,
-                colorName: colorName,
-                colorHex: colorHex,
-                brand: brand,
-                netWeightGrams: netWeightGrams,
-                tag: tag,
-                extras: extras
-            ) else { return }
+            var last: Spool?
+            var added = 0
+            // Stops at the first failure (addSpool has already shown the error); the spools
+            // before it stay added and the done screen says how many.
+            for _ in 0..<count {
+                guard
+                    let spool = await store.addSpool(
+                        material: material,
+                        colorName: colorName,
+                        colorHex: colorHex,
+                        brand: brand,
+                        netWeightGrams: netWeightGrams,
+                        tag: tag,
+                        extras: extras
+                    )
+                else { break }
+                last = spool
+                added += 1
+            }
+            guard let spool = last else { return }
             addedSpool = spool
+            addedCount = added
             pendingTag = nil
             pendingTagData = nil
             step = .done
@@ -814,6 +856,8 @@ struct ScanView: View {
         }
         applyResult(ScannedResult(material: "PLA", colorName: "", colorHex: "#808080", brand: "", netWeightGrams: 1000, barcode: nil, alsoMatches: nil))
         addedSpool = nil
+        quantity = 1
+        addedCount = 0
         pendingTag = nil
         pendingTagData = nil
         scannerBridge.reset()
