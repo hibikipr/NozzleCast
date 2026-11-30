@@ -53,14 +53,21 @@ Tap **Server** and enter:
 | **API Key** | A key created in Bambuddy under **Settings → API Keys**. |
 
 Tap **Save & Test Connection**. Once connected, the footer lists the permissions your key has.
-Give the key the permissions for what you want to do:
 
-| Bambuddy permission | Needed for |
+When you create the key in Bambuddy, tick the checkboxes for what you want to do in the app. Only
+**Read Status** is required; leave the rest off and those actions are refused by the server.
+
+| Bambuddy checkbox | Needed for |
 |---|---|
-| Read Status (`printers:read`) | Everything — printer status, camera, queue, history. Required. |
-| Manage Inventory (`inventory:create` / `inventory:update`) | Adding and editing spools, and assigning spools to AMS slots. |
-| Printer Control (`printers:control`) | Actions that operate your printers. |
-| `notifications:read` | Alerts on the App Store version (see below). Settings shows *Can't read alerts* without it. |
+| **Read Status** (required) | Everything you view: printers and their live status, camera, print queue, print history, inventory, and the alert log (Settings shows *Can't read alerts* without it). |
+| **Manage Inventory** | Adding, editing and deleting spools, assigning spools to AMS slots, and the shopping list. |
+| **Control Printer** | Actions on a printer: pause, resume and stop a print, chamber light, homing, clearing the plate, re-reading an AMS slot, and smart plugs. |
+| **Manage Queue** | Starting, removing and reordering queued prints. |
+| **Manage Maintenance** | Marking a maintenance task as done. |
+
+The other checkboxes (library, archives, projects, cloud access, energy cost) aren't used by
+NozzleCast. A key can never do more than the Bambuddy user who owns it, so if an action is refused,
+check that user's permissions too.
 
 The server URL and API key are stored in the iOS Keychain, never in plain files.
 

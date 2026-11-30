@@ -34,7 +34,9 @@ struct BambuddyConnectionSheet: View {
                 } header: {
                     Text("Printer Server")
                 } footer: {
-                    Text("Find your API key in your server's Settings → API Keys. It needs Read Status and Manage Inventory permissions.")
+                    Text(
+                        "Find your API key in your server's Settings → API Keys. Read Status is required. Add Manage Inventory, Control Printer, Manage Queue and Manage Maintenance for the matching actions."
+                    )
                 }
 
                 if let testResult {

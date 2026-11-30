@@ -19801,96 +19801,96 @@
         }
       }
     },
-    "Find your API key in your server's Settings → API Keys. It needs Read Status and Manage Inventory permissions." : {
+    "Find your API key in your server's Settings → API Keys. Read Status is required. Add Manage Inventory, Control Printer, Manage Queue and Manage Maintenance for the matching actions." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ihren API-Schlüssel finden Sie in den Einstellungen Ihres Servers unter API-Schlüssel. Er benötigt die Berechtigungen „Read Status“ und „Manage Inventory“."
+            "value" : "Ihren API-Schlüssel finden Sie in den Einstellungen Ihres Servers unter API-Schlüssel. „Read Status“ ist erforderlich. Für die jeweiligen Aktionen kommen „Manage Inventory“, „Control Printer“, „Manage Queue“ und „Manage Maintenance“ hinzu."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Encontrará su clave de API en Ajustes → Claves de API de su servidor. Necesita los permisos Read Status y Manage Inventory."
+            "value" : "Encontrará su clave de API en Ajustes → Claves de API de su servidor. Read Status es obligatorio. Añada Manage Inventory, Control Printer, Manage Queue y Manage Maintenance para las acciones correspondientes."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Votre clé API se trouve dans les Paramètres de votre serveur → Clés API. Elle a besoin des autorisations Read Status et Manage Inventory."
+            "value" : "Votre clé API se trouve dans les Paramètres de votre serveur → Clés API. Read Status est obligatoire. Ajoutez Manage Inventory, Control Printer, Manage Queue et Manage Maintenance pour les actions correspondantes."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Trovi la chiave API nelle Impostazioni del server → Chiavi API. Servono i permessi Read Status e Manage Inventory."
+            "value" : "Trovi la chiave API nelle Impostazioni del server → Chiavi API. Read Status è obbligatorio. Aggiungi Manage Inventory, Control Printer, Manage Queue e Manage Maintenance per le azioni corrispondenti."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "API キーはサーバーの設定 → API キーにあります。Read Status と Manage Inventory の権限が必要です。"
+            "value" : "API キーはサーバーの設定 → API キーにあります。Read Status は必須です。対応する操作には Manage Inventory、Control Printer、Manage Queue、Manage Maintenance を追加してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "API 키는 서버의 설정 → API 키에 있습니다. Read Status와 Manage Inventory 권한이 필요합니다."
+            "value" : "API 키는 서버의 설정 → API 키에 있습니다. Read Status는 필수입니다. 해당 작업에는 Manage Inventory, Control Printer, Manage Queue, Manage Maintenance를 추가하세요."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je API-sleutel vind je in de Instellingen van je server → API-sleutels. Hij heeft de rechten Read Status en Manage Inventory nodig."
+            "value" : "Je API-sleutel vind je in de Instellingen van je server → API-sleutels. Read Status is vereist. Voeg Manage Inventory, Control Printer, Manage Queue en Manage Maintenance toe voor de bijbehorende acties."
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Klucz API znajdziesz w Ustawieniach serwera → Klucze API. Potrzebuje uprawnień Read Status i Manage Inventory."
+            "value" : "Klucz API znajdziesz w Ustawieniach serwera → Klucze API. Read Status jest wymagany. Dodaj Manage Inventory, Control Printer, Manage Queue i Manage Maintenance, aby odblokować odpowiednie akcje."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Encontre a chave de API em Configurações → Chaves de API do seu servidor. Ela precisa das permissões Read Status e Manage Inventory."
+            "value" : "Encontre a chave de API em Configurações → Chaves de API do seu servidor. Read Status é obrigatório. Adicione Manage Inventory, Control Printer, Manage Queue e Manage Maintenance para as ações correspondentes."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ключ API находится в Настройках сервера → Ключи API. Ему нужны разрешения Read Status и Manage Inventory."
+            "value" : "Ключ API находится в Настройках сервера → Ключи API. Read Status обязателен. Для соответствующих действий добавьте Manage Inventory, Control Printer, Manage Queue и Manage Maintenance."
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Din API-nyckel finns i serverns Inställningar → API-nycklar. Den behöver behörigheterna Read Status och Manage Inventory."
+            "value" : "Din API-nyckel finns i serverns Inställningar → API-nycklar. Read Status krävs. Lägg till Manage Inventory, Control Printer, Manage Queue och Manage Maintenance för motsvarande åtgärder."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "API anahtarınızı sunucunuzun Ayarlar → API Anahtarları bölümünde bulabilirsiniz. Read Status ve Manage Inventory izinleri gerekir."
+            "value" : "API anahtarınızı sunucunuzun Ayarlar → API Anahtarları bölümünde bulabilirsiniz. Read Status gereklidir. İlgili işlemler için Manage Inventory, Control Printer, Manage Queue ve Manage Maintenance izinlerini ekleyin."
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ключ API знайдете в Налаштуваннях сервера → Ключі API. Йому потрібні дозволи Read Status і Manage Inventory."
+            "value" : "Ключ API знайдете в Налаштуваннях сервера → Ключі API. Read Status обов’язковий. Для відповідних дій додайте Manage Inventory, Control Printer, Manage Queue і Manage Maintenance."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在服务器“设置 → API 密钥”中查找你的 API 密钥，需具备读取状态和管理库存权限。"
+            "value" : "在服务器“设置 → API 密钥”中查找你的 API 密钥。必须具备读取状态权限；如需对应操作，请再添加管理库存、打印机控制、管理队列和管理维护权限。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你可以在伺服器的「設定」→「API 金鑰」中找到 API 金鑰。它需要 Read Status 與 Manage Inventory 權限。"
+            "value" : "你可以在伺服器的「設定」→「API 金鑰」中找到 API 金鑰。必須具備 Read Status 權限；如需對應操作，請再加入 Manage Inventory、Control Printer、Manage Queue 與 Manage Maintenance。"
           }
         }
       }
