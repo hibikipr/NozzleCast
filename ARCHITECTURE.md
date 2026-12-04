@@ -93,17 +93,8 @@ Two mechanisms bridge them, chosen for how small the actual needs are:
   literally same Swift type, so duplication with a comment pointing at the other copy is the
   lower-risk trade here. If these ever drift out of sync, that's a real bug to fix by hand, not
   something the compiler will catch across targets.
-- **`PrintActivityAttributes` is *not* duplicated the same way — it can't be.** It used to be,
-  identically to `PushSharedStore` above, on the same "structurally identical is enough" reasoning
-  — which turned out to be wrong for this specific type. `ActivityKit` identifies an
-  `ActivityAttributes` type by its *module-qualified* name, not just its shape: three structurally
-  identical `PrintActivityAttributes` compiled separately into three targets' own modules
-  (`NozzleCast.PrintActivityAttributes`, `NozzleCastNSE.PrintActivityAttributes`, ...) are three
-  *different* types as far as `Activity<PrintActivityAttributes>.activities` is concerned — an
-  activity started under one module's identity is invisible to a process compiled with a
-  different one. This was a real, confirmed bug (see Live Activities below), fixed by moving the
-  type into `NozzleCastShared`, a local Swift package all three targets depend on, so there is
-  really only one compiled `PrintActivityAttributes` for ActivityKit to ever see.
+- **`PrintActivityAttributes` & shared widget/cover types live in `NozzleCastShared`, not duplicated.**
+  `PushSharedStore` remains mirrored in `NozzleCast/` and `NozzleCastNSE/` for App Group JSON persistence, while types whose module identity or cross-target logic must stay identical live in the local `NozzleCastShared` Swift package imported by `NozzleCast`, `NozzleCastNSE`, and `NozzleCastWidgets`: `PrintActivityAttributes` (ActivityKit identifies `ActivityAttributes` by module-qualified name), `CoverImageProcessing`, `LiveActivityCoverStore`, `AMSWidgetSnapshot`, `PrintStatusWidgetSnapshot`, `ActivityTeardownPolicy`, `RemainingTimeTrust`, `MaterialLabel`, `SwatchContrast`, and `FilamentSwatchView`. `NozzleCastWidgets` renders both Live Activities (`PrintActivityWidget`) and all three Home Screen widgets (`AMSWidget`, `PrintStatusWidget`, and `FilamentStockWidget`).
 
 ## Live Activities
 
@@ -392,3 +383,47 @@ slot. So:
   and raises HMS `0500-0500-0001-0007`, "MQTT Command verification failed". The assignment itself
   still saves. The assign sheet explains this on printers Bambuddy reports with Developer LAN
   mode off. Unassigning sends nothing to the printer.
+- **Rack AMS printers (H3C / P3C) & SpoolBuddy NFC.** `RackAMS` models Bambu's `AMS 3H`
+  (`ams_type == 6`, H3C) and `AMS 3P` (`ams_type == 7`, P3C) unnumbered (`AMS 3H` / `AMS 3P`)
+  rather than forcing `"AMS 1"` numbering alongside standard 4-slot AMS units, and maps slot
+  global IDs cleanly across the P3C/H3C range (`247`–`253` / rack offsets). `BambuddyEventStream`
+  listens to Bambuddy's WebSocket event stream for live **SpoolBuddy** NFC tag events to scan and
+  link spools interactively.
+
+## Siri, App Intents & Spotlight
+
+- **Headless dependency registration & awaitable actions.** `AppDelegate.init()` registers the
+  singleton `AppStore` via `AppDependencyManager.shared.add(dependency: store)` before any scene or
+  background intent wakes. `AppStore` exposes async intent helpers (`ensureLoadedForIntent`,
+  `setChamberLightForIntent`, `setPauseStateForIntent`, `stopPrintForIntent`, `clearPlateForIntent`,
+  `setVerdictForIntent`, `addToShoppingListForIntent`) that `await` server round-trips instead of
+  firing detached UI `Task`s that could be suspended when an extension exits. Destructive/disruptive
+  controls call `requestConfirmation` (`StopPrintIntent` always; `PauseResumePrintIntent` when
+  pausing) and enforce `printer.lacksDeveloperMode`.
+- **Spotlight indexing with iOS 26 compatibility + iOS 27 progressive enhancement.** Deployment target
+  stays `26.0`. `NozzleCastPrinterEntity`, `SpoolEntity`, and `PrintRecordEntity` conform to
+  `IndexedEntity` (with `Transferable` summaries on printers and spools) and `EntityStringQuery`.
+  `@available(iOS 27.0, *)` extensions add `IndexedEntityQuery` (`reindexEntities` /
+  `reindexAllEntities`), while `NozzleCastSpotlightIndexer` debounces and fingerprint-diffs updates
+  into `CSSearchableIndex.default()` (skipping demo data and `XCTest` runs).
+- **On-screen context & deep linking.** `PrinterDetailView` and `EditSpoolSheet` donate
+  `NSUserActivity` records tagged with `EntityIdentifier`, and `MyApp` handles both
+  `CSSearchableItemActionType` continuations and `nozzlecast://{printer|camera|spool}/<id>` links
+  through `AppStore.handleUserActivity(_:)` / `openPrinter` / `openSpool`.
+
+## On-device Apple Intelligence
+
+- **Strict on-device `FoundationModels` label extraction.** When barcode/SKU lookups miss both OFD
+  and SpoolmanDB-Community and key fields remain blank, `FilamentAILabelExtractor` uses
+  `SystemLanguageModel.default` (never `PrivateCloudComputeLanguageModel` or external cloud LLMs)
+  with a `@Generable` schema (`ExtractedFilamentLabel`) to extract label fields, sanitizes output
+  (canonical materials, hex colors, weight/temp bounds, effect allowlist), and merges only missing
+  fields in `FilamentLookupService.analyze` without overwriting database or barcode hits. When
+  running on `#available(iOS 27.0, *)` with a label photo, it sends multimodal `Attachment(cgImage,
+  orientation:)` alongside Vision OCR text; on iOS 26.x, it falls back to OCR text extraction.
+- **Visual Intelligence spool matching.** `SpoolVisualLookupQuery` (`IntentValueQuery` accepting
+  `SemanticContentDescriptor`) runs Vision OCR/barcode detection off-main on incoming pixel buffers
+  and scores matches against inventory spools (`SpoolVisualMatcher`). Because Apple's SDK currently
+  ships `VisualIntelligence.framework` only in `iPhoneOS.sdk` and not `iPhoneSimulator.sdk`, the
+  framework import and query conformance are gated behind `#if canImport(VisualIntelligence)` while
+  keeping `SpoolVisualMatcher` unconditionally compiled and unit-tested.

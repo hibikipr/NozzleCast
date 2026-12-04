@@ -1,6 +1,6 @@
 # NozzleCast
 
-iOS 26 companion app for a self-hosted Bambuddy server. This repo is public.
+iOS 26+ companion app for a self-hosted Bambuddy server (deployment target stays `26.0`, with `@available(iOS 27.0, *)` progressive gates). This repo is public.
 Read [ARCHITECTURE.md](ARCHITECTURE.md) and [CONTRIBUTING.md](CONTRIBUTING.md) first; they explain the design
 decisions and the deliberate non-features. Update ARCHITECTURE.md in the same change when you alter one.
 
@@ -16,6 +16,8 @@ decisions and the deliberate non-features. Update ARCHITECTURE.md in the same ch
 
 - `cd NozzleCastShared && swift test` (what CI runs). Add tests in `NozzleCastShared/Tests/` for behavior
   changes in shared logic.
+- `xcodebuild test -project NozzleCast.xcodeproj -scheme NozzleCast -destination 'platform=iOS Simulator,name=iPhone 18 Pro'`
+  runs `NozzleCastTests` (including filament parsing, Bambuddy/SpoolBuddy flows, Siri entities/intents, AI sanitization, and Visual Intelligence matching).
 - fastlane tooling has its own tests: `cd fastlane && bundle install && bundle exec rake`.
 
 ## Rules

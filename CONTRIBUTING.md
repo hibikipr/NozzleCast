@@ -20,7 +20,8 @@ decisions (including deliberate non-features listed in the [README](README.md#no
 
 ## Setup
 
-- Xcode with the iOS 26 SDK (the app's deployment target is iOS 26.0).
+- Xcode with the iOS 26+ SDK (the deployment target remains iOS 26.0, with `@available(iOS 27.0, *)`
+  gates for iOS 27 APIs such as `IndexedEntityQuery` and `FoundationModels` image attachments).
 - Open `NozzleCast.xcodeproj` and run the `NozzleCast` scheme. You'll need to pick your own
   development team under Signing & Capabilities for each of the three targets.
 - No Bambuddy server is required to run the app — without one configured it shows demo data. To
@@ -33,6 +34,15 @@ Shared logic lives in the `NozzleCastShared` Swift package and is unit-tested th
 ```bash
 cd NozzleCastShared
 swift test
+```
+
+App-level logic, filament label/DB parsing, Bambuddy 1.3.0 / SpoolBuddy flows, Siri entities &
+intent helpers, AI label sanitization, and Visual Intelligence matching are tested in
+`NozzleCastTests` on the iOS Simulator:
+
+```bash
+xcodebuild test -project NozzleCast.xcodeproj -scheme NozzleCast \
+  -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 ```
 
 The App Store Connect metadata tooling under `fastlane/` has its own Ruby tests:
