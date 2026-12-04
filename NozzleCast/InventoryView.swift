@@ -296,6 +296,24 @@ struct InventoryView: View {
             .sheet(item: $editingSpool) { spool in
                 EditSpoolSheet(spool: spool)
             }
+            .onAppear {
+                if let pendingID = store.pendingDeepLinkSpoolID,
+                   let match = store.spool(pendingID) {
+                    editingSpool = match
+                    store.pendingDeepLinkSpoolID = nil
+                }
+            }
+            .onChange(of: store.pendingDeepLinkSpoolID) { _, pendingID in
+                guard let pendingID, let match = store.spool(pendingID) else { return }
+                editingSpool = match
+                store.pendingDeepLinkSpoolID = nil
+            }
+            .onChange(of: store.spools) { _, _ in
+                guard let pendingID = store.pendingDeepLinkSpoolID,
+                      let match = store.spool(pendingID) else { return }
+                editingSpool = match
+                store.pendingDeepLinkSpoolID = nil
+            }
             .sheet(isPresented: $showShoppingList) {
                 ShoppingListSheet()
             }

@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 
 struct PrinterDetailView: View {
@@ -78,6 +79,25 @@ struct PrinterDetailView: View {
             }
             .sheet(isPresented: $showAIDetection) {
                 AIDetectionSheet(printerName: printer.name, isMonitoring: printer.aiMonitoringActive, lastError: printer.aiLastError)
+            }
+            .onAppear {
+                if store.pendingOpenLiveCameraPrinterID == printer.id {
+                    showLiveStream = true
+                    store.pendingOpenLiveCameraPrinterID = nil
+                }
+            }
+            .onChange(of: store.pendingOpenLiveCameraPrinterID) { _, targetID in
+                if targetID == printer.id {
+                    showLiveStream = true
+                    store.pendingOpenLiveCameraPrinterID = nil
+                }
+            }
+            .userActivity("com.victormanuel.NozzleCast.viewPrinter", element: printer) { value, activity in
+                activity.title = value.name
+                activity.isEligibleForSearch = true
+                activity.isEligibleForPrediction = true
+                activity.userInfo = ["printerID": value.id]
+                activity.appEntityIdentifier = EntityIdentifier(for: NozzleCastPrinterEntity.self, identifier: value.id)
             }
         } else {
             ContentUnavailableView(String(localized: "Printer not found"), systemImage: "printer.fill")

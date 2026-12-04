@@ -1,3 +1,4 @@
+import CoreSpotlight
 import SwiftUI
 
 @main
@@ -16,12 +17,29 @@ struct MyApp: App {
                 // `AppStore.handleDeepLink`. Scheme registered in Info.plist's CFBundleURLTypes.
                 .onOpenURL { url in
                     guard url.scheme == "nozzlecast",
-                          url.host == "printer",
-                          let printerID = url.pathComponents.dropFirst().first,
-                          !printerID.isEmpty,
-                          printerID != "/"
+                          let itemID = url.pathComponents.dropFirst().first,
+                          !itemID.isEmpty,
+                          itemID != "/"
                     else { return }
-                    appDelegate.store.handleDeepLink(printerNormalizedID: printerID)
+                    switch url.host {
+                    case "printer":
+                        appDelegate.store.handleDeepLink(printerNormalizedID: itemID)
+                    case "camera":
+                        appDelegate.store.handleDeepLink(cameraPrinterNormalizedID: itemID)
+                    case "spool":
+                        appDelegate.store.openSpool(id: itemID)
+                    default:
+                        break
+                    }
+                }
+                .onContinueUserActivity(CSSearchableItemActionType) { activity in
+                    appDelegate.store.handleUserActivity(activity)
+                }
+                .onContinueUserActivity("com.victormanuel.NozzleCast.viewPrinter") { activity in
+                    appDelegate.store.handleUserActivity(activity)
+                }
+                .onContinueUserActivity("com.victormanuel.NozzleCast.viewSpool") { activity in
+                    appDelegate.store.handleUserActivity(activity)
                 }
         }
     }

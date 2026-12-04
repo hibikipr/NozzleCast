@@ -37,6 +37,15 @@ struct RootView: View {
         .onChange(of: store.pendingDeepLinkPrinterID) { _, id in
             if id != nil { selectedTab = .monitor }
         }
+        .onChange(of: store.pendingDeepLinkSpoolID) { _, id in
+            if id != nil { selectedTab = .inventory }
+        }
+        .onChange(of: store.pendingDeepLinkPrintRecordID) { _, id in
+            if id != nil {
+                selectedTab = .prints
+                store.pendingDeepLinkPrintRecordID = nil
+            }
+        }
         .alert(
             Text("Couldn't Complete That", comment: "Alert title when a printer/inventory action fails"),
             isPresented: Binding(

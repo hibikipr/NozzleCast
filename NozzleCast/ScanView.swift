@@ -175,7 +175,7 @@ struct ScanView: View {
                     guard !Task.isCancelled else { return }
                     let reading = await LabelImageReader.read(image)
                     guard !Task.isCancelled else { return }
-                    runLabelRead(reading)
+                    runLabelRead(reading, image: image)
                 }
             }
             .alert("Enter Code Manually", isPresented: $showManualCodeEntry) {
@@ -786,16 +786,18 @@ struct ScanView: View {
 
     /// Looks a label up — its barcodes, then its SKU — and fills the form from the first hit or
     /// from what the label says.
-    private func runLabelRead(_ reading: FilamentLabelReader.Reading) {
+    private func runLabelRead(_ reading: FilamentLabelReader.Reading, image: UIImage? = nil) {
         lookupTask?.cancel()
-        guard !reading.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !reading.barcodes.isEmpty else {
+        guard !reading.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !reading.barcodes.isEmpty || image?.cgImage != nil else {
             step = .capture
             lookupErrorMessage = String(localized: "No text or barcode found in that photo.")
             return
         }
         step = .loading
+        let cgImage = image?.cgImage
+        let orientation = image.map { CGImagePropertyOrientation($0.imageOrientation) } ?? .up
         lookupTask = Task {
-            let outcome = await FilamentLookupService.analyze(reading)
+            let outcome = await FilamentLookupService.analyze(reading, image: cgImage, orientation: orientation)
             guard !Task.isCancelled else { return }
             applyResult(outcome.result)
             step = .review
