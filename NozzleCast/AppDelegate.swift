@@ -1,5 +1,6 @@
 import os
 import ActivityKit
+import AppIntents
 import BackgroundTasks
 import UIKit
 import UserNotifications
@@ -21,7 +22,14 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     let store = AppStore(config: BambuddyConfig(), autoConnect: false)
     private var hasStartedInitialConnection = false
 
+    override init() {
+        super.init()
+        let appStore = store
+        AppDependencyManager.shared.add(dependency: appStore)
+    }
+
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        NozzleCastAppShortcuts.updateAppShortcutParameters()
         PushNotificationManager.shared.configureFirebaseIfNeeded()
         // Separate call, and deliberately not inside configureFirebaseIfNeeded(): ActivityKit
         // token observation has nothing to do with Firebase, and living behind that method's

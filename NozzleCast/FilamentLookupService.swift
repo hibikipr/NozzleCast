@@ -1,4 +1,6 @@
+import CoreGraphics
 import Foundation
+import ImageIO
 
 /// Cross-references OFD and SpoolmanDB-Community for a scanned barcode or a parsed product
 /// title, the same way filament_to_bambuddy's `/api/lookup` and `/api/parse` do. Whichever
@@ -128,7 +130,11 @@ enum FilamentLookupService {
     /// Reads a label photo: looks up its codes in order — barcodes, then the SKU — and keeps the
     /// first database hit, falling back to what the label itself says. Either way the label fills
     /// what the database leaves out: the finish (`effect_type`) and a dual-colour roll's colours.
-    static func analyze(_ reading: FilamentLabelReader.Reading) async -> Outcome {
+    static func analyze(
+        _ reading: FilamentLabelReader.Reading,
+        image: CGImage? = nil,
+        orientation: CGImagePropertyOrientation = .up
+    ) async -> Outcome {
         let text = reading.text
         async let ofdBrands = OFDClient.shared.brands()
         async let smdbBrands = SpoolmanDBCommunityClient.shared.brands()
@@ -206,6 +212,23 @@ enum FilamentLookupService {
            ["dual-color", "tri-color", "multicolor", "gradient", "rainbow"].contains(result.effectType ?? ""),
            labelColor.partHexes.count >= 2 {
             result.extraColorHexes = labelColor.partHexes
+        }
+
+        // On-device Apple Intelligence fallback: when no catalog matched and key fields are still
+        // missing, extract structured metadata from the label photo / OCR text.
+        if source == "parsed",
+           (result.brand.isEmpty || result.colorName.isEmpty || parsed.material == nil),
+           let aiLabel = await FilamentAILabelExtractor.extract(ocrText: text, image: image, orientation: orientation) {
+            let filled = FilamentAILabelExtractor.merge(
+                aiLabel,
+                into: &result,
+                hadExplicitMaterial: parsed.material != nil,
+                hadExplicitWeight: parsed.labelWeightGrams != nil
+            )
+            if filled {
+                found = true
+                source = "apple-intelligence"
+            }
         }
 
         return Outcome(found: found, source: source, result: result, lookupError: lookupError)

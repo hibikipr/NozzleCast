@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import NozzleCastShared
 
@@ -108,6 +109,13 @@ struct EditSpoolSheet: View {
         .preferredColorScheme(.dark)
         .onAppear { rebuildSuggestions() }
         .task(id: store.spools.count) { rebuildSuggestions() }
+        .userActivity("com.victormanuel.NozzleCast.viewSpool", element: current) { value, activity in
+            activity.title = "\(value.brand) \(value.materialWithSubtype) \(value.colorName)"
+            activity.isEligibleForSearch = true
+            activity.isEligibleForPrediction = true
+            activity.userInfo = ["spoolID": value.id]
+            activity.appEntityIdentifier = EntityIdentifier(for: SpoolEntity.self, identifier: value.id)
+        }
         .confirmationDialog(
             Text("Delete this spool?", comment: "Delete spool confirmation title"),
             isPresented: $isConfirmingDelete,

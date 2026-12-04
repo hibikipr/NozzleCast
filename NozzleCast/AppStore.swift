@@ -1,4 +1,6 @@
 import os
+import AppIntents
+import CoreSpotlight
 import SwiftUI
 import Observation
 import WidgetKit
@@ -12,7 +14,7 @@ enum ConnectionStatus: Equatable {
 }
 
 @Observable
-final class AppStore {
+final class AppStore: @unchecked Sendable {
     var printers: [Printer] = [] {
         didSet { rebuildPrintersIndex() }
     }
@@ -38,10 +40,14 @@ final class AppStore {
     /// Apple's Live Activity guidance: "Take people directly to related details and actions —
     /// don't make them navigate to find relevant information."
     var pendingDeepLinkPrinterID: String?
+    var pendingOpenLiveCameraPrinterID: String?
+    var pendingDeepLinkSpoolID: String?
+    var pendingDeepLinkPrintRecordID: String?
     /// Set by `handleDeepLink` when the link arrives before `printers` is populated yet — a cold
     /// launch straight from the Live Activity hits this every time, since the deep link and the
     /// first refresh race. Re-resolved after every `printers` assignment below.
     private var pendingDeepLinkNormalizedID: String?
+    private var pendingDeepLinkOpenLiveCamera = false
 
     private var locationNames: [Int: String] = [:]
 
@@ -840,6 +846,12 @@ final class AppStore {
 
             saveAMSWidgetIfNeeded()
             savePrintStatusWidget()
+            NozzleCastSpotlightIndexer.shared.scheduleSync(
+                printers: printers,
+                spools: spools,
+                prints: printHistory,
+                isDemoData: isShowingDemoData
+            )
 
             // No Firebase means no pushed alerts; read them from Bambuddy's log instead.
             // A relay without Apple push keys keeps them for the app to fetch instead.
@@ -1886,7 +1898,55 @@ final class AppStore {
     /// printer and stashes it for `MonitorView` to push to.
     func handleDeepLink(printerNormalizedID: String) {
         pendingDeepLinkNormalizedID = printerNormalizedID
+        pendingDeepLinkOpenLiveCamera = false
         resolvePendingDeepLink()
+    }
+
+    func handleDeepLink(cameraPrinterNormalizedID: String) {
+        pendingDeepLinkNormalizedID = cameraPrinterNormalizedID
+        pendingDeepLinkOpenLiveCamera = true
+        resolvePendingDeepLink()
+    }
+
+    func openPrinter(id: String, openLiveCamera: Bool = false) {
+        pendingDeepLinkNormalizedID = nil
+        pendingDeepLinkOpenLiveCamera = false
+        pendingDeepLinkPrinterID = id
+        if openLiveCamera {
+            pendingOpenLiveCameraPrinterID = id
+        }
+    }
+
+    func openSpool(id: String) {
+        pendingDeepLinkSpoolID = id
+    }
+
+    func openPrintRecord(id: String) {
+        pendingDeepLinkPrintRecordID = id
+    }
+
+    func handleUserActivity(_ activity: NSUserActivity) {
+        if let entityIdentifier = activity.appEntityIdentifier
+            ?? (activity.userInfo?[CSSearchableItemActivityIdentifier] as? String).flatMap(EntityIdentifier.init(activityIdentifier:))
+        {
+            if entityIdentifier.entityType == NozzleCastPrinterEntity.self {
+                openPrinter(id: entityIdentifier.identifier)
+                return
+            }
+            if entityIdentifier.entityType == SpoolEntity.self {
+                openSpool(id: entityIdentifier.identifier)
+                return
+            }
+            if entityIdentifier.entityType == PrintRecordEntity.self {
+                openPrintRecord(id: entityIdentifier.identifier)
+                return
+            }
+        }
+        if let printerID = activity.userInfo?["printerID"] as? String, !printerID.isEmpty {
+            openPrinter(id: printerID)
+        } else if let spoolID = activity.userInfo?["spoolID"] as? String, !spoolID.isEmpty {
+            openSpool(id: spoolID)
+        }
     }
 
     private func resolvePendingDeepLink() {
@@ -1894,7 +1954,216 @@ final class AppStore {
               let printer = printers.first(where: { PrintActivityAttributes.normalizedID($0.name) == normalizedID })
         else { return }
         pendingDeepLinkPrinterID = printer.id
+        if pendingDeepLinkOpenLiveCamera {
+            pendingOpenLiveCameraPrinterID = printer.id
+        }
         pendingDeepLinkNormalizedID = nil
+        pendingDeepLinkOpenLiveCamera = false
+    }
+
+    // MARK: - App Intents Helpers
+
+    /// Ensures printers/spools (and optionally print history/queue) are populated before an intent
+    /// reads or acts on them, even during a cold background Siri/Shortcuts launch.
+    func ensureLoadedForIntent(includePrints: Bool = false) async {
+        if printers.isEmpty, config.isConfigured {
+            await testConnectionAndRefresh()
+        }
+        if includePrints, !hasLoadedPrints, !isShowingDemoData {
+            await loadPrints()
+        }
+    }
+
+    func setChamberLightForIntent(printerID: String, on: Bool) async throws -> Bool {
+        guard let idx = printers.firstIndex(where: { $0.id == printerID }) else {
+            throw NozzleCastIntentError.printerNotFound
+        }
+        if isShowingDemoData {
+            printers[idx].lightOn = on
+            return on
+        }
+        guard isLive, let client, let bbID = bambuddyID(printerID) else {
+            throw NozzleCastIntentError.notConnected
+        }
+        let previous = printers[idx].lightOn
+        printers[idx].lightOn = on
+        do {
+            try await client.setChamberLight(printerID: bbID, on: on)
+            return on
+        } catch {
+            if let idx = printers.firstIndex(where: { $0.id == printerID }) {
+                printers[idx].lightOn = previous
+            }
+            let msg = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            throw NozzleCastIntentError.serverRejected(msg)
+        }
+    }
+
+    func setPauseStateForIntent(printerID: String, pause: Bool) async throws {
+        guard let idx = printers.firstIndex(where: { $0.id == printerID }) else {
+            throw NozzleCastIntentError.printerNotFound
+        }
+        if printers[idx].lacksDeveloperMode {
+            throw NozzleCastIntentError.developerModeRequired(printers[idx].name)
+        }
+        let targetState: PrinterState = pause ? .paused : .printing
+        if isShowingDemoData {
+            printers[idx].state = targetState
+            return
+        }
+        guard isLive, let client, let bbID = bambuddyID(printerID) else {
+            throw NozzleCastIntentError.notConnected
+        }
+        let previous = printers[idx].state
+        printers[idx].state = targetState
+        do {
+            if pause {
+                try await client.pause(printerID: bbID)
+            } else {
+                try await client.resume(printerID: bbID)
+            }
+            try await Self.confirmPrinterReaches(client: client, printerID: bbID) { state in
+                pause ? state == "PAUSE" : state == "RUNNING"
+            }
+            await refresh()
+        } catch {
+            if let idx = printers.firstIndex(where: { $0.id == printerID }) {
+                printers[idx].state = previous
+            }
+            let msg = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            throw NozzleCastIntentError.serverRejected(msg)
+        }
+    }
+
+    func stopPrintForIntent(printerID: String) async throws {
+        guard let idx = printers.firstIndex(where: { $0.id == printerID }) else {
+            throw NozzleCastIntentError.printerNotFound
+        }
+        if printers[idx].lacksDeveloperMode {
+            throw NozzleCastIntentError.developerModeRequired(printers[idx].name)
+        }
+        guard printers[idx].state == .printing || printers[idx].state == .paused else {
+            throw NozzleCastIntentError.notPrintingOrPaused
+        }
+        if isShowingDemoData {
+            printers[idx].state = .idle
+            printers[idx].jobFileName = nil
+            printers[idx].progress = nil
+            printers[idx].etaMinutesRemaining = nil
+            printers[idx].estimatedFinish = nil
+            return
+        }
+        guard isLive, let client, let bbID = bambuddyID(printerID) else {
+            throw NozzleCastIntentError.notConnected
+        }
+        do {
+            try await client.stop(printerID: bbID)
+            try await Self.confirmPrinterReaches(client: client, printerID: bbID) { state in
+                state != "RUNNING" && state != "PAUSE"
+            }
+            await refresh()
+        } catch {
+            let msg = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            throw NozzleCastIntentError.serverRejected(msg)
+        }
+    }
+
+    func clearPlateForIntent(printerID: String) async throws {
+        guard let idx = printers.firstIndex(where: { $0.id == printerID }) else {
+            throw NozzleCastIntentError.printerNotFound
+        }
+        if isShowingDemoData {
+            printers[idx].awaitingPlateClear = false
+            return
+        }
+        guard isLive, let client, let bbID = bambuddyID(printerID) else {
+            throw NozzleCastIntentError.notConnected
+        }
+        let previous = printers[idx].awaitingPlateClear
+        printers[idx].awaitingPlateClear = false
+        do {
+            try await client.clearPlate(printerID: bbID)
+            await refresh()
+        } catch {
+            if let idx = printers.firstIndex(where: { $0.id == printerID }) {
+                printers[idx].awaitingPlateClear = previous
+            }
+            let msg = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            throw NozzleCastIntentError.serverRejected(msg)
+        }
+    }
+
+    func setVerdictForIntent(_ verdict: PrintVerdict, forPrint recordID: String) async throws {
+        guard let index = printHistory.firstIndex(where: { $0.id == recordID }),
+              printHistory[index].acceptsVerdict,
+              let archiveID = printHistory[index].archiveID else {
+            throw NozzleCastIntentError.noRecentPrintableVerdict
+        }
+        let previous = printHistory[index].verdict
+        if isShowingDemoData {
+            printHistory[index].verdict = verdict
+            return
+        }
+        guard isLive, let client else {
+            throw NozzleCastIntentError.notConnected
+        }
+        printHistory[index].verdict = verdict
+        do {
+            try await client.setVerdict(
+                archiveID: archiveID,
+                runID: serverRatesEachPrint ? printHistory.first(where: { $0.id == recordID })?.logID : nil,
+                verdict: verdict.rawValue
+            )
+            NozzleCastSpotlightIndexer.shared.scheduleSync(
+                printers: printers,
+                spools: spools,
+                prints: printHistory,
+                isDemoData: isShowingDemoData
+            )
+        } catch {
+            if let index = printHistory.firstIndex(where: { $0.id == recordID }) {
+                printHistory[index].verdict = previous
+            }
+            let msg = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            throw NozzleCastIntentError.serverRejected(msg)
+        }
+    }
+
+    func addToShoppingListForIntent(spoolID: String) async throws -> Bool {
+        guard let spool = spool(spoolID) else {
+            throw NozzleCastIntentError.spoolNotFound
+        }
+        guard shoppingListItem(for: spool) == nil else {
+            return false
+        }
+        let body = ShoppingListItemCreateBody(
+            material: spool.material,
+            subtype: spool.subtype?.isEmpty == false ? spool.subtype : nil,
+            brand: spool.brand == "Unknown" ? nil : spool.brand,
+            colorName: spool.colorName,
+            quantitySpools: 1
+        )
+        let placeholder = ShoppingListItem(
+            id: "pending-\(UUID().uuidString)", bambuddyID: -1, material: body.material, subtype: body.subtype,
+            brand: body.brand, colorName: body.colorName, quantity: 1, status: .pending, addedAt: Date()
+        )
+        if isShowingDemoData {
+            shoppingList.insert(placeholder, at: 0)
+            return true
+        }
+        guard isLive, let client else {
+            throw NozzleCastIntentError.notConnected
+        }
+        shoppingList.insert(placeholder, at: 0)
+        do {
+            try await client.addToShoppingList(body)
+            await loadShoppingList()
+            return true
+        } catch {
+            shoppingList.removeAll { $0.id == placeholder.id }
+            let msg = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            throw NozzleCastIntentError.serverRejected(msg)
+        }
     }
 
     // MARK: - AMS assignment
@@ -2242,6 +2511,12 @@ final class AppStore {
             // The refresh saved the widget before this history arrived (the Monitor tab loads it
             // after each refresh), so the last prints only reach the widget from here.
             if !printers.isEmpty { savePrintStatusWidget() }
+            NozzleCastSpotlightIndexer.shared.scheduleSync(
+                printers: printers,
+                spools: spools,
+                prints: printHistory,
+                isDemoData: isShowingDemoData
+            )
         } catch {
             printsLoadError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }

@@ -21,6 +21,11 @@
 	</array>
 	<key>FirebaseAppDelegateProxyEnabled</key>
 	<false/>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>com.victormanuel.NozzleCast.viewPrinter</string>
+		<string>com.victormanuel.NozzleCast.viewSpool</string>
+	</array>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>
