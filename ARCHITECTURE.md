@@ -448,7 +448,9 @@ slot. So:
   on a real printer.
 - **The label canvas is the label as read.** Layout works on a landscape canvas at 8 px/mm (a
   12 x 22 mm label is 176 x 96 px); the encoder rotates it onto the print head. A QR code is optional
-  and capped at 40% of the label length, because a 12 x 22 mm label has little room beside the text.
+  and sized in whole pixels per module from the payload length (never under 2 px, which won't scan off
+  a thermal head), left off with a reason when it can't fit beside the text; on a 12 x 22 mm label a
+  short deep link fits at 3 px per module.
 - **The CoreBluetooth transport is queue-confined, not an actor.** `NiimbotBluetoothClient`
   (`NozzleCast/NiimbotBluetooth.swift`) owns one serial `DispatchQueue`, creates its
   `CBCentralManager` on it, and touches all state only there; the `async` methods bridge in with
@@ -466,5 +468,14 @@ slot. So:
   prefixes as well as the service UUID because not every printer advertises the service.
 - **The remembered printer is a `UserDefaults` identifier.** It is CoreBluetooth's per-phone
   identifier, not a credential, so the Keychain-only rule does not apply to it.
+- **Drawing and printing are one pass, and the QR is verified by decoding it.** `SpoolLabelRenderer`
+  draws the layout at one canvas pixel per bitmap pixel (no `UIGraphicsImageRenderer`, which would
+  render at screen scale), thresholds above mid-grey so thin strokes survive a thermal head, and draws
+  the QR at integer module sizes with interpolation off. A test reads the rendered QR back with Vision
+  so a mirrored or mis-scaled code fails in CI rather than on a printed label.
+  `LabelPrinterModel` (`store.labelPrinter`) runs render, connect, print, disconnect per label: a
+  label printer is idle almost all the time and holding the link open drains its battery. The
+  printer, label size and print settings are `UserDefaults`; the last print's hex log is kept in memory
+  for the Troubleshooting screen.
 - **Non-features.** No NIIMBOT account or cloud templates, no support for other NIIMBOT models beyond
   the D110 family, no background printing. Labels are rendered locally from the spool's own fields.

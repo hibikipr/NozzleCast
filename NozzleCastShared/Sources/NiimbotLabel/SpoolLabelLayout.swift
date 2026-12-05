@@ -5,7 +5,7 @@ import Foundation
 // file stays free of UIKit/CoreGraphics; the app-side renderer draws the result with real fonts.
 
 /// A label stock size. `widthMm` runs across the print head, `lengthMm` along the feed.
-public struct LabelSize: Equatable, Sendable {
+public struct LabelSize: Hashable, Sendable {
     /// Width across the print head, in millimetres.
     public let widthMm: Int
     /// Length along the feed, in millimetres.
@@ -165,6 +165,21 @@ public struct SpoolLabelLayout: Equatable, Sendable {
     }
 
     /// Lays out `content` on a label of `size`.
+    /// Smallest module size, in pixels, that a QR code is drawn at.
+    public static let minimumQRModulePixels: Int = 2
+
+    /// Modules per side of the smallest QR code (error correction L, byte mode) that holds
+    /// `byteCount` bytes, or nil if it is longer than version 10 can. The renderer reads the real
+    /// module count from the generated code; this is only used to reserve space, and it is never
+    /// smaller than the real one.
+    public static func estimatedQRModules(byteCount: Int) -> Int? {
+        let capacities: [Int] = [17, 32, 53, 78, 106, 134, 154, 192, 230, 271]
+        for (index, capacity) in capacities.enumerated() where byteCount <= capacity {
+            return 21 + 4 * index
+        }
+        return nil
+    }
+
     public static func make(
         content: SpoolLabelContent,
         size: LabelSize,
@@ -183,22 +198,24 @@ public struct SpoolLabelLayout: Equatable, Sendable {
         // Text fields in reading order. Empty fields are dropped here.
         let fields: [LabelField] = textFields(content: content, options: options)
 
-        // QR code: a square on the right, vertically centred, with a gap of `margin`.
+        // QR code: a square on the right, vertically centred, with a gap of `margin`. Its side is a
+        // whole number of pixels per module so the renderer can draw crisp squares; modules smaller
+        // than 2 px don't scan reliably off a thermal head, so then the QR is left off instead.
         var qrFrame: LabelRect? = nil
         var qrOmittedReason: String? = nil
         var textWidth: Double = innerW
         let payload: String = trimmed(options.qrPayload ?? "")
         if options.includeQR && !payload.isEmpty {
-            // Capped at 40% of the label length so a short label (12 x 22 mm is only 176 px long)
-            // still has room for text beside it. Larger labels keep the full-height square.
-            let side: Double = min(innerH, (0.4 * canvasW).rounded(.down))
-            let textAreaWidth: Double = innerW - side - margin
             let minimumTextArea: Double = 0.45 * canvasW
-            if side > 0 && textAreaWidth >= minimumTextArea {
+            let maxSide: Double = min(innerH, innerW - margin - minimumTextArea)
+            if let modules = SpoolLabelLayout.estimatedQRModules(byteCount: payload.utf8.count),
+               maxSide >= Double(modules * SpoolLabelLayout.minimumQRModulePixels) {
+                let moduleSize: Double = (maxSide / Double(modules)).rounded(.down)
+                let side: Double = Double(modules) * moduleSize
                 qrFrame = LabelRect(x: canvasW - margin - side, y: margin + (innerH - side) / 2, width: side, height: side)
-                textWidth = textAreaWidth
+                textWidth = innerW - side - margin
             } else {
-                qrOmittedReason = "The label is too small for a QR code plus text, so the QR code was left off."
+                qrOmittedReason = "The label is too small for a scannable QR code plus text, so the QR code was left off."
             }
         }
 

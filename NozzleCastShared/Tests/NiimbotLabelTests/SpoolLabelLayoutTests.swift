@@ -201,10 +201,11 @@ final class SpoolLabelLayoutTests: XCTestCase {
             XCTFail("expected a QR frame")
             return
         }
+        // 31 bytes -> 25 modules; the room is 88 px, so 3 px per module = 75 px, centred vertically.
         XCTAssertEqual(qr.width, qr.height, accuracy: epsilon)
-        XCTAssertEqual(qr.width, 88, accuracy: epsilon)
-        XCTAssertEqual(qr.y, 4, accuracy: epsilon)
-        XCTAssertEqual(qr.x, 240 - 4 - 88, accuracy: epsilon)
+        XCTAssertEqual(qr.width, 75, accuracy: epsilon)
+        XCTAssertEqual(qr.y, 4 + (88 - 75) / 2, accuracy: epsilon)
+        XCTAssertEqual(qr.x, 240 - 4 - 75, accuracy: epsilon)
 
         // Text never reaches into the QR square, and there is at least one margin of gap.
         for placed in layout.lines {
@@ -213,9 +214,9 @@ final class SpoolLabelLayoutTests: XCTestCase {
         assertInsideCanvas(layout)
     }
 
-    func testQRFitsOnThe12x22LabelAtReducedSize() {
-        // 12 x 22: the QR side is capped at 40% of the 176 px length (70 px) rather than the full
-        // 88 px height, so the text area is 176 - 8 - 70 - 4 = 94 px, over the 45% (79.2 px) floor.
+    func testQRFitsOnThe12x22Label() {
+        // "NC:1" is 4 bytes -> 21 modules. Room is min(88, 168 - 4 - 79.2) = 84.8 px, so 4 px per
+        // module = 84 px, leaving 168 - 84 - 4 = 80 px of text, just over the 45% (79.2 px) floor.
         var options = SpoolLabelOptions()
         options.includeQR = true
         options.qrPayload = "NC:1"
@@ -226,15 +227,45 @@ final class SpoolLabelLayoutTests: XCTestCase {
             XCTFail("expected a QR frame on the 12 x 22 label")
             return
         }
-        XCTAssertEqual(qr.width, 70, accuracy: epsilon)
-        XCTAssertEqual(qr.height, 70, accuracy: epsilon)
-        XCTAssertEqual(qr.x, 176 - 4 - 70, accuracy: epsilon)
-        XCTAssertEqual(qr.y, (96 - 70) / 2, accuracy: epsilon)
+        XCTAssertEqual(qr.width, 84, accuracy: epsilon)
+        XCTAssertEqual(qr.height, 84, accuracy: epsilon)
+        XCTAssertEqual(qr.x, 176 - 4 - 84, accuracy: epsilon)
+        XCTAssertEqual(qr.y, 4 + (88 - 84) / 2, accuracy: epsilon)
         for placed in layout.lines {
-            XCTAssertEqual(placed.frame.width, 94, accuracy: epsilon)
+            XCTAssertEqual(placed.frame.width, 80, accuracy: epsilon)
             XCTAssertLessThanOrEqual(placed.frame.x + placed.frame.width, qr.x - 4 + epsilon)
         }
         assertInsideCanvas(layout)
+    }
+
+    func testDeepLinkQRStillFitsOn12x22AtThreePixelModules() {
+        // A 20-byte deep link is a version 2 code: 25 modules. 84.8 / 25 -> 3 px each = 75 px.
+        var options = SpoolLabelOptions()
+        options.includeQR = true
+        options.qrPayload = "nozzlecast://spool/1"
+        let layout = makeLayout(SpoolLabelContent(brand: "Bambu", colorName: "Black"), options: options)
+        XCTAssertEqual(layout.qrFrame?.width ?? 0, 75, accuracy: epsilon)
+        XCTAssertNil(layout.qrOmittedReason)
+    }
+
+    func testTooLongPayloadDropsTheQRWithAReason() {
+        // 200 bytes needs a version 9 code (53 modules); 2 px per module would be 106 px, which
+        // doesn't fit the 84.8 px of room.
+        var options = SpoolLabelOptions()
+        options.includeQR = true
+        options.qrPayload = String(repeating: "a", count: 200)
+        let layout = makeLayout(SpoolLabelContent(brand: "Bambu", colorName: "Black"), options: options)
+        XCTAssertNil(layout.qrFrame)
+        XCTAssertNotNil(layout.qrOmittedReason)
+        assertInsideCanvas(layout)
+    }
+
+    func testEstimatedQRModules() {
+        XCTAssertEqual(SpoolLabelLayout.estimatedQRModules(byteCount: 1), 21)
+        XCTAssertEqual(SpoolLabelLayout.estimatedQRModules(byteCount: 17), 21)
+        XCTAssertEqual(SpoolLabelLayout.estimatedQRModules(byteCount: 18), 25)
+        XCTAssertEqual(SpoolLabelLayout.estimatedQRModules(byteCount: 271), 57)
+        XCTAssertNil(SpoolLabelLayout.estimatedQRModules(byteCount: 272))
     }
 
     func testQRIsDroppedWhenMarginIsLarge() {
