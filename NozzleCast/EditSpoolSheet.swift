@@ -135,7 +135,6 @@ struct EditSpoolSheet: View {
     }
 
     @State private var isConfirmingDelete = false
-    @State private var showLabelPrinterSheet = false
     /// Nil while loading or when there's no history to show (demo data, Spoolman mode).
     @State private var usage: [SpoolUsageRecord]?
     @State private var usageLoaded = false
@@ -211,55 +210,10 @@ struct EditSpoolSheet: View {
                         .padding(8)
                         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white))
                 }
-                if model.hasPrinter {
-                    Button {
-                        Task { await model.print(spool: current) }
-                    } label: {
-                        HStack(spacing: 8) {
-                            if model.phase.isBusy { ProgressView() }
-                            Label(printLabelTitle(model.phase), systemImage: "printer.fill")
-                        }
-                        .ncFont(size: 14, weight: .semibold, relativeTo: .subheadline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(NCColor.accentLight)
-                    .disabled(model.phase.isBusy)
-                    if case .failed(let message) = model.phase {
-                        Text(message)
-                            .ncFont(size: 12.5, relativeTo: .caption)
-                            .foregroundStyle(NCColor.statusWarning)
-                    }
-                } else {
-                    Button {
-                        showLabelPrinterSheet = true
-                    } label: {
-                        Label("Set Up Label Printer", systemImage: "printer")
-                            .ncFont(size: 14, weight: .semibold, relativeTo: .subheadline)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(NCColor.accentLight)
-                }
+                PrintLabelButton(spool: current)
             }
             .padding(14)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.04)))
-        }
-        .sheet(isPresented: $showLabelPrinterSheet) { LabelPrinterSheet() }
-    }
-
-    private func printLabelTitle(_ phase: LabelPrinterModel.Phase) -> String {
-        switch phase {
-        case .connecting:
-            return String(localized: "Connecting…", comment: "Label printing: connecting to the printer")
-        case .printing(let progress):
-            return String(localized: "Printing… \(Int(progress * 100))%", comment: "Label printing: progress percent")
-        case .scanning, .idle, .failed:
-            return String(localized: "Print Label", comment: "Spool screen button: print this spool's label")
         }
     }
 
