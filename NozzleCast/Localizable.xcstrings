@@ -494,6 +494,12 @@
             "state" : "machine_translated",
             "value" : "· Capa %@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "· Couche %@"
+          }
         }
       }
     },
@@ -615,6 +621,12 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "%@"
@@ -2023,6 +2035,12 @@
             "state" : "machine_translated",
             "value" : "%1$@ %2$@ · %3$@"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ %2$@ · %3$@"
+          }
         }
       }
     },
@@ -2052,6 +2070,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "%1$@ %2$@ %3$@ est déjà dans votre liste d’achats."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ %2$@ %3$@ è già nella tua lista della spesa."
           }
         }
       }
@@ -2279,6 +2303,12 @@
             "state" : "machine_translated",
             "value" : "Alertes de %@"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Avvisi di %@"
+          }
         }
       }
     },
@@ -2404,6 +2434,12 @@
             "state" : "machine_translated",
             "value" : "%1$@ : %2$@, %3$@ à %4$lld pour cent, encore %5$@."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@: %2$@, %3$@ al %4$lld per cento; tempo rimanente: %5$@."
+          }
         }
       }
     },
@@ -2434,6 +2470,12 @@
             "state" : "machine_translated",
             "value" : "%1$@ : %2$@, %3$@ à %4$lld pour cent."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@: %2$@, %3$@ al %4$lld per cento."
+          }
         }
       }
     },
@@ -2463,6 +2505,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "%1$@ : %2$@. Buse %3$lld degrés, plateau %4$lld degrés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@: %2$@. Ugello %3$lld gradi, piatto %4$lld gradi."
           }
         }
       }
@@ -4238,6 +4286,30 @@
               }
             }
           }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld stampante"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld stampanti"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld stampanti"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -4790,6 +4862,30 @@
               }
             }
           }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%1$lld stampante in stampa: %2$@."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%1$lld stampanti in stampa: %2$@."
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%1$lld stampanti in stampa: %2$@."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -4890,6 +4986,30 @@
               }
             }
           }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld stampa"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld stampe"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld stampe"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -4980,6 +5100,30 @@
                 "stringUnit" : {
                   "state" : "machine_translated",
                   "value" : "%lld bobines"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld bobine"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld bobina"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld bobine"
                 }
               },
               "zero" : {
@@ -5092,6 +5236,30 @@
               }
             }
           }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld avviso"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld avvisi"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "machine_translated",
+                  "value" : "%lld avvisi"
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -5115,6 +5283,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "%lld %%"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%lld%%"
           }
         }
       }
@@ -5430,6 +5604,12 @@
             "state" : "machine_translated",
             "value" : "%lld °C"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%lld °C"
+          }
         }
       }
     },
@@ -5551,6 +5731,12 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%lld g"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "%lld g"
@@ -6405,6 +6591,40 @@
                     "stringUnit" : {
                       "state" : "machine_translated",
                       "value" : "%arg artículos"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%#@arg1@"
+          },
+          "substitutions" : {
+            "arg1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg article"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg articles"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg article"
                     }
                   }
                 }
@@ -7735,6 +7955,40 @@
               }
             }
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%#@arg1@"
+          },
+          "substitutions" : {
+            "arg1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg avertissement"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg avertissements"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg avertissement"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -7758,6 +8012,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "+%lld de plus"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Altre bobine: %lld"
           }
         }
       }
@@ -8168,6 +8428,12 @@
             "state" : "machine_translated",
             "value" : "Ajouter ${spool} à la liste d’achats"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aggiungi ${spool} alla lista della spesa"
+          }
         }
       }
     },
@@ -8191,6 +8457,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Ajoute le filament d’une bobine à votre liste d’achats Bambuddy."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aggiunge il filamento di una bobina alla lista della spesa di Bambuddy."
           }
         }
       }
@@ -8216,6 +8488,12 @@
             "state" : "machine_translated",
             "value" : "Ajouter un filament à la liste d’achats"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aggiungi filamento alla lista della spesa"
+          }
         }
       }
     },
@@ -8238,6 +8516,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Ajouter une bobine"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aggiungi bobina"
           }
         }
       }
@@ -8553,6 +8837,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "%1$@ %2$@ %3$@ a été ajouté à votre liste d’achats."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ho aggiunto %1$@ %2$@ %3$@ alla lista della spesa."
           }
         }
       }
@@ -9064,6 +9354,12 @@
             "state" : "machine_translated",
             "value" : "Toutes les imprimantes vérifiées sont en bon état, sans avertissement actif ni maintenance à faire."
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tutte le stampanti controllate sono in buono stato, senza avvisi attivi né manutenzione da fare."
+          }
         }
       }
     },
@@ -9087,6 +9383,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Toutes les imprimantes sont en ordre — aucun avertissement actif ni maintenance à faire."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tutte le stampanti sono a posto: nessun avviso attivo né manutenzione da fare."
           }
         }
       }
@@ -9300,6 +9602,12 @@
             "state" : "machine_translated",
             "value" : "AMS 3H"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "AMS 3H"
+          }
         }
       }
     },
@@ -9319,6 +9627,12 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "AMS 3P"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "AMS 3P"
@@ -9632,6 +9946,12 @@
           }
         },
         "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "AMS-HT %lld"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "AMS-HT %lld"
@@ -10993,6 +11313,12 @@
             "state" : "machine_translated",
             "value" : "Automatique"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Automatico"
+          }
         }
       }
     },
@@ -11112,6 +11438,12 @@
             "state" : "machine_translated",
             "value" : "En attente du dégagement du plateau"
           }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "In attesa di piatto libero"
+          }
         }
       }
     },
@@ -11134,6 +11466,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Retour"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Indietro"
           }
         }
       }
@@ -11442,6 +11780,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Température du plateau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Temperatura piatto"
           }
         }
       }
@@ -12699,6 +13043,18 @@
             "state" : "machine_translated",
             "value" : "Cancela la impresión activa de una impresora tras confirmarlo. No se puede reanudar."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Annule l’impression en cours sur une imprimante après confirmation. L’impression ne pourra pas être reprise."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Annulla la stampa attiva su una stampante dopo la conferma. La stampa non potrà essere ripresa."
+          }
         }
       }
     },
@@ -12810,6 +13166,18 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Hacer foto de la etiqueta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Prendre une photo de l’étiquette"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Scatta foto dell’etichetta"
           }
         }
       }
@@ -13227,6 +13595,18 @@
             "state" : "machine_translated",
             "value" : "Luz de la cámara"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Lumière de la chambre"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Luce della camera"
+          }
         }
       }
     },
@@ -13244,6 +13624,18 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Luz de la cámara encendida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Lumière de la chambre allumée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Luce della camera accesa"
           }
         }
       }
@@ -13358,6 +13750,18 @@
             "state" : "machine_translated",
             "value" : "Consulta los errores HMS activos, las alertas de impresión y las tareas de mantenimiento atrasadas."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Consulte les erreurs HMS actives, les alertes d’impression et les tâches de maintenance en retard."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Controlla gli errori HMS attivi, gli avvisi di stampa e le attività di manutenzione scadute."
+          }
         }
       }
     },
@@ -13375,6 +13779,18 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Consulta el progreso en vivo, el tiempo restante, las capas y las temperaturas de sus impresoras 3D."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Consulte en direct la progression, le temps restant, les couches et les températures de vos imprimantes 3D."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Controlla in tempo reale avanzamento, tempo rimanente, strati e temperature delle stampanti 3D."
           }
         }
       }
@@ -13394,6 +13810,18 @@
             "state" : "machine_translated",
             "value" : "Consultar cola de impresión"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Consulter la file d’impression"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Controlla coda di stampa"
+          }
         }
       }
     },
@@ -13412,6 +13840,18 @@
             "state" : "machine_translated",
             "value" : "Consultar estado de impresión"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Consulter l’état d’impression"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Controlla stato stampa"
+          }
         }
       }
     },
@@ -13427,6 +13867,18 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Consultar estado de impresión de ${printer}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Consulter l’état d’impression de ${printer}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Controlla stato stampa di ${printer}"
           }
         }
       }
@@ -13446,6 +13898,18 @@
             "state" : "machine_translated",
             "value" : "Consultar advertencias y mantenimiento de la impresora"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Consulter les avertissements et la maintenance des imprimantes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Controlla avvisi e manutenzione stampante"
+          }
         }
       }
     },
@@ -13464,6 +13928,18 @@
             "state" : "machine_translated",
             "value" : "Consulta los próximos trabajos en espera en la cola de impresión de Bambuddy."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Consulte les prochaines tâches en attente dans la file d’impression de Bambuddy."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Controlla i prossimi lavori in attesa nella coda di stampa di Bambuddy."
+          }
         }
       }
     },
@@ -13479,6 +13955,18 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Consultar advertencias y mantenimiento de ${printer}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Consulter les avertissements et la maintenance de ${printer}"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Controlla avvisi e manutenzione di ${printer}"
           }
         }
       }
@@ -13496,6 +13984,18 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Elegir otra impresora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Choisir une autre imprimante"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Scegli un’altra stampante"
           }
         }
       }
@@ -13899,6 +14399,18 @@
             "state" : "machine_translated",
             "value" : "Borrar búsqueda"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Effacer la recherche"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Cancella ricerca"
+          }
         }
       }
     },
@@ -14013,6 +14525,18 @@
             "state" : "machine_translated",
             "value" : "Cerrar"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Fermer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Chiudi"
+          }
         }
       }
     },
@@ -14124,6 +14648,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Color hexadecimal"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Code couleur hexadécimal"
           }
         }
       }
@@ -14426,6 +14956,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Confirma que la placa de una impresora está vacía para que Bambuddy pueda enviar las impresiones en cola."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Confirme que le plateau d’une imprimante est vide pour que Bambuddy puisse envoyer les impressions en file."
           }
         }
       }
@@ -15296,6 +15832,12 @@
             "state" : "machine_translated",
             "value" : "Controles"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Commandes"
+          }
         }
       }
     },
@@ -15313,6 +15855,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Copiar registro"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Copier le journal"
           }
         }
       }
@@ -15715,6 +16263,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "No se pudieron cargar más · Toque para reintentar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Chargement impossible · Touchez pour réessayer"
           }
         }
       }
@@ -16498,6 +17052,12 @@
             "state" : "machine_translated",
             "value" : "No se pudo guardar la conexión del relay en el llavero."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Impossible d’enregistrer la connexion au relais dans le trousseau."
+          }
         }
       }
     },
@@ -16515,6 +17075,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "No se pudo guardar la conexión del relay en el llavero compartido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Impossible d’enregistrer la connexion au relais dans le trousseau partagé."
           }
         }
       }
@@ -16722,6 +17288,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Trabajo actual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tâche en cours"
           }
         }
       }
@@ -17408,6 +17980,12 @@
             "state" : "machine_translated",
             "value" : "El modo LAN de desarrollador está desactivado en %@, así que no aceptará comandos de impresión remotos."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Le mode LAN développeur est désactivé sur %@ : elle n’acceptera pas de commandes d’impression à distance."
+          }
         }
       }
     },
@@ -17712,6 +18290,12 @@
             "state" : "machine_translated",
             "value" : "Modo de desarrollador desactivado"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Mode développeur désactivé"
+          }
         }
       }
     },
@@ -17728,6 +18312,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Desactivadas en Ajustes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Désactivées dans les Réglages"
           }
         }
       }
@@ -18905,6 +19495,34 @@
               }
             }
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "À faire dans %#@arg1@"
+          },
+          "substitutions" : {
+            "arg1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg heure d’impression"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg heures d’impression"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -18922,6 +19540,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Número de mantenimientos pendientes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nombre de maintenances à faire"
           }
         }
       }
@@ -19034,6 +19658,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Toca pronto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "À faire bientôt"
           }
         }
       }
@@ -20693,6 +21323,34 @@
               }
             }
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%#@arg1@"
+          },
+          "substitutions" : {
+            "arg1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "Chaque heure d’impression"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "Toutes les %arg heures d’impression"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -21088,6 +21746,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Fallida o defectuosa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Échouée ou défectueuse"
           }
         }
       }
@@ -21491,6 +22155,12 @@
             "state" : "machine_translated",
             "value" : "Gramos de filamento"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Grammes de filament"
+          }
         }
       }
     },
@@ -21610,6 +22280,12 @@
             "state" : "machine_translated",
             "value" : "Inventario de filamento"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Inventaire de filament"
+          }
         }
       }
     },
@@ -21627,6 +22303,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Bobina de filamento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bobine de filament"
           }
         }
       }
@@ -21739,6 +22421,12 @@
             "state" : "machine_translated",
             "value" : "Buscar filamento ${material} en ${color}"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Trouver un filament ${material} de couleur ${color}"
+          }
         }
       }
     },
@@ -21756,6 +22444,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Buscar filamento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Trouver un filament"
           }
         }
       }
@@ -21775,6 +22469,12 @@
             "state" : "machine_translated",
             "value" : "Buscar bobinas de filamento"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Trouver des bobines de filament"
+          }
         }
       }
     },
@@ -21791,6 +22491,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Buscar impresora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Rechercher une imprimante"
           }
         }
       }
@@ -22187,6 +22893,12 @@
             "state" : "machine_translated",
             "value" : "Olvidar impresora"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Oublier l’imprimante"
+          }
         }
       }
     },
@@ -22208,6 +22920,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Se han encontrado %1$lld bobinas coincidentes, entre ellas %4$@ de %2$@ en %3$@ con %5$lld gramos restantes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$lld bobines correspondantes trouvées, dont %2$@ %4$@ %3$@ avec %5$lld grammes restants."
           }
         }
       }
@@ -22887,6 +23605,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "buena"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "réussie"
           }
         }
       }
@@ -24057,6 +24781,12 @@
             "state" : "machine_translated",
             "value" : "Si las etiquetas salen en blanco o la impresora se detiene a medias, pruebe otro flujo de impresión y, después, copie el registro desde «Registro de impresión»."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Si les étiquettes sortent vierges ou si l’imprimante s’arrête en cours de route, essayez un autre flux d’impression, puis copiez le journal depuis « Journal d’impression »."
+          }
         }
       }
     },
@@ -24073,6 +24803,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Imagen no disponible"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Image indisponible"
           }
         }
       }
@@ -24756,6 +25492,12 @@
             "state" : "machine_translated",
             "value" : "Nombre del trabajo"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nom de la tâche"
+          }
         }
       }
     },
@@ -24969,6 +25711,12 @@
             "state" : "machine_translated",
             "value" : "Etiqueta"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Étiquette"
+          }
         }
       }
     },
@@ -25081,6 +25829,12 @@
             "state" : "machine_translated",
             "value" : "Impresora de etiquetas"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Imprimante d’étiquettes"
+          }
         }
       }
     },
@@ -25097,6 +25851,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Tamaño de etiqueta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Taille d’étiquette"
           }
         }
       }
@@ -25500,6 +26260,12 @@
             "state" : "machine_translated",
             "value" : "Usado en la última impresión"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Utilisé à la dernière impression"
+          }
         }
       }
     },
@@ -25708,6 +26474,12 @@
             "state" : "machine_translated",
             "value" : "Capa"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Couche"
+          }
         }
       }
     },
@@ -25825,6 +26597,12 @@
             "state" : "machine_translated",
             "value" : "Déjelo vacío para revisar todas las impresoras."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Laissez vide pour vérifier toutes les imprimantes."
+          }
         }
       }
     },
@@ -25842,6 +26620,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Déjelo sin definir para alternar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Laissez vide pour inverser l’état actuel."
           }
         }
       }
@@ -27282,6 +28066,12 @@
             "state" : "machine_translated",
             "value" : "Ubicación"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Lieu"
+          }
         }
       }
     },
@@ -27969,6 +28759,12 @@
             "state" : "machine_translated",
             "value" : "Filamento con existencias bajas"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Filament en stock bas"
+          }
         }
       }
     },
@@ -27987,6 +28783,12 @@
             "state" : "machine_translated",
             "value" : "Solo existencias bajas"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Stock bas uniquement"
+          }
         }
       }
     },
@@ -28003,6 +28805,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Mantenimiento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Maintenance"
           }
         }
       }
@@ -28022,6 +28830,12 @@
             "state" : "machine_translated",
             "value" : "Mantenimiento pendiente en breve"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Maintenance bientôt à faire"
+          }
         }
       }
     },
@@ -28039,6 +28853,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Toca mantenimiento ahora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Maintenance à faire maintenant"
           }
         }
       }
@@ -28532,6 +29352,12 @@
             "state" : "machine_translated",
             "value" : "Marcar placa de impresión como despejada"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Marquer le plateau comme dégagé"
+          }
         }
       }
     },
@@ -28740,6 +29566,12 @@
             "state" : "machine_translated",
             "value" : "Marcar placa despejada"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Marquer le plateau dégagé"
+          }
         }
       }
     },
@@ -28755,6 +29587,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Marcar placa de ${printer} como despejada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Marquer le plateau de ${printer} comme dégagé"
           }
         }
       }
@@ -28773,6 +29611,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Se ha marcado la placa de %@ como despejada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Le plateau de %@ est marqué comme dégagé."
           }
         }
       }
@@ -29076,6 +29920,12 @@
             "state" : "machine_translated",
             "value" : "Número de material"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Numéro de matériau"
+          }
         }
       }
     },
@@ -29093,6 +29943,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Perfil de material"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Profil de matériau"
           }
         }
       }
@@ -29596,6 +30452,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Modelo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Modèle"
           }
         }
       }
@@ -30584,6 +31446,12 @@
             "state" : "machine_translated",
             "value" : "Nombre"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nom"
+          }
         }
       }
     },
@@ -30601,6 +31469,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Navegación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Navigation"
           }
         }
       }
@@ -30810,6 +31684,12 @@
             "state" : "machine_translated",
             "value" : "Peso neto en gramos"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Poids net en grammes"
+          }
         }
       }
     },
@@ -30922,6 +31802,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "No hay alertas activas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aucune alerte active."
           }
         }
       }
@@ -31136,6 +32022,12 @@
             "state" : "machine_translated",
             "value" : "Aún no hay ninguna impresora de etiquetas configurada."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aucune imprimante d’étiquettes n’est encore configurée."
+          }
         }
       }
     },
@@ -31249,6 +32141,12 @@
             "state" : "machine_translated",
             "value" : "Sin coincidencias en SpoolmanDB-Community, y no se pudo contactar con Open Filament Database. Compruebe su conexión e inténtelo de nuevo."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aucun résultat dans SpoolmanDB-Community, et impossible de joindre l’Open Filament Database. Vérifiez votre connexion et réessayez."
+          }
         }
       }
     },
@@ -31361,6 +32259,12 @@
             "state" : "machine_translated",
             "value" : "Sin coincidencias en Open Filament Database, y no se pudo contactar con SpoolmanDB-Community. Compruebe su conexión e inténtelo de nuevo."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aucun résultat dans l’Open Filament Database, et impossible de joindre SpoolmanDB-Community. Vérifiez votre connexion et réessayez."
+          }
         }
       }
     },
@@ -31379,6 +32283,12 @@
             "state" : "machine_translated",
             "value" : "No se han encontrado bobinas de filamento coincidentes en su inventario."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aucune bobine de filament correspondante n’a été trouvée dans votre inventaire."
+          }
         }
       }
     },
@@ -31396,6 +32306,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "No hay bobinas coincidentes en su inventario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aucune bobine correspondante dans votre inventaire."
           }
         }
       }
@@ -31604,6 +32520,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "No hay impresoras disponibles"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aucune imprimante disponible"
           }
         }
       }
@@ -32771,6 +33693,12 @@
             "state" : "machine_translated",
             "value" : "Ahora mismo no se está agotando ninguna de sus bobinas de filamento."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aucune de vos bobines de filament n’est bientôt épuisée pour le moment."
+          }
         }
       }
     },
@@ -33453,6 +34381,12 @@
             "state" : "machine_translated",
             "value" : "Sin configurar"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Non configurée"
+          }
         }
       }
     },
@@ -33565,6 +34499,12 @@
             "state" : "machine_translated",
             "value" : "No hay ninguna impresión en curso ni en pausa en esa impresora."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aucune impression n’est en cours ou en pause sur cette imprimante."
+          }
         }
       }
     },
@@ -33582,6 +34522,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Ahora mismo no se está imprimiendo nada. %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aucune impression en cours. %@."
           }
         }
       }
@@ -34074,6 +35020,40 @@
             "state" : "machine_translated",
             "value" : "Notificaciones, %lld sin leer"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Notifications, %#@arg1@"
+          },
+          "substitutions" : {
+            "arg1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg non lue"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg non lues"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg non lue"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -34387,6 +35367,12 @@
             "state" : "machine_translated",
             "value" : "Ranura de boquilla %1$lld, %2$@"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Emplacement de buse %1$lld, %2$@"
+          }
         }
       }
     },
@@ -34403,6 +35389,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Ranura de boquilla %lld, vacía"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Emplacement de buse %lld, vide"
           }
         }
       }
@@ -34704,6 +35696,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "NozzleCast no está conectado a su servidor Bambuddy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast n’est pas connecté à votre serveur Bambuddy."
           }
         }
       }
@@ -35778,6 +36776,12 @@
             "state" : "machine_translated",
             "value" : "Abrir ${target}"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ouvrir ${target}"
+          }
         }
       }
     },
@@ -35795,6 +36799,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Abre los detalles de una bobina de filamento en NozzleCast."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ouvre les détails d’une bobine de filament dans NozzleCast."
           }
         }
       }
@@ -35814,6 +36824,12 @@
             "state" : "machine_translated",
             "value" : "Abre el panel en vivo de una impresora en NozzleCast."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ouvre le tableau de bord en direct d’une imprimante dans NozzleCast."
+          }
         }
       }
     },
@@ -35831,6 +36847,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Abrir bobina de filamento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ouvrir une bobine de filament"
           }
         }
       }
@@ -36254,6 +37276,12 @@
             "state" : "machine_translated",
             "value" : "Abrir impresora"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ouvrir une imprimante"
+          }
         }
       }
     },
@@ -36366,6 +37394,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Abre la imagen en vivo de la cámara de una impresora en NozzleCast."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ouvre le flux de la caméra en direct d’une imprimante dans NozzleCast."
           }
         }
       }
@@ -36763,6 +37797,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Resultado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Résultat"
           }
         }
       }
@@ -37250,6 +38290,40 @@
             "state" : "machine_translated",
             "value" : "Atrasado ^[%lld hora de impresión](inflect: true)"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "En retard de %#@arg1@"
+          },
+          "substitutions" : {
+            "arg1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg heure d’impression"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg heures d’impression"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg heure d’impression"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -37464,6 +38538,12 @@
             "state" : "machine_translated",
             "value" : "¿Pausar %2$@ en %1$@?"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Mettre en pause l’impression de %2$@ sur %1$@ ?"
+          }
         }
       }
     },
@@ -37481,6 +38561,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Pausa una impresión activa o reanuda una impresión en pausa. Requiere el modo LAN de desarrollador en la impresora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Met en pause l’impression en cours ou reprend une impression en pause. Nécessite le mode LAN développeur sur l’imprimante."
           }
         }
       }
@@ -37500,6 +38586,12 @@
             "state" : "machine_translated",
             "value" : "Pausar o reanudar"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Mettre en pause ou reprendre"
+          }
         }
       }
     },
@@ -37515,6 +38607,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Pausar o reanudar ${printer}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Mettre en pause ou reprendre ${printer}"
           }
         }
       }
@@ -37533,6 +38631,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Pausar o reanudar impresión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Mettre en pause ou reprendre l’impression"
           }
         }
       }
@@ -37646,6 +38750,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Se ha pausado %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Impression mise en pause sur %@."
           }
         }
       }
@@ -38428,6 +39538,12 @@
             "state" : "machine_translated",
             "value" : "Impresión"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Impression"
+          }
         }
       }
     },
@@ -38647,6 +39763,12 @@
             "state" : "machine_translated",
             "value" : "Densidad de impresión"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Densité d’impression"
+          }
         }
       }
     },
@@ -38663,6 +39785,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Flujo de impresión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Flux d’impression"
           }
         }
       }
@@ -38777,6 +39905,12 @@
             "state" : "machine_translated",
             "value" : "Imprimir etiqueta"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Imprimer l’étiquette"
+          }
         }
       }
     },
@@ -38793,6 +39927,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Registro de impresión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Journal d’impression"
           }
         }
       }
@@ -38812,6 +39952,12 @@
             "state" : "machine_translated",
             "value" : "Resultado de impresión"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Résultat d’impression"
+          }
         }
       }
     },
@@ -38830,6 +39976,12 @@
             "state" : "machine_translated",
             "value" : "Cola de impresión"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "File d’impression"
+          }
         }
       }
     },
@@ -38846,6 +39998,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Imprima etiquetas de bobinas en una impresora de etiquetas NIIMBOT por Bluetooth."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Imprimez des étiquettes de bobines sur une imprimante d’étiquettes NIIMBOT en Bluetooth."
           }
         }
       }
@@ -38865,6 +40023,12 @@
             "state" : "machine_translated",
             "value" : "Estado de impresión"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "État d’impression"
+          }
         }
       }
     },
@@ -38881,6 +40045,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Imprimir etiqueta de prueba"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Imprimer une étiquette de test"
           }
         }
       }
@@ -38899,6 +40069,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Impresa correctamente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Impression réussie"
           }
         }
       }
@@ -39012,6 +40188,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Alertas de impresora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Alertes d’imprimante"
           }
         }
       }
@@ -39407,6 +40589,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Advertencia de la impresora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Avertissement de l’imprimante"
           }
         }
       }
@@ -39804,6 +40992,12 @@
             "state" : "machine_translated",
             "value" : "Imprimiendo… %lld %%"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Impression… %lld %%"
+          }
         }
       }
     },
@@ -39917,6 +41111,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Progreso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Progression"
           }
         }
       }
@@ -40220,6 +41420,12 @@
             "state" : "machine_translated",
             "value" : "Código QR"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Code QR"
+          }
         }
       }
     },
@@ -40428,6 +41634,12 @@
             "state" : "machine_translated",
             "value" : "En cola"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "En file"
+          }
         }
       }
     },
@@ -40635,6 +41847,12 @@
             "state" : "machine_translated",
             "value" : "Valorar última impresión"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Évaluer la dernière impression"
+          }
         }
       }
     },
@@ -40650,6 +41868,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Valorar la última impresión de ${printer} como ${verdict}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Évaluer la dernière impression de ${printer} comme ${verdict}"
           }
         }
       }
@@ -40674,6 +41898,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Se ha valorado %1$@ como %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Évaluation de %1$@ enregistrée : %2$@."
           }
         }
       }
@@ -41168,6 +42398,12 @@
             "state" : "machine_translated",
             "value" : "Registra si la última impresión terminada de una impresora salió bien o se rechazó."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Enregistre si la dernière impression terminée d’une imprimante est réussie ou rejetée."
+          }
         }
       }
     },
@@ -41566,6 +42802,12 @@
             "state" : "machine_translated",
             "value" : "rechazada"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "rejetée"
+          }
         }
       }
     },
@@ -41774,6 +43016,12 @@
             "state" : "machine_translated",
             "value" : "Gramos restantes"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Grammes restants"
+          }
         }
       }
     },
@@ -41791,6 +43039,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Porcentaje restante"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pourcentage restant"
           }
         }
       }
@@ -42584,6 +43838,12 @@
             "state" : "machine_translated",
             "value" : "Se ha reanudado %@."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Impression reprise sur %@."
+          }
         }
       }
     },
@@ -42601,6 +43861,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Reintentar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Réessayer"
           }
         }
       }
@@ -43849,6 +45115,12 @@
             "state" : "machine_translated",
             "value" : "Busca en su inventario de filamento por material, color, marca o existencias bajas."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Recherche dans votre inventaire de filament par matériau, couleur, marque ou stock bas."
+          }
         }
       }
     },
@@ -44345,6 +45617,12 @@
             "state" : "machine_translated",
             "value" : "Configurar impresora de etiquetas"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Configurer l’imprimante d’étiquettes"
+          }
         }
       }
     },
@@ -44645,6 +45923,12 @@
             "state" : "machine_translated",
             "value" : "Mostrar cámara en vivo de ${printer}"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Afficher la caméra en direct de ${printer}"
+          }
         }
       }
     },
@@ -44662,6 +45946,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Mostrar cámara de la impresora en vivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Afficher la caméra en direct de l’imprimante"
           }
         }
       }
@@ -44964,6 +46254,12 @@
             "state" : "machine_translated",
             "value" : "Muestra las advertencias de la impresora"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Affiche les avertissements de l’imprimante"
+          }
         }
       }
     },
@@ -45169,6 +46465,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Enchufe inteligente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Prise connectée"
           }
         }
       }
@@ -45377,6 +46679,12 @@
             "state" : "machine_translated",
             "value" : "Bobina"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bobine"
+          }
         }
       }
     },
@@ -45393,6 +46701,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Número de bobina"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Numéro de bobine"
           }
         }
       }
@@ -45887,6 +47201,12 @@
             "state" : "machine_translated",
             "value" : "Fase"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Étape"
+          }
         }
       }
     },
@@ -45904,6 +47224,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Preparada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "En attente"
           }
         }
       }
@@ -46304,6 +47630,12 @@
             "state" : "machine_translated",
             "value" : "Estado"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "État"
+          }
         }
       }
     },
@@ -46612,6 +47944,12 @@
             "state" : "machine_translated",
             "value" : "¿Detener y cancelar %1$@ en %2$@? No se podrá reanudar."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Voulez-vous arrêter et annuler %1$@ sur %2$@ ? L’impression ne pourra pas être reprise."
+          }
         }
       }
     },
@@ -46629,6 +47967,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Detener impresión actual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Arrêter l’impression en cours"
           }
         }
       }
@@ -46740,6 +48084,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Detener impresión en ${printer}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Arrêter l’impression sur ${printer}"
           }
         }
       }
@@ -46853,6 +48203,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Se ha detenido la impresión en %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "L’impression sur %@ a été arrêtée."
           }
         }
       }
@@ -47166,6 +48522,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Encender o apagar luz de la cámara de ${printer}"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Allumer ou éteindre la lumière de la chambre de ${printer}"
           }
         }
       }
@@ -47847,6 +49209,12 @@
             "state" : "machine_translated",
             "value" : "Esa bobina de filamento no está en su inventario."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Cette bobine de filament ne figure pas dans votre inventaire."
+          }
         }
       }
     },
@@ -47864,6 +49232,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Esa impresora no está en NozzleCast en este momento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Cette imprimante ne figure pas dans NozzleCast pour le moment."
           }
         }
       }
@@ -47979,6 +49353,12 @@
             "state" : "machine_translated",
             "value" : "el trabajo actual"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "la tâche en cours"
+          }
         }
       }
     },
@@ -47996,6 +49376,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "la impresión actual"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "la tâche en cours"
           }
         }
       }
@@ -48307,6 +49693,12 @@
             "state" : "machine_translated",
             "value" : "La cola de impresión está vacía."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "La file d’impression est vide."
+          }
         }
       }
     },
@@ -48514,6 +49906,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "El código QR abre la bobina en NozzleCast. Necesita espacio, así que se omite cuando la etiqueta es demasiado pequeña para un código escaneable."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Le code QR ouvre la bobine dans NozzleCast. Comme il prend de la place, il est omis lorsque l’étiquette est trop petite pour un code lisible."
           }
         }
       }
@@ -48830,6 +50228,12 @@
             "state" : "machine_translated",
             "value" : "Elementos por revisar: %1$lld. Primero, %2$@: %3$@."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Éléments à vérifier : %1$lld. D’abord, %2$@ : %3$@."
+          }
         }
       }
     },
@@ -48852,6 +50256,12 @@
             "state" : "machine_translated",
             "value" : "Hay %1$lld trabajos en la cola. El siguiente es %2$@ para %3$@."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Il y a %1$lld tâches dans la file. Prochaine tâche : %2$@ pour %3$@."
+          }
         }
       }
     },
@@ -48869,6 +50279,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Ahora mismo no hay ninguna impresora configurada en NozzleCast."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aucune imprimante n’est configurée dans NozzleCast pour le moment."
           }
         }
       }
@@ -48894,6 +50310,12 @@
             "state" : "machine_translated",
             "value" : "Hay 1 trabajo en la cola: %1$@ para %2$@."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Il y a 1 tâche dans la file : %1$@ pour %2$@."
+          }
         }
       }
     },
@@ -48911,6 +50333,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Esta impresora no tiene ninguna impresión terminada reciente pendiente de valorar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Cette imprimante n’a aucune impression récente terminée en attente d’évaluation."
           }
         }
       }
@@ -49599,6 +51027,12 @@
             "state" : "machine_translated",
             "value" : "Esta bobina no está en su inventario activo."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Cette bobine ne figure pas dans votre inventaire actif."
+          }
         }
       }
     },
@@ -49813,6 +51247,12 @@
             "state" : "machine_translated",
             "value" : "Tiempo restante"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Temps restant"
+          }
         }
       }
     },
@@ -49926,6 +51366,12 @@
             "state" : "machine_translated",
             "value" : "Encender o apagar luz de la cámara"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Allumer ou éteindre la lumière de la chambre"
+          }
         }
       }
     },
@@ -49942,6 +51388,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Mostrar/ocultar lista de impresoras"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Afficher ou masquer la liste des imprimantes"
           }
         }
       }
@@ -50148,6 +51600,12 @@
             "state" : "machine_translated",
             "value" : "Solución de problemas"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Dépannage"
+          }
         }
       }
     },
@@ -50166,6 +51624,12 @@
             "state" : "machine_translated",
             "value" : "Enciende o apaga la luz de la cámara de una impresora."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Allume ou éteint la lumière de la chambre d’une imprimante."
+          }
         }
       }
     },
@@ -50182,6 +51646,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Encienda la impresora y acérquela; después, toque «Buscar impresora». NozzleCast pide acceso a Bluetooth la primera vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Allumez l’imprimante et rapprochez-la, puis touchez « Rechercher une imprimante ». NozzleCast demande l’accès au Bluetooth la première fois."
           }
         }
       }
@@ -50201,6 +51671,12 @@
             "state" : "machine_translated",
             "value" : "Se ha apagado la luz de la cámara de %@."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "La lumière de la chambre de %@ a été éteinte."
+          }
         }
       }
     },
@@ -50218,6 +51694,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Se ha encendido la luz de la cámara de %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "La lumière de la chambre de %@ a été allumée."
           }
         }
       }
@@ -51295,6 +52777,12 @@
             "state" : "machine_translated",
             "value" : "Valoración"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Évaluation"
+          }
         }
       }
     },
@@ -51502,6 +52990,12 @@
             "state" : "machine_translated",
             "value" : "Número de advertencias"
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nombre d’avertissements"
+          }
         }
       }
     },
@@ -51519,6 +53013,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Advertencias y mantenimiento"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Avertissements et maintenance"
           }
         }
       }
@@ -51923,6 +53423,12 @@
             "state" : "machine_translated",
             "value" : "Tiene 1 bobina coincidente: %2$@ de %1$@ en %3$@ con %4$lld gramos restantes, %5$@."
           }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Vous avez 1 bobine correspondante : %1$@ %2$@ %3$@ avec encore %4$lld g, lieu : %5$@."
+          }
         }
       }
     },
@@ -52035,6 +53541,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "La cola de impresión está vacía."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Votre file d’impression est vide."
           }
         }
       }
