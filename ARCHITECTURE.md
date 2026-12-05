@@ -442,8 +442,9 @@ slot. So:
   the same code runs against a scripted fake printer in tests.
 - **The print flow is chosen per printer, and can be overridden.** A D110_M uses a different command
   sequence depending on the protocol version the printer reports (`b1` or `d110mV4`; plain D110 uses
-  `d110`). Which one a given firmware needs was not known when this was written, so
-  `NiimbotPrintOptions.variantOverride` exists, the session reports the variant it used, and every
+  `d110`). Verified on a real D110_M (hardware 4.01, firmware 4.31; it reports protocol version 4,
+  model id 2320): automatic selection picks `d110mV4` and a text label prints correctly. Other
+  firmware may need another flow, so `NiimbotPrintOptions.variantOverride` exists, the session reports the variant it used, and every
   frame can be traced as hex. Don't remove those as noise: they are how a wrong guess gets debugged
   on a real printer.
 - **The label canvas is the label as read.** Layout works on a landscape canvas at 8 px/mm (a
