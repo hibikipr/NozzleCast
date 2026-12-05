@@ -449,5 +449,22 @@ slot. So:
 - **The label canvas is the label as read.** Layout works on a landscape canvas at 8 px/mm (a
   12 x 22 mm label is 176 x 96 px); the encoder rotates it onto the print head. A QR code is optional
   and capped at 40% of the label length, because a 12 x 22 mm label has little room beside the text.
+- **The CoreBluetooth transport is queue-confined, not an actor.** `NiimbotBluetoothClient`
+  (`NozzleCast/NiimbotBluetooth.swift`) owns one serial `DispatchQueue`, creates its
+  `CBCentralManager` on it, and touches all state only there; the `async` methods bridge in with
+  continuations. An actor would put a hop between every delegate callback and the state it mutates,
+  and CoreBluetooth's delegates are not async. It is `nonisolated` because the app defaults to
+  MainActor isolation. It creates the central manager when it is constructed, which is what makes iOS
+  ask for Bluetooth access, so construct it when the user starts printing or printer setup, never at
+  launch.
+- **Writes are chunked and flow-controlled; a silent link is a typed timeout.** A frame can be longer
+  than the link's maximum write length, and CoreBluetooth truncates a longer write-without-response,
+  so frames are split (`NiimbotBLE.chunks`) and written only while `canSendWriteWithoutResponse`,
+  resuming on `peripheralIsReady`. `receive(timeout:)` throws the shared `NiimbotLinkTimeout`, which
+  the session reports as the timed-out request. The data characteristic is the first one that can
+  notify and write without response, as in niimbluelib, and scanning matches advertised model-name
+  prefixes as well as the service UUID because not every printer advertises the service.
+- **The remembered printer is a `UserDefaults` identifier.** It is CoreBluetooth's per-phone
+  identifier, not a credential, so the Keychain-only rule does not apply to it.
 - **Non-features.** No NIIMBOT account or cloud templates, no support for other NIIMBOT models beyond
   the D110 family, no background printing. Labels are rendered locally from the spool's own fields.

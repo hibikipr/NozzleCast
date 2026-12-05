@@ -10,7 +10,8 @@ import Foundation
 public protocol NiimbotLink: Sendable {
     /// Writes one frame (write-without-response on the NIIMBOT characteristic).
     func write(_ bytes: [UInt8]) async throws
-    /// Returns the next raw notification chunk, or throws if none arrives within `timeout` seconds.
+    /// Returns the next raw notification chunk, or throws `NiimbotLinkTimeout` if none arrives within
+    /// `timeout` seconds (any other error, such as a lost connection, is passed through as is).
     /// The chunk may hold a partial frame or several frames.
     func receive(timeout: TimeInterval) async throws -> [UInt8]
 }
@@ -582,6 +583,9 @@ public actor NiimbotSession {
             let chunk: [UInt8]
             do {
                 chunk = try await link.receive(timeout: remaining)
+            } catch is NiimbotLinkTimeout {
+                discardPartialFrame()
+                throw NiimbotError.timeout(command: command)
             } catch {
                 discardPartialFrame()
                 throw error
