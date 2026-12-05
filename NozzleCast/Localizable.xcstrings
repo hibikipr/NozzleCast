@@ -506,6 +506,30 @@
             "state" : "machine_translated",
             "value" : "· Strato %@"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "· レイヤー %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "· 레이어 %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "· Laag %@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "· Warstwa %@"
+          }
         }
       }
     },
@@ -7571,6 +7595,86 @@
               }
             }
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%lld 件"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "항목 %lld개"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%#@arg1@"
+          },
+          "substitutions" : {
+            "arg1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg artikel"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg artikelen"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg artikelen"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pozycje: %lld"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%#@arg1@"
+          },
+          "substitutions" : {
+            "arg1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg item"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg itens"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -8957,6 +9061,86 @@
                     "stringUnit" : {
                       "state" : "machine_translated",
                       "value" : "%arg avvisi"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "警告 %lld 件"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "주의 %lld개"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%#@arg1@"
+          },
+          "substitutions" : {
+            "arg1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg waarschuwing"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg waarschuwingen"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg waarschuwingen"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ostrzeżenia: %lld"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%#@arg1@"
+          },
+          "substitutions" : {
+            "arg1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg aviso"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg avisos"
                     }
                   }
                 }
@@ -26548,6 +26732,36 @@
             "state" : "machine_translated",
             "value" : "riuscita"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "良好"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "좋음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "goed"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "udany"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "boa"
+          }
         }
       }
     },
@@ -33612,6 +33826,12 @@
             "state" : "machine_translated",
             "value" : "Numer materiału"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Número do Material"
+          }
         }
       }
     },
@@ -33665,6 +33885,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Profil materiału"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Perfil do Material"
           }
         }
       }
@@ -34204,6 +34430,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Model"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Modelo"
           }
         }
       }
@@ -35228,6 +35460,12 @@
             "state" : "machine_translated",
             "value" : "Nazwa"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nome"
+          }
         }
       }
     },
@@ -35281,6 +35519,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Nawigacja"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Navegação"
           }
         }
       }
@@ -35526,6 +35770,12 @@
             "state" : "machine_translated",
             "value" : "Waga netto w gramach"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Peso Líquido em Gramas"
+          }
         }
       }
     },
@@ -35674,6 +35924,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Brak aktywnych alertów."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nenhum alerta ativo."
           }
         }
       }
@@ -35924,6 +36180,12 @@
             "state" : "machine_translated",
             "value" : "Nie skonfigurowano jeszcze drukarki etykiet."
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nenhuma impressora de etiquetas configurada ainda."
+          }
         }
       }
     },
@@ -36073,6 +36335,12 @@
             "state" : "machine_translated",
             "value" : "Brak wyników w SpoolmanDB-Community i brak połączenia z Open Filament Database. Sprawdź połączenie i spróbuj ponownie."
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nada encontrado no SpoolmanDB-Community e não foi possível acessar o Open Filament Database. Verifique sua conexão e tente de novo."
+          }
         }
       }
     },
@@ -36221,6 +36489,12 @@
             "state" : "machine_translated",
             "value" : "Brak wyników w Open Filament Database i brak połączenia z SpoolmanDB-Community. Sprawdź połączenie i spróbuj ponownie."
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nada encontrado no Open Filament Database e não foi possível acessar o SpoolmanDB-Community. Verifique sua conexão e tente de novo."
+          }
         }
       }
     },
@@ -36275,6 +36549,12 @@
             "state" : "machine_translated",
             "value" : "W magazynie nie znaleziono pasujących szpul filamentu."
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Não encontrei nenhum carretel de filamento correspondente no seu estoque."
+          }
         }
       }
     },
@@ -36328,6 +36608,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Brak pasujących szpul w magazynie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nenhum carretel correspondente no seu estoque."
           }
         }
       }
@@ -36572,6 +36858,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Brak dostępnych drukarek"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nenhuma impressora disponível"
           }
         }
       }
@@ -37775,6 +38067,12 @@
             "state" : "machine_translated",
             "value" : "Obecnie na żadnej szpuli nie kończy się filament."
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nenhum dos seus carretéis de filamento está acabando no momento."
+          }
         }
       }
     },
@@ -38493,6 +38791,12 @@
             "state" : "machine_translated",
             "value" : "Nie skonfigurowano"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Não configurada"
+          }
         }
       }
     },
@@ -38617,6 +38921,36 @@
             "state" : "machine_translated",
             "value" : "Nessuna stampa in corso o in pausa su questa stampante."
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "そのプリンターで印刷中または一時停止中のジョブはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "해당 프린터에서 현재 인쇄 중이거나 일시정지된 작업이 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Er is geen actieve of gepauzeerde print op die printer."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Na tej drukarce nic nie jest obecnie drukowane ani wstrzymane."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Não há nenhuma impressão em andamento ou pausada nessa impressora."
+          }
         }
       }
     },
@@ -38646,6 +38980,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Al momento non c’è nessuna stampa in corso. %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "現在印刷中のプリンターはありません。%@。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "현재 인쇄 중인 프린터가 없습니다. %@."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Er wordt nu niets geprint. %@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Obecnie nic się nie drukuje. %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nada está sendo impresso no momento. %@."
           }
         }
       }
@@ -39206,6 +39570,58 @@
               }
             }
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "通知、未読 %lld 件"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "알림, 읽지 않음 %lld개"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Meldingen, %lld ongelezen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Powiadomienia, nieprzeczytane: %lld"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Notificações, %#@arg1@"
+          },
+          "substitutions" : {
+            "arg1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg não lida"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg não lidas"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -39531,6 +39947,36 @@
             "state" : "machine_translated",
             "value" : "Slot ugello %1$lld, %2$@"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ノズルスロット %1$lld、%2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "노즐 슬롯 %1$lld, %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Spuitmondslot %1$lld, %2$@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Slot dyszy %1$lld, %2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Slot de bico %1$lld, %2$@"
+          }
         }
       }
     },
@@ -39559,6 +40005,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Slot ugello %lld, vuoto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ノズルスロット %lld、空"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "노즐 슬롯 %lld, 비어 있음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Spuitmondslot %lld, leeg"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Slot dyszy %lld, pusty"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Slot de bico %lld, vazio"
           }
         }
       }
@@ -39872,6 +40348,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "NozzleCast non è connesso al server Bambuddy."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast は Bambuddy サーバーに接続されていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast가 Bambuddy 서버에 연결되어 있지 않습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast is niet verbonden met je Bambuddy-server."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast nie ma połączenia z serwerem Bambuddy."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "O NozzleCast não está conectado ao servidor Bambuddy."
           }
         }
       }
@@ -40958,6 +41464,36 @@
             "state" : "machine_translated",
             "value" : "Apri ${target}"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${target} を開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${target} 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${target} openen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Otwórz ${target}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Abrir ${target}"
+          }
         }
       }
     },
@@ -40987,6 +41523,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Apre i dettagli di una bobina di filamento in NozzleCast."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast でフィラメントスプールの詳細を開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast에서 필라멘트 스풀의 상세 정보를 엽니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Opent de gegevens van een filamentspoel in NozzleCast."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Otwiera szczegóły szpuli filamentu w NozzleCast."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Abre os detalhes de um carretel de filamento no NozzleCast."
           }
         }
       }
@@ -41018,6 +41584,36 @@
             "state" : "machine_translated",
             "value" : "Apre la dashboard dal vivo di una stampante in NozzleCast."
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast でプリンターのライブダッシュボードを開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast에서 프린터의 실시간 대시보드를 엽니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Opent het livedashboard van een printer in NozzleCast."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Otwiera panel drukarki na żywo w NozzleCast."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Abre o painel ao vivo de uma impressora no NozzleCast."
+          }
         }
       }
     },
@@ -41047,6 +41643,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Apri bobina di filamento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "フィラメントスプールを開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "필라멘트 스풀 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Filamentspoel openen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Otwórz szpulę filamentu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Abrir Carretel de Filamento"
           }
         }
       }
@@ -41482,6 +42108,36 @@
             "state" : "machine_translated",
             "value" : "Apri stampante"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "プリンターを開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "프린터 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Printer openen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Otwórz drukarkę"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Abrir Impressora"
+          }
         }
       }
     },
@@ -41606,6 +42262,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Apre il video dal vivo della telecamera di una stampante in NozzleCast."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast でプリンターのライブカメラ映像を開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast에서 프린터의 실시간 카메라 화면을 엽니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Opent het livecamerabeeld van een printer in NozzleCast."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Otwiera obraz z kamery drukarki na żywo w NozzleCast."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Abre a imagem da câmera ao vivo de uma impressora no NozzleCast."
           }
         }
       }
@@ -42015,6 +42701,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Esito"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "結果"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "결과"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Resultaat"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Wynik"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Resultado"
           }
         }
       }
@@ -42570,6 +43286,86 @@
               }
             }
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%lld 印刷時間超過"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%lld 인쇄 시간 지남"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%#@arg1@ te laat"
+          },
+          "substitutions" : {
+            "arg1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg printuur"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg printuren"
+                    }
+                  },
+                  "zero" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg printuren"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Opóźnione o %lld godz. druku"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Atrasada há %#@arg1@"
+          },
+          "substitutions" : {
+            "arg1" : {
+              "argNum" : 1,
+              "formatSpecifier" : "lld",
+              "variations" : {
+                "plural" : {
+                  "one" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg hora de impressão"
+                    }
+                  },
+                  "other" : {
+                    "stringUnit" : {
+                      "state" : "machine_translated",
+                      "value" : "%arg horas de impressão"
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -42796,6 +43592,36 @@
             "state" : "machine_translated",
             "value" : "Mettere in pausa %2$@ su %1$@?"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ を一時停止しますか？（印刷中：%2$@）"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@에서 인쇄 중인 %2$@을(를) 일시정지하시겠습니까?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ pauzeren tijdens het printen van %2$@?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Wstrzymać %2$@ na drukarce %1$@?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pausar %2$@ na %1$@?"
+          }
         }
       }
     },
@@ -42825,6 +43651,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Mette in pausa una stampa attiva o riprende una stampa in pausa. Richiede la modalità LAN sviluppatore sulla stampante."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "実行中の印刷を一時停止するか、一時停止中の印刷を再開します。プリンターの開発者 LAN モードが必要です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "진행 중인 인쇄를 일시정지하거나 일시정지된 인쇄를 재개합니다. 프린터의 개발자 LAN 모드가 필요합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pauzeert een actieve print of hervat een gepauzeerde print. Vereist de LAN-ontwikkelaarsmodus op de printer."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Wstrzymuje aktywny wydruk lub wznawia wstrzymany wydruk. Wymaga włączenia trybu LAN dewelopera w drukarce."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pausa uma impressão ativa ou retoma uma impressão pausada. Requer o modo LAN de desenvolvedor na impressora."
           }
         }
       }
@@ -42856,6 +43712,36 @@
             "state" : "machine_translated",
             "value" : "Metti in pausa o riprendi"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "一時停止または再開"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "일시정지 또는 재개"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pauzeren of hervatten"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Wstrzymaj lub wznów"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pausar ou Retomar"
+          }
         }
       }
     },
@@ -42883,6 +43769,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Metti in pausa o riprendi ${printer}"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${printer} を一時停止または再開"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${printer} 일시정지 또는 재개"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${printer} pauzeren of hervatten"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Wstrzymaj lub wznów wydruk na drukarce ${printer}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pausar ou retomar ${printer}"
           }
         }
       }
@@ -42913,6 +43829,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Metti in pausa o riprendi stampa"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "印刷を一時停止または再開"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "인쇄 일시정지 또는 재개"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Print pauzeren of hervatten"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Wstrzymaj lub wznów wydruk"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pausar ou Retomar Impressão"
           }
         }
       }
@@ -43038,6 +43984,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Ho messo in pausa %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@ を一時停止しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@의 인쇄를 일시정지했습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@ is gepauzeerd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Wstrzymano wydruk na drukarce %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Impressão pausada na %@."
           }
         }
       }
@@ -43832,6 +44808,36 @@
             "state" : "machine_translated",
             "value" : "Stampa"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "印刷"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "인쇄"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Print"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Wydruk"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Impressão"
+          }
         }
       }
     },
@@ -44063,6 +45069,36 @@
             "state" : "machine_translated",
             "value" : "Densità di stampa"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "印刷濃度"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "인쇄 농도"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Afdrukdichtheid"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Gęstość druku"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Densidade de Impressão"
+          }
         }
       }
     },
@@ -44091,6 +45127,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Flusso di stampa"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "印刷フロー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "인쇄 방식"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Afdrukmethode"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Przebieg druku"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Fluxo de Impressão"
           }
         }
       }
@@ -44217,6 +45283,36 @@
             "state" : "machine_translated",
             "value" : "Stampa etichetta"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ラベルを印刷"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "라벨 인쇄"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Druk label af"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Drukuj etykietę"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Imprimir Etiqueta"
+          }
         }
       }
     },
@@ -44245,6 +45341,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Registro di stampa"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "印刷ログ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "인쇄 로그"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Afdruklogboek"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Dziennik druku"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Registro de Impressão"
           }
         }
       }
@@ -44276,6 +45402,36 @@
             "state" : "machine_translated",
             "value" : "Esito stampa"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "印刷結果"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "인쇄 결과"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Printresultaat"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Wynik wydruku"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Resultado da Impressão"
+          }
         }
       }
     },
@@ -44306,6 +45462,36 @@
             "state" : "machine_translated",
             "value" : "Coda di stampa"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "印刷キュー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "인쇄 대기열"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Printwachtrij"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Kolejka druku"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Fila de Impressão"
+          }
         }
       }
     },
@@ -44334,6 +45520,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Stampa le etichette delle bobine su una stampante per etichette NIIMBOT via Bluetooth."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bluetooth 経由で NIIMBOT ラベルプリンターからスプールのラベルを印刷します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bluetooth로 NIIMBOT 라벨 프린터에서 스풀 라벨을 인쇄합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Druk via Bluetooth spoellabels af op een NIIMBOT-labelprinter."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Drukuj etykiety szpul na drukarce etykiet NIIMBOT przez Bluetooth."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Imprima etiquetas de carretéis em uma impressora de etiquetas NIIMBOT via Bluetooth."
           }
         }
       }
@@ -44365,6 +45581,36 @@
             "state" : "machine_translated",
             "value" : "Stato stampa"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "印刷ステータス"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "인쇄 상태"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Printstatus"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Stan druku"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Status da Impressão"
+          }
         }
       }
     },
@@ -44393,6 +45639,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Stampa etichetta di prova"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "テストラベルを印刷"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "테스트 라벨 인쇄"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Druk testlabel af"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Drukuj etykietę testową"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Imprimir Etiqueta de Teste"
           }
         }
       }
@@ -44423,6 +45699,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Stampata senza difetti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "問題なく印刷完了"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "깔끔하게 인쇄됨"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Netjes geprint"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Wydrukowano bez wad"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Impressão sem defeitos"
           }
         }
       }
@@ -44548,6 +45854,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Avvisi stampante"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "プリンターのアラート"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "프린터 경고"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Printermeldingen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Alerty drukarek"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Alertas das Impressoras"
           }
         }
       }
@@ -44955,6 +46291,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Avviso della stampante"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "プリンターの警告"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "프린터 주의"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Printerwaarschuwing"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ostrzeżenie drukarki"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aviso da impressora"
           }
         }
       }
@@ -45364,6 +46730,36 @@
             "state" : "machine_translated",
             "value" : "Stampa… %lld%%"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "印刷中… %lld%%"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "인쇄 중… %lld%%"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Afdrukken… %lld%%"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Drukowanie… %lld%%"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Imprimindo… %lld%%"
+          }
         }
       }
     },
@@ -45489,6 +46885,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Avanzamento"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "進行状況"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "진행률"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Voortgang"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Postęp"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Progresso"
           }
         }
       }
@@ -45804,6 +47230,36 @@
             "state" : "machine_translated",
             "value" : "Codice QR"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "QR コード"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "QR 코드"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "QR-code"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Kod QR"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Código QR"
+          }
         }
       }
     },
@@ -46024,6 +47480,36 @@
             "state" : "machine_translated",
             "value" : "In coda"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "待機中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "대기 중"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "In wachtrij"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "W kolejce"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Na fila"
+          }
         }
       }
     },
@@ -46243,6 +47729,36 @@
             "state" : "machine_translated",
             "value" : "Valuta ultima stampa"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "最後の印刷を評価"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "마지막 인쇄 평가"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Laatste print beoordelen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Oceń ostatni wydruk"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Avaliar Última Impressão"
+          }
         }
       }
     },
@@ -46270,6 +47786,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Valuta l’ultima stampa di ${printer} come ${verdict}"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${printer} の最後の印刷を${verdict}と評価"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${printer}의 마지막 인쇄를 ${verdict}으로 평가"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Laatste print op ${printer} beoordelen als ${verdict}"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Oceń ostatni wydruk na drukarce ${printer} jako ${verdict}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Avaliar última impressão de ${printer} como ${verdict}"
           }
         }
       }
@@ -46306,6 +47852,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Ho valutato %1$@ come %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ を%2$@と評価しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@을(를) %2$@으로 평가했습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ is beoordeeld als %2$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Oceniono wydruk %1$@: %2$@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Impressão %1$@ avaliada como %2$@."
           }
         }
       }
@@ -46812,6 +48388,36 @@
             "state" : "machine_translated",
             "value" : "Registra se l’ultima stampa completata di una stampante è riuscita o è da scartare."
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "プリンターで最後に完了した印刷が良好だったか不合格だったかを記録します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "프린터에서 가장 최근에 완료된 인쇄가 잘 나왔는지 불량인지 기록합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Legt vast of de laatst voltooide print van een printer goed is gelukt of is afgekeurd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Zapisuje, czy ostatni ukończony wydruk na drukarce się udał, czy został odrzucony."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Registra se a última impressão concluída de uma impressora ficou boa ou foi rejeitada."
+          }
         }
       }
     },
@@ -47222,6 +48828,36 @@
             "state" : "machine_translated",
             "value" : "scartata"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "不合格"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "불량"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "afgekeurd"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "odrzucony"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "rejeitada"
+          }
         }
       }
     },
@@ -47442,6 +49078,36 @@
             "state" : "machine_translated",
             "value" : "Grammi rimanenti"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "残りグラム数"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "남은 양(g)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Resterend in gram"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pozostała waga w gramach"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Gramas Restantes"
+          }
         }
       }
     },
@@ -47471,6 +49137,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Percentuale rimanente"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "残りパーセント"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "남은 양(%)"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Resterend in procent"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pozostała ilość w procentach"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Porcentagem Restante"
           }
         }
       }
@@ -48276,6 +49972,36 @@
             "state" : "machine_translated",
             "value" : "Stampa ripresa su %@."
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@ を再開しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@의 인쇄를 재개했습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@ is hervat."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Wznowiono wydruk na drukarce %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Impressão retomada na %@."
+          }
         }
       }
     },
@@ -48305,6 +50031,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Riprova"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "再試行"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "다시 시도"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Probeer opnieuw"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ponów"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tentar de Novo"
           }
         }
       }
@@ -49565,6 +51321,36 @@
             "state" : "machine_translated",
             "value" : "Cerca nel tuo inventario filamento per materiale, colore, marca o scorta bassa."
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "素材、カラー、ブランド、または残量少でフィラメント在庫を検索します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "재료, 색상, 브랜드 또는 재고 부족 여부로 필라멘트 재고를 검색합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Doorzoekt je filamentvoorraad op materiaal, kleur, merk of lage voorraad."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Przeszukuje magazyn filamentu według materiału, koloru, producenta lub niskiego stanu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Busca no estoque de filamento por material, cor, marca ou estoque baixo."
+          }
         }
       }
     },
@@ -50073,6 +51859,36 @@
             "state" : "machine_translated",
             "value" : "Configura stampante per etichette"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "ラベルプリンターを設定"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "라벨 프린터 설정"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Stel labelprinter in"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Skonfiguruj drukarkę etykiet"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Configurar Impressora de Etiquetas"
+          }
         }
       }
     },
@@ -50385,6 +52201,36 @@
             "state" : "machine_translated",
             "value" : "Mostra telecamera dal vivo di ${printer}"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${printer} のライブカメラを表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${printer}의 실시간 카메라 보기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Livecamera van ${printer} tonen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pokaż kamerę na żywo z drukarki ${printer}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Mostrar câmera ao vivo de ${printer}"
+          }
         }
       }
     },
@@ -50414,6 +52260,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Mostra telecamera dal vivo della stampante"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "プリンターのライブカメラを表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "프린터 실시간 카메라 보기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Livecamera van printer tonen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pokaż kamerę drukarki na żywo"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Mostrar Câmera ao Vivo da Impressora"
           }
         }
       }
@@ -50728,6 +52604,36 @@
             "state" : "machine_translated",
             "value" : "Mostra gli avvisi della stampante"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "プリンターの警告を表示します"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "프린터 주의 사항을 표시합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Toont printerwaarschuwingen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pokazuje ostrzeżenia drukarki"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Mostra os avisos da impressora"
+          }
         }
       }
     },
@@ -50945,6 +52851,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Presa smart"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "スマートプラグ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "스마트 플러그"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Slimme stekker"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Inteligentne gniazdko"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tomada Inteligente"
           }
         }
       }
@@ -51165,6 +53101,36 @@
             "state" : "machine_translated",
             "value" : "Bobina"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "スプール"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "스풀"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Spoel"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Szpula"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Carretel"
+          }
         }
       }
     },
@@ -51193,6 +53159,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Numero bobina"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "スプール番号"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "스풀 번호"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Spoelnummer"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Numer szpuli"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Número do Carretel"
           }
         }
       }
@@ -51699,6 +53695,36 @@
             "state" : "machine_translated",
             "value" : "Fase"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "段階"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "단계"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Fase"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Etap"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Etapa"
+          }
         }
       }
     },
@@ -51728,6 +53754,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Pronta"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "準備済み"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "준비됨"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Klaargezet"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Przygotowane"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Preparado"
           }
         }
       }
@@ -52140,6 +54196,36 @@
             "state" : "machine_translated",
             "value" : "Stato"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "状態"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "상태"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Stand"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Stan"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Estado"
+          }
         }
       }
     },
@@ -52460,6 +54546,36 @@
             "state" : "machine_translated",
             "value" : "Fermare e annullare %1$@ su %2$@? Non sarà possibile riprendere la stampa."
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%2$@ の %1$@ を停止してキャンセルしますか？再開はできません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%2$@에서 %1$@을(를) 정지하고 취소하시겠습니까? 취소한 인쇄는 재개할 수 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Wil je %1$@ op %2$@ stoppen en annuleren? Dit kan niet worden hervat."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Zatrzymać i anulować %1$@ na drukarce %2$@? Wydruku nie będzie można wznowić."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Parar e cancelar %1$@ na %2$@? Não será possível retomar."
+          }
         }
       }
     },
@@ -52489,6 +54605,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Ferma stampa attuale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "現在の印刷を停止"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "현재 인쇄 정지"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Huidige print stoppen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Zatrzymaj bieżący wydruk"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Parar Impressão Atual"
           }
         }
       }
@@ -52612,6 +54758,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Ferma la stampa su ${printer}"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${printer} の印刷を停止"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${printer}의 인쇄 정지"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Print op ${printer} stoppen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Zatrzymaj wydruk na drukarce ${printer}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Parar impressão de ${printer}"
           }
         }
       }
@@ -52737,6 +54913,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Ho fermato la stampa su %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@ の印刷を停止しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@의 인쇄를 정지했습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "De print op %@ is gestopt."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Zatrzymano wydruk na drukarce %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Impressão interrompida na %@."
           }
         }
       }
@@ -53062,6 +55268,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Accendi o spegni la luce della camera di ${printer}"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${printer} のチャンバーライトを切り替え"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${printer}의 챔버 조명 켜기/끄기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Kamerverlichting van ${printer} aan- of uitzetten"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Przełącz światło komory na drukarce ${printer}"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Acender ou apagar luz da câmara de ${printer}"
           }
         }
       }
@@ -53755,6 +55991,36 @@
             "state" : "machine_translated",
             "value" : "Questa bobina di filamento non è nel tuo inventario."
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "そのフィラメントスプールは在庫にありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "해당 필라멘트 스풀이 재고에 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Die filamentspoel staat niet in je voorraad."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tej szpuli filamentu nie ma w magazynie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Esse carretel de filamento não está no seu estoque."
+          }
         }
       }
     },
@@ -53784,6 +56050,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Al momento questa stampante non è presente in NozzleCast."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "そのプリンターは現在 NozzleCast に登録されていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "현재 NozzleCast에 해당 프린터가 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Die printer staat op dit moment niet in NozzleCast."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tej drukarki obecnie nie ma w NozzleCast."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Essa impressora não está no NozzleCast no momento."
           }
         }
       }
@@ -53911,6 +56207,36 @@
             "state" : "machine_translated",
             "value" : "il lavoro attuale"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "現在のジョブ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "현재 작업"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "de huidige taak"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "bieżące zadanie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "o trabalho atual"
+          }
         }
       }
     },
@@ -53940,6 +56266,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "la stampa attuale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "現在の印刷"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "현재 작업"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "de huidige print"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "bieżący wydruk"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "a impressão atual"
           }
         }
       }
@@ -54263,6 +56619,36 @@
             "state" : "machine_translated",
             "value" : "La coda di stampa è vuota."
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "印刷キューは空です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "인쇄 대기열이 비어 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "De printwachtrij is leeg."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Kolejka druku jest pusta."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "A fila de impressão está vazia."
+          }
         }
       }
     },
@@ -54482,6 +56868,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Il codice QR apre la bobina in NozzleCast. Occupa spazio, quindi viene omesso quando l’etichetta è troppo piccola per un codice leggibile."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "QR コードを読み取ると、NozzleCast でスプールが開きます。QR コードにはスペースが必要なため、ラベルが小さすぎて読み取れるサイズで印刷できない場合は省略されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "QR 코드는 NozzleCast에서 해당 스풀을 엽니다. QR 코드는 공간이 필요하므로 라벨이 너무 작아 스캔 가능한 코드를 넣을 수 없으면 생략됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "De QR-code opent de spoel in NozzleCast. De code heeft ruimte nodig en wordt daarom weggelaten als het label te klein is voor een scanbare code."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Kod QR otwiera szpulę w NozzleCast. Zajmuje miejsce, więc jest pomijany, gdy etykieta jest zbyt mała, aby zmieścić kod możliwy do zeskanowania."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "O código QR abre o carretel no NozzleCast. Como ele precisa de espaço, fica de fora quando a etiqueta é pequena demais para um código legível."
           }
         }
       }
@@ -54810,6 +57226,36 @@
             "state" : "machine_translated",
             "value" : "Elementi da controllare: %1$lld. Il primo è su %2$@: %3$@."
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "確認が必要な項目は %1$lld 件です。最初の項目は %2$@ の %3$@ です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "확인할 항목이 %1$lld개 있습니다. 첫 번째 항목은 %2$@의 %3$@입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aantal te controleren items: %1$lld. Eerst %2$@: %3$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Elementy do sprawdzenia: %1$lld. Najpierw %2$@ – %3$@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Itens para verificar: %1$lld. Primeiro, %2$@: %3$@."
+          }
         }
       }
     },
@@ -54844,6 +57290,36 @@
             "state" : "machine_translated",
             "value" : "Lavori in coda: %1$lld. Il prossimo è %2$@ per %3$@."
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "キューにジョブが %1$lld 件あります。次は %3$@ 向けの %2$@ です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "대기열에 작업이 %1$lld개 있습니다. 다음 작업은 %3$@에서 인쇄할 %2$@입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Er staan %1$lld taken in de wachtrij. Hierna volgt %2$@ voor %3$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Zadania w kolejce: %1$lld. Następne: %2$@ (%3$@)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Há %1$lld trabalhos na fila. O próximo é %2$@ para %3$@."
+          }
         }
       }
     },
@@ -54873,6 +57349,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Al momento in NozzleCast non è configurata nessuna stampante."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "現在、NozzleCast に設定されているプリンターはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "현재 NozzleCast에 설정된 프린터가 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Er zijn op dit moment geen printers ingesteld in NozzleCast."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "W NozzleCast nie skonfigurowano obecnie żadnych drukarek."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "No momento, não há nenhuma impressora configurada no NozzleCast."
           }
         }
       }
@@ -54910,6 +57416,36 @@
             "state" : "machine_translated",
             "value" : "C’è 1 lavoro in coda: %1$@ per %2$@."
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "キューにジョブが 1 件あります。%2$@ 向けの %1$@ です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "대기열에 작업이 1개 있습니다. %2$@에서 인쇄할 %1$@입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Er staat 1 taak in de wachtrij: %1$@ voor %2$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "W kolejce jest 1 zadanie: %1$@ (%2$@)."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Há 1 trabalho na fila: %1$@ para %2$@."
+          }
         }
       }
     },
@@ -54939,6 +57475,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Su questa stampante non c’è nessuna stampa completata di recente in attesa di valutazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "このプリンターには、評価待ちの最近完了した印刷はありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "이 프린터에 평가를 기다리는 최근 완료된 인쇄가 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Er is op deze printer geen recent voltooide print die nog moet worden beoordeeld."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Na tej drukarce nie ma ostatnio ukończonego wydruku, który czeka na ocenę."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Esta impressora não tem nenhuma impressão concluída recentemente aguardando avaliação."
           }
         }
       }
@@ -55639,6 +58205,36 @@
             "state" : "machine_translated",
             "value" : "Questa bobina non è nel tuo inventario attivo."
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "このスプールは現在の在庫にありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "이 스풀은 활성 재고에 없습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Deze spoel staat niet in je actieve voorraad."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tej szpuli nie ma w aktywnym magazynie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Este carretel não está no seu estoque ativo."
+          }
         }
       }
     },
@@ -55865,6 +58461,36 @@
             "state" : "machine_translated",
             "value" : "Tempo rimanente"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "残り時間"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "남은 시간"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Resterende tijd"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pozostały czas"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tempo Restante"
+          }
         }
       }
     },
@@ -55990,6 +58616,36 @@
             "state" : "machine_translated",
             "value" : "Accendi o spegni luce della camera"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "チャンバーライトのオン/オフを切り替え"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "챔버 조명 켜기/끄기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Kamerverlichting aan- of uitzetten"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Przełącz światło komory"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Acender ou Apagar Luz da Câmara"
+          }
         }
       }
     },
@@ -56018,6 +58674,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Mostra o nascondi elenco stampanti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "プリンターリストの表示/非表示を切り替え"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "프린터 목록 보기/가리기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Printerlijst tonen of verbergen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pokaż lub ukryj listę drukarek"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Mostrar ou ocultar lista de impressoras"
           }
         }
       }
@@ -56236,6 +58922,36 @@
             "state" : "machine_translated",
             "value" : "Risoluzione dei problemi"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "トラブルシューティング"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "문제 해결"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Probleemoplossing"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Rozwiązywanie problemów"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Solução de Problemas"
+          }
         }
       }
     },
@@ -56266,6 +58982,36 @@
             "state" : "machine_translated",
             "value" : "Accende o spegne la luce della camera di una stampante."
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "プリンターのチャンバーライトをオンまたはオフにします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "프린터의 챔버 조명을 켜거나 끕니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Zet de kamerverlichting van een printer aan of uit."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Włącza lub wyłącza światło komory drukarki."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Acende ou apaga a luz da câmara de uma impressora."
+          }
         }
       }
     },
@@ -56294,6 +59040,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Accendi la stampante e avvicinala, poi tocca «Cerca stampante». NozzleCast chiede l’accesso a Bluetooth la prima volta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "プリンターの電源を入れて近づけてから、“プリンターを検索”をタップしてください。初回は NozzleCast から Bluetooth へのアクセスを求められます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "프린터를 켜고 가까이 가져온 다음 ‘프린터 찾기’를 탭하세요. NozzleCast는 처음에 Bluetooth 접근 권한을 요청합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Zet de printer aan, houd hem dichtbij en tik op 'Zoek printer'. NozzleCast vraagt de eerste keer om toegang tot Bluetooth."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Włącz drukarkę i zbliż ją do urządzenia, a następnie stuknij „Znajdź drukarkę”. Przy pierwszym użyciu NozzleCast poprosi o dostęp do Bluetooth."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ligue a impressora, aproxime-a e toque em “Buscar Impressora”. O NozzleCast pede acesso ao Bluetooth na primeira vez."
           }
         }
       }
@@ -56325,6 +59101,36 @@
             "state" : "machine_translated",
             "value" : "Ho spento la luce della camera di %@."
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@ のチャンバーライトをオフにしました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@의 챔버 조명을 껐습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "De kamerverlichting van %@ is uitgezet."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Wyłączono światło komory na drukarce %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Apaguei a luz da câmara de %@."
+          }
         }
       }
     },
@@ -56354,6 +59160,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Ho acceso la luce della camera di %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@ のチャンバーライトをオンにしました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@의 챔버 조명을 켰습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "De kamerverlichting van %@ is aangezet."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Włączono światło komory na drukarce %@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Acendi a luz da câmara de %@."
           }
         }
       }
@@ -57443,6 +60279,36 @@
             "state" : "machine_translated",
             "value" : "Valutazione"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "評価"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "평가"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Beoordeling"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ocena"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Avaliação"
+          }
         }
       }
     },
@@ -57662,6 +60528,36 @@
             "state" : "machine_translated",
             "value" : "Numero di avvisi"
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "警告の数"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "주의 사항 개수"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aantal waarschuwingen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Liczba ostrzeżeń"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Número de Avisos"
+          }
         }
       }
     },
@@ -57691,6 +60587,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Avvisi e manutenzione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "警告とメンテナンス"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "주의 사항 및 유지보수"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Waarschuwingen en onderhoud"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ostrzeżenia i konserwacja"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Avisos e Manutenção"
           }
         }
       }
@@ -58107,6 +61033,36 @@
             "state" : "machine_translated",
             "value" : "Hai 1 bobina corrispondente: %1$@ %2$@ %3$@ con %4$lld grammi rimasti, %5$@."
           }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "一致するスプールが 1 個あります。%1$@ %2$@ %3$@（残り %4$lld グラム）、場所: %5$@。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "일치하는 스풀이 1개 있습니다. %1$@ %3$@ %2$@에는 %4$lld그램이 남아 있으며, 위치는 %5$@입니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Je hebt 1 passende spoel: %1$@ %2$@ in %3$@ met nog %4$lld gram, locatie: %5$@."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Masz 1 pasującą szpulę: %1$@ %2$@ w kolorze %3$@, pozostało %4$lld g. Lokalizacja: %5$@."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Você tem 1 carretel correspondente: %1$@ %2$@ %3$@ com %4$lld g restantes, local: %5$@."
+          }
         }
       }
     },
@@ -58231,6 +61187,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "La tua coda di stampa è vuota."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "印刷キューは空です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "인쇄 대기열이 비어 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Je printwachtrij is leeg."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Kolejka druku jest pusta."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "A fila de impressão está vazia."
           }
         }
       }
