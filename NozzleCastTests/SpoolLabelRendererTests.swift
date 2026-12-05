@@ -1,8 +1,8 @@
 import CoreGraphics
 import Foundation
 import NiimbotLabel
+import CoreImage
 import Testing
-import Vision
 @testable import NozzleCast
 
 struct SpoolLabelRendererTests {
@@ -113,17 +113,15 @@ struct SpoolLabelRendererTests {
         #expect(SpoolLabelContent.spoolDeepLink(id: "a b/c") == "nozzlecast://spool/a%20b%2Fc")
     }
 
-    /// Renders a real label, then reads the QR code back with Vision, the way a phone camera would.
-    /// Catches a mirrored, inverted or mis-scaled code that would print fine and never scan.
+    /// Renders a real label, then reads the QR code back with CoreImage's detector, the way a phone
+    /// camera would. Catches a mirrored, inverted or mis-scaled code that would print fine and never
+    /// scan. (Vision's barcode request returns nothing in the simulator, even for a perfect code.)
     @Test func renderedQRDecodesToTheSpoolDeepLink() throws {
         let bitmap = SpoolLabelRenderer.render(content: sampleContent, size: .d110_12x22, options: qrOptions())
         let image = try #require(SpoolLabelRenderer.previewImage(bitmap, scale: 3))
 
-        let request = VNDetectBarcodesRequest()
-        request.symbologies = [.qr]
-        try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
-
-        let payloads = (request.results ?? []).compactMap { $0.payloadStringValue }
+        let detector = try #require(CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]))
+        let payloads = detector.features(in: CIImage(cgImage: image)).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
         #expect(payloads == [SpoolLabelContent.spoolDeepLink(id: "42")])
     }
 }
