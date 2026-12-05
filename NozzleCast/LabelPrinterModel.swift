@@ -158,6 +158,9 @@ final class LabelPrinterModel {
         traceLines = []
         phase = .connecting
         let client = ensureClient()
+        client.setTrace { [weak self] line in
+            Task { @MainActor in self?.appendTrace(line) }
+        }
         defer { client.disconnect() }
         do {
             try await client.connect(to: printerID)

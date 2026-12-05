@@ -64,6 +64,9 @@ nonisolated final class NiimbotBluetoothClient: NSObject, NiimbotLink, @unchecke
     private var receiveWaiter: ReceiveWaiter?
     private var receiveCounter: UInt64 = 0
     private var writeJob: WriteJob?
+    private var traceSink: (@Sendable (String) -> Void)?
+    /// The last connection step reached, so a timeout can say where it stalled.
+    private var stage = "idle"
 
     private struct DiscoveredEntry {
         let peripheral: CBPeripheral
@@ -94,6 +97,18 @@ nonisolated final class NiimbotBluetoothClient: NSObject, NiimbotLink, @unchecke
             queue: queue,
             options: [CBCentralManagerOptionShowPowerAlertKey: true]
         )
+    }
+
+    // MARK: - Tracing
+
+    /// Receives one line per connection step (connect, services, characteristics, notify, failures),
+    /// for the Print Log. Set before `connect`; calls arrive on the client's own queue.
+    func setTrace(_ sink: (@Sendable (String) -> Void)?) {
+        queue.async { self.traceSink = sink }
+    }
+
+    private func note(_ text: String) {
+        traceSink?("ble: " + text)
     }
 
     // MARK: - Scanning and connecting
@@ -129,6 +144,7 @@ nonisolated final class NiimbotBluetoothClient: NSObject, NiimbotLink, @unchecke
                 }
                 let known: CBPeripheral? = self.discovered[id]?.peripheral
                     ?? self.central.retrievePeripherals(withIdentifiers: [id]).first
+                self.note("connect, central state \(self.central.state.rawValue), peripheral \(known == nil ? "not found" : "found") (\(self.discovered[id] == nil ? "retrieved" : "from scan"))")
                 guard let target = known else {
                     continuation.resume(throwing: NiimbotBluetoothError.printerNotFound)
                     return
@@ -141,7 +157,9 @@ nonisolated final class NiimbotBluetoothClient: NSObject, NiimbotLink, @unchecke
                 target.delegate = self
                 self.connectWaiter = continuation
 
+                self.stage = "waiting for the printer to accept the connection"
                 let timeoutItem = DispatchWorkItem {
+                    self.note("timed out after \(Int(timeout)) s while \(self.stage)")
                     self.failConnect(NiimbotBluetoothError.connectionTimedOut, cancelConnection: true)
                 }
                 self.connectTimeout = timeoutItem
@@ -331,15 +349,19 @@ extension NiimbotBluetoothClient: CBCentralManagerDelegate {
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        stage = "discovering services"
+        note("connected, discovering services")
         peripheral.discoverServices(nil)
     }
 
     func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
+        note("failed to connect: \(error.map { String(describing: $0) } ?? "no error")")
         failConnect(error ?? NiimbotBluetoothError.disconnected, cancelConnection: false)
     }
 
     func centralManager(_ central: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral, error: Error?) {
         guard peripheral.identifier == self.peripheral?.identifier else { return }
+        note("disconnected while \(stage): \(error.map { String(describing: $0) } ?? "no error")")
         let reason: Error = error ?? NiimbotBluetoothError.disconnected
         failConnect(reason, cancelConnection: false)
         resetLinkState(error: reason)
@@ -354,6 +376,7 @@ extension NiimbotBluetoothClient: CBPeripheralDelegate {
             failConnect(error, cancelConnection: true)
             return
         }
+        note("services: " + (peripheral.services ?? []).map { $0.uuid.uuidString }.joined(separator: ", "))
         // The data service has a 128-bit UUID; skip the standard 16-bit ones (battery, device info...).
         let candidates: [CBService] = (peripheral.services ?? []).filter { $0.uuid.data.count == 16 }
         guard !candidates.isEmpty else {
@@ -368,6 +391,7 @@ extension NiimbotBluetoothClient: CBPeripheralDelegate {
 
     func peripheral(_ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?) {
         servicesPending -= 1
+        note("service \(service.uuid.uuidString) characteristics: " + (service.characteristics ?? []).map { "\($0.uuid.uuidString) props=\($0.properties.rawValue)" }.joined(separator: ", "))
         if let error {
             failConnect(error, cancelConnection: true)
             return
@@ -380,6 +404,8 @@ extension NiimbotBluetoothClient: CBPeripheralDelegate {
             }
             if let match {
                 characteristic = match
+                stage = "enabling notifications"
+                note("using \(match.uuid.uuidString), enabling notifications")
                 peripheral.setNotifyValue(true, for: match)
             }
         }
@@ -393,6 +419,7 @@ extension NiimbotBluetoothClient: CBPeripheralDelegate {
             failConnect(error, cancelConnection: true)
             return
         }
+        note("notifications \(characteristic.isNotifying ? "on" : "off")")
         guard characteristic.isNotifying, connectWaiter != nil else { return }
         isLinkUp = true
         connectTimeout?.cancel()
