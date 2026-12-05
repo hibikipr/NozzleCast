@@ -1,4 +1,4 @@
-import CoreBluetooth
+@preconcurrency import CoreBluetooth
 import Foundation
 import NiimbotLabel
 
@@ -45,7 +45,8 @@ nonisolated enum NiimbotBluetoothError: Error, Equatable, LocalizedError {
 /// - One printer at a time, and one outstanding `write` and `receive` at a time, which is how
 ///   `NiimbotSession` already behaves.
 nonisolated final class NiimbotBluetoothClient: NSObject, NiimbotLink, @unchecked Sendable {
-    private static let serviceUUID = CBUUID(string: NiimbotBLE.serviceUUID)
+    // CBUUID isn't Sendable, so a stored static would be rejected under Swift 6; build it on demand.
+    private static var serviceUUID: CBUUID { CBUUID(string: NiimbotBLE.serviceUUID) }
 
     private let queue = DispatchQueue(label: "com.victormanuel.NozzleCast.niimbot-ble")
     private var central: CBCentralManager!
@@ -140,8 +141,8 @@ nonisolated final class NiimbotBluetoothClient: NSObject, NiimbotLink, @unchecke
                 target.delegate = self
                 self.connectWaiter = continuation
 
-                let timeoutItem = DispatchWorkItem { [weak self] in
-                    self?.failConnect(NiimbotBluetoothError.connectionTimedOut, cancelConnection: true)
+                let timeoutItem = DispatchWorkItem {
+                    self.failConnect(NiimbotBluetoothError.connectionTimedOut, cancelConnection: true)
                 }
                 self.connectTimeout = timeoutItem
                 self.queue.asyncAfter(deadline: .now() + timeout, execute: timeoutItem)
@@ -207,8 +208,8 @@ nonisolated final class NiimbotBluetoothClient: NSObject, NiimbotLink, @unchecke
                 self.receiveCounter += 1
                 let id: UInt64 = self.receiveCounter
                 self.receiveWaiter = ReceiveWaiter(id: id, continuation: continuation)
-                self.queue.asyncAfter(deadline: .now() + max(timeout, 0)) { [weak self] in
-                    guard let self, let waiter = self.receiveWaiter, waiter.id == id else { return }
+                self.queue.asyncAfter(deadline: .now() + max(timeout, 0)) {
+                    guard let waiter = self.receiveWaiter, waiter.id == id else { return }
                     self.receiveWaiter = nil
                     waiter.continuation.resume(throwing: NiimbotLinkTimeout())
                 }
