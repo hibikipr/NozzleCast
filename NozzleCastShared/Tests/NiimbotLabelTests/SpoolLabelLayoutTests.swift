@@ -189,7 +189,7 @@ final class SpoolLabelLayoutTests: XCTestCase {
 
     func testQRIsPlacedOnTheRightAsASquare() {
         // 12 x 30 is wide enough: text area is 240 - 8 - 88 - 4 = 140 px, which is at least 45% of 240.
-        // The 12 x 22 default is not wide enough (76 px < 79.2 px), so it is covered by the drop test below.
+        // The 12 x 22 label caps the QR at 70 px instead, see testQRFitsOnThe12x22LabelAtReducedSize.
         var options = SpoolLabelOptions()
         options.includeQR = true
         options.qrPayload = "https://example.invalid/spool/1"
@@ -213,19 +213,26 @@ final class SpoolLabelLayoutTests: XCTestCase {
         assertInsideCanvas(layout)
     }
 
-    func testQRIsDroppedWithReasonWhenTextAreaIsTooNarrow() {
-        // 12 x 22 default: text area is 176 - 8 - 88 - 4 = 76 px, which is under 45% of 176 (79.2 px).
+    func testQRFitsOnThe12x22LabelAtReducedSize() {
+        // 12 x 22: the QR side is capped at 40% of the 176 px length (70 px) rather than the full
+        // 88 px height, so the text area is 176 - 8 - 70 - 4 = 94 px, over the 45% (79.2 px) floor.
         var options = SpoolLabelOptions()
         options.includeQR = true
-        options.qrPayload = "https://example.invalid/spool/1"
+        options.qrPayload = "NC:1"
         let layout = makeLayout(SpoolLabelContent(brand: "Bambu", colorName: "Black"), options: options)
 
-        XCTAssertNil(layout.qrFrame)
-        XCTAssertNotNil(layout.qrOmittedReason)
-        XCTAssertFalse(layout.qrOmittedReason?.isEmpty ?? true)
-        // With the QR gone, the lines use the full width.
+        XCTAssertNil(layout.qrOmittedReason)
+        guard let qr = layout.qrFrame else {
+            XCTFail("expected a QR frame on the 12 x 22 label")
+            return
+        }
+        XCTAssertEqual(qr.width, 70, accuracy: epsilon)
+        XCTAssertEqual(qr.height, 70, accuracy: epsilon)
+        XCTAssertEqual(qr.x, 176 - 4 - 70, accuracy: epsilon)
+        XCTAssertEqual(qr.y, (96 - 70) / 2, accuracy: epsilon)
         for placed in layout.lines {
-            XCTAssertEqual(placed.frame.width, 168, accuracy: epsilon)
+            XCTAssertEqual(placed.frame.width, 94, accuracy: epsilon)
+            XCTAssertLessThanOrEqual(placed.frame.x + placed.frame.width, qr.x - 4 + epsilon)
         }
         assertInsideCanvas(layout)
     }

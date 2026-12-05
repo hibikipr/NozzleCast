@@ -78,7 +78,7 @@ final class NiimbotStatusTests: XCTestCase {
                        NiimbotPrintStatus(page: 2, pagePrintProgress: 100, pageFeedProgress: 100, error: 0))
         // 10-byte variant carries the error at offset 6
         let failed: NiimbotPrintStatus = try NiimbotPrintStatus.parse(
-            packet("55 55 b3 0a 00 01 32 00 00 00 00 00 02 00 88 aa aa"))
+            packet("55 55 b3 0a 00 01 32 00 00 00 02 00 00 00 88 aa aa"))
         XCTAssertEqual(failed.page, 1)
         XCTAssertEqual(failed.pagePrintProgress, 50)
         XCTAssertEqual(failed.error, 0x02)

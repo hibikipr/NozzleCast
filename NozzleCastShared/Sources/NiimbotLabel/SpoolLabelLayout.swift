@@ -183,17 +183,19 @@ public struct SpoolLabelLayout: Equatable, Sendable {
         // Text fields in reading order. Empty fields are dropped here.
         let fields: [LabelField] = textFields(content: content, options: options)
 
-        // QR code: a square on the right, the full height of the inner area, with a gap of `margin`.
+        // QR code: a square on the right, vertically centred, with a gap of `margin`.
         var qrFrame: LabelRect? = nil
         var qrOmittedReason: String? = nil
         var textWidth: Double = innerW
         let payload: String = trimmed(options.qrPayload ?? "")
         if options.includeQR && !payload.isEmpty {
-            let side: Double = innerH
+            // Capped at 40% of the label length so a short label (12 x 22 mm is only 176 px long)
+            // still has room for text beside it. Larger labels keep the full-height square.
+            let side: Double = min(innerH, (0.4 * canvasW).rounded(.down))
             let textAreaWidth: Double = innerW - side - margin
             let minimumTextArea: Double = 0.45 * canvasW
             if side > 0 && textAreaWidth >= minimumTextArea {
-                qrFrame = LabelRect(x: canvasW - margin - side, y: margin, width: side, height: side)
+                qrFrame = LabelRect(x: canvasW - margin - side, y: margin + (innerH - side) / 2, width: side, height: side)
                 textWidth = textAreaWidth
             } else {
                 qrOmittedReason = "The label is too small for a QR code plus text, so the QR code was left off."

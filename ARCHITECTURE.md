@@ -427,3 +427,27 @@ slot. So:
   ships `VisualIntelligence.framework` only in `iPhoneOS.sdk` and not `iPhoneSimulator.sdk`, the
   framework import and query conformance are gated behind `#if canImport(VisualIntelligence)` while
   keeping `SpoolVisualMatcher` unconditionally compiled and unit-tested.
+
+## Spool label printing (NIIMBOT)
+
+- **Protocol and layout live in `NozzleCastShared/NiimbotLabel`, Foundation only.** It holds packet
+  framing, the print flows, the bitmap encoder and the label layout, and builds and tests under
+  plain `swift test` with no CoreBluetooth, UIKit or SwiftUI. The CoreBluetooth transport (a
+  `NiimbotLink`) and the drawing of the layout with real fonts belong in the app target, so the part
+  that has to be exactly right is the part that is unit-tested on every platform.
+- **Ported, not wrapped.** The packet, print-flow and image-encoder code follows
+  [niimbluelib](https://github.com/MultiMote/niimbluelib) (MIT, attribution in each file). No
+  Swift library exists for these printers, and embedding a JS runtime for ~300 lines of protocol
+  was not worth it. `NiimbotSession` talks to the printer through the injectable `NiimbotLink`, so
+  the same code runs against a scripted fake printer in tests.
+- **The print flow is chosen per printer, and can be overridden.** A D110_M uses a different command
+  sequence depending on the protocol version the printer reports (`b1` or `d110mV4`; plain D110 uses
+  `d110`). Which one a given firmware needs was not known when this was written, so
+  `NiimbotPrintOptions.variantOverride` exists, the session reports the variant it used, and every
+  frame can be traced as hex. Don't remove those as noise: they are how a wrong guess gets debugged
+  on a real printer.
+- **The label canvas is the label as read.** Layout works on a landscape canvas at 8 px/mm (a
+  12 x 22 mm label is 176 x 96 px); the encoder rotates it onto the print head. A QR code is optional
+  and capped at 40% of the label length, because a 12 x 22 mm label has little room beside the text.
+- **Non-features.** No NIIMBOT account or cloud templates, no support for other NIIMBOT models beyond
+  the D110 family, no background printing. Labels are rendered locally from the spool's own fields.
