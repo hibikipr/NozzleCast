@@ -9,4 +9,5 @@ nonisolated enum AppLog {
     static let storage = Logger(subsystem: subsystem, category: "storage")
     static let intents = Logger(subsystem: subsystem, category: "intents")
     static let ai = Logger(subsystem: subsystem, category: "ai")
+    static let labelPrinter = Logger(subsystem: subsystem, category: "labelPrinter")
 }

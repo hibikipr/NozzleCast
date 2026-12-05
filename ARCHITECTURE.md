@@ -466,6 +466,10 @@ slot. So:
   the session reports as the timed-out request. The data characteristic is the first one that can
   notify and write without response, as in niimbluelib, and scanning matches advertised model-name
   prefixes as well as the service UUID because not every printer advertises the service.
+- **One connection at a time.** The printer accepts a single central, and the NIIMBOT app keeps its
+  link while in the background. CoreBluetooth then never completes our connect (it doesn't time
+  out on its own), so the 15 s timeout's message tells the user to close the NIIMBOT app. Each
+  connection step goes to the Print Log, which is also mirrored to `AppLog.labelPrinter`.
 - **The remembered printer is a `UserDefaults` identifier.** It is CoreBluetooth's per-phone
   identifier, not a credential, so the Keychain-only rule does not apply to it.
 - **Drawing and printing are one pass, and the QR is verified by decoding it.** `SpoolLabelRenderer`

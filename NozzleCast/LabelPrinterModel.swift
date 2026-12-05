@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import NiimbotLabel
 import Observation
+import os
 
 /// Everything the UI needs to print spool labels on a NIIMBOT printer: which printer, label size and
 /// print settings, the current state, and the "render, connect, print" run itself. Held by
@@ -189,6 +190,7 @@ final class LabelPrinterModel {
     }
 
     private func appendTrace(_ line: String) {
+        AppLog.labelPrinter.debug("\(line, privacy: .public)")
         traceLines.append(line)
         if traceLines.count > 400 { traceLines.removeFirst(traceLines.count - 400) }
     }

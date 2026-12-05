@@ -26,7 +26,10 @@ nonisolated enum NiimbotBluetoothError: Error, Equatable, LocalizedError {
         case .unauthorized: return "Bluetooth access is turned off for NozzleCast. Allow it in Settings."
         case .poweredOff: return "Bluetooth is turned off."
         case .printerNotFound: return "The label printer wasn't found. Turn it on and bring it closer."
-        case .connectionTimedOut: return "The label printer didn't respond in time."
+        case .connectionTimedOut:
+            // The printer takes one connection at a time, and the NIIMBOT app keeps its connection
+            // while in the background, so a connect that never completes is usually that.
+            return "The label printer didn't respond in time. If the NIIMBOT app is open, close it: the printer only connects to one app at a time."
         case .noDataCharacteristic: return "This Bluetooth device doesn't look like a supported label printer."
         case .disconnected: return "The label printer disconnected."
         case .busy: return "The label printer is busy."
