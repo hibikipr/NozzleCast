@@ -286,6 +286,9 @@ private struct QueueRow: View {
     var onRemove: () -> Void
     @Environment(AppStore.self) private var store
 
+    /// The preheat or heat soak the printer is doing for this job.
+    private var preheat: QueuePreheat? { store.queuePreheat(forQueueItem: item.bambuddyID) }
+
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             PrintThumbnailView(key: item.id) { await store.queueThumbnail(for: item, maxPixelSize: 168) }
@@ -295,6 +298,12 @@ private struct QueueRow: View {
                     .ncFont(size: 15, weight: .semibold, relativeTo: .headline)
                     .foregroundStyle(.white)
                     .lineLimit(2)
+                if let label = item.label {
+                    Label(label, systemImage: "tag.fill")
+                        .ncFont(size: 12, weight: .medium, relativeTo: .caption)
+                        .foregroundStyle(NCColor.accentLight)
+                        .lineLimit(1)
+                }
                 Text(item.destination)
                     .ncFont(size: 12.5, relativeTo: .caption)
                     .foregroundStyle(NCColor.textSecondary)
@@ -319,6 +328,20 @@ private struct QueueRow: View {
                         .buttonStyle(.plain)
                         .padding(.top, 4)
                     }
+                }
+                if let preheat {
+                    Button {
+                        store.startQueuePreheatNow(preheat.queueItemID)
+                    } label: {
+                        Label("Start now", systemImage: "play.fill")
+                            .ncFont(size: 13, weight: .semibold, relativeTo: .footnote)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
+                            .background(Capsule().fill(NCColor.accent))
+                            .foregroundStyle(NCColor.onAccent)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 4)
                 }
                 if item.isStaged && item.status == .pending {
                     if let startBlockedReason {
@@ -378,7 +401,18 @@ private struct QueueRow: View {
     @ViewBuilder
     private var statusLine: some View {
         Group {
-            if item.status == .printing {
+            if let preheat {
+                Label {
+                    if let end = preheat.soakEndsAt, end > Date() {
+                        Text(preheat.label) + Text(verbatim: " · ") + Text(end, style: .timer)
+                    } else {
+                        Text(preheat.label)
+                    }
+                } icon: {
+                    Image(systemName: "flame.fill")
+                }
+                .foregroundStyle(NCColor.accent)
+            } else if item.status == .printing {
                 Label("Printing now", systemImage: "printer.fill")
                     .foregroundStyle(NCColor.statusPrinting)
             } else if item.isStaged {

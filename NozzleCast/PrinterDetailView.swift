@@ -188,7 +188,7 @@ struct PrinterDetailContent: View {
                             }
                         }
                     }
-                    PrinterStatusLine(model: printer.model, state: printer.state, stageDetail: printer.stageDetail)
+                PrinterStatusLine(model: printer.model, state: printer.state, stageDetail: printer.stageDetail, queuePreheat: printer.queuePreheat)
                 }
                 .padding(.horizontal, 16)
 
@@ -299,15 +299,24 @@ struct PrinterStatusLine: View {
     var model: String
     var state: PrinterState
     var stageDetail: String?
+    /// A queue job heating the printer before it is sent; shown instead of Finished or Idle.
+    var queuePreheat: QueuePreheat?
 
     var body: some View {
         HStack(spacing: 6) {
             Text("\(model) ·", comment: "Printer model, before its status")
                 .foregroundStyle(NCColor.textSecondary)
-            StatusDot(state: state)
-            Text(stageDetail.map { "\(state.label) · \($0)" } ?? state.label)
-                .foregroundStyle(state == .idle || state == .offline ? NCColor.textSecondary : state.color)
-                .lineLimit(1)
+            if let queuePreheat, state != .printing, state != .paused {
+                StatusDot(state: .printing)
+                Text(queuePreheat.label)
+                    .foregroundStyle(PrinterState.printing.color)
+                    .lineLimit(1)
+            } else {
+                StatusDot(state: state)
+                Text(stageDetail.map { "\(state.label) · \($0)" } ?? state.label)
+                    .foregroundStyle(state == .idle || state == .offline ? NCColor.textSecondary : state.color)
+                    .lineLimit(1)
+            }
         }
         .ncFont(size: 15, relativeTo: .subheadline)
     }

@@ -180,10 +180,14 @@ enum MockData {
                 progress: nil,
                 etaMinutesRemaining: nil,
                 nozzle: TemperatureReading(current: 25, target: nil),
-                bed: TemperatureReading(current: 24, target: nil),
+                bed: TemperatureReading(current: 58, target: 60),
                 chamber: nil,
                 lightOn: false,
-                amsUnits: [amsUnit([amberGold, nil, nil, nil])]
+                amsUnits: [amsUnit([amberGold, nil, nil, nil])],
+                // Heat-soaking for the "Headphone Stand" job in the queue below.
+                queuePreheat: QueuePreheat(
+                    stage: .soak, queueItemID: 2, jobName: "Headphone Stand", bedTarget: 60, chamberTarget: 0, chamberMeasured: false,
+                    soakEndsAt: Date().addingTimeInterval(12 * 60))
             ),
             Printer(
                 id: officeP1S,
@@ -205,8 +209,14 @@ enum MockData {
 
     static func makeQueue() -> [QueuedPrint] {
         [
-            QueuedPrint(id: "mock-q-1", bambuddyID: 1, name: "Cable Clips x12", printerID: officeP1S, destination: "Office P1S", status: .pending, position: 1, isStaged: false, waitingReason: "Waiting for the printer to finish", estimatedDuration: 2 * 3600 + 40 * 60, filamentGrams: 38, filamentType: "PETG", filamentColorHex: "#1F2A44"),
-            QueuedPrint(id: "mock-q-2", bambuddyID: 2, name: "Headphone Stand", printerID: garageA1, destination: "Garage A1", status: .pending, position: 2, isStaged: true, estimatedDuration: 5 * 3600 + 10 * 60, filamentGrams: 142, filamentType: "PLA", filamentColorHex: "#E2E2E2"),
+            QueuedPrint(
+                id: "mock-q-1", bambuddyID: 1, name: "Cable Clips x12", printerID: officeP1S, destination: "Office P1S", status: .pending, position: 1,
+                isStaged: false, waitingReason: "Waiting for the printer to finish", estimatedDuration: 2 * 3600 + 40 * 60, filamentGrams: 38,
+                filamentType: "PETG", filamentColorHex: "#1F2A44", label: "Order #1041"),
+            QueuedPrint(
+                id: "mock-q-2", bambuddyID: 2, name: "Headphone Stand", printerID: garageA1, destination: "Garage A1", status: .pending, position: 2,
+                isStaged: false, estimatedDuration: 5 * 3600 + 10 * 60, filamentGrams: 142, filamentType: "PLA", filamentColorHex: "#E2E2E2",
+                label: "Order #1042"),
             QueuedPrint(id: "mock-q-3", bambuddyID: 3, name: "Planter Insert", destination: "Any X1C", status: .pending, position: 3, isStaged: false, estimatedDuration: 3 * 3600, filamentGrams: 96, filamentType: "PLA", filamentColorHex: "#2E7D32"),
         ]
     }

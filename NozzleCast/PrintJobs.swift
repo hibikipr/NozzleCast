@@ -37,6 +37,8 @@ struct QueuedPrint: Identifiable, Equatable {
     var filamentType: String?
     var filamentColorHex: String?
     var thumbnail: Thumbnail?
+    /// A tag the user gave the job in Bambuddy, such as an order number.
+    var label: String?
 
     /// A pending job that is not staged but waits only because a spool is too short (Bambuddy's
     /// "Loaded filament first" setting, #3587). It has no Start, but it can be released with

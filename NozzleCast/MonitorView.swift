@@ -304,6 +304,8 @@ struct MonitorView: View {
             alertLevel: printer.alertLevel,
             nozzleTemp: printer.nozzle.current,
             bedTemp: printer.bed.current,
+            chamberTemp: printer.chamber?.current,
+            queuePreheat: printer.queuePreheat,
             awaitingPlateClear: printer.awaitingPlateClear,
             lastPrint: lastPrint,
             allTrays: printer.allTrays,
@@ -372,6 +374,10 @@ struct PrinterCard: View {
     var alertLevel: HMSError.Level?
     var nozzleTemp: Int?
     var bedTemp: Int?
+    var chamberTemp: Int?
+    /// A queue job heating this printer before it is sent. Shown in place of the finished or idle
+    /// recap, which would otherwise make a printer that is working on its next job look stuck.
+    var queuePreheat: QueuePreheat?
     var awaitingPlateClear: Bool
     var lastPrint: LastPrintSummary?
     var allTrays: [AMSTray]
@@ -454,7 +460,9 @@ struct PrinterCard: View {
 
             statusLine
 
-            if hasJob {
+            if let heating {
+                preheatDetail(heating)
+            } else if hasJob {
                 if let job = jobFileName {
                     Text(job)
                         .ncFont(size: 12.5, relativeTo: .caption)
@@ -493,11 +501,65 @@ struct PrinterCard: View {
     /// "● Printing · Heatbed preheating" — the phase in its own color.
     private var statusLine: some View {
         HStack(spacing: 6) {
-            StatusDot(state: state)
-            Text(stageDetail.map { "\(state.label) · \($0)" } ?? state.label)
-                .ncFont(size: 13, weight: .medium, relativeTo: .footnote)
-                .foregroundStyle(state == .idle || state == .offline ? NCColor.textSecondary : state.color)
-                .lineLimit(1)
+            if let heating {
+                StatusDot(state: .printing)
+                Text(heating.label)
+                    .ncFont(size: 13, weight: .medium, relativeTo: .footnote)
+                    .foregroundStyle(PrinterState.printing.color)
+                    .lineLimit(1)
+            } else {
+                StatusDot(state: state)
+                Text(stageDetail.map { "\(state.label) · \($0)" } ?? state.label)
+                    .ncFont(size: 13, weight: .medium, relativeTo: .footnote)
+                    .foregroundStyle(state == .idle || state == .offline ? NCColor.textSecondary : state.color)
+                    .lineLimit(1)
+            }
+        }
+    }
+
+    /// The queue job heating this printer, unless a print is already running on it.
+    private var heating: QueuePreheat? { hasJob ? nil : queuePreheat }
+
+    /// The job, the bed and chamber against their targets, the soak's time left, and Start now.
+    private func preheatDetail(_ preheat: QueuePreheat) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let job = preheat.jobName {
+                Text(job)
+                    .ncFont(size: 12.5, relativeTo: .caption)
+                    .foregroundStyle(NCColor.textSecondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            HStack(spacing: 10) {
+                Text("Bed") + Text(verbatim: " \(bedTemp ?? 0)° / \(preheat.bedTarget)°")
+                if preheat.chamberMeasured, preheat.chamberTarget > 0, let chamberTemp {
+                    Text("Chamber") + Text(verbatim: " \(chamberTemp)° / \(preheat.chamberTarget)°")
+                }
+            }
+            .ncFont(size: 12, relativeTo: .caption)
+            .foregroundStyle(NCColor.textSecondary)
+            .lineLimit(1)
+            if let end = preheat.soakEndsAt, end > Date() {
+                Label {
+                    Text(end, style: .timer).monospacedDigit()
+                } icon: {
+                    Image(systemName: "timer")
+                }
+                .ncFont(size: 12, relativeTo: .caption)
+                .foregroundStyle(NCColor.textSecondary)
+            }
+            Button {
+                store.startQueuePreheatNow(preheat.queueItemID)
+            } label: {
+                Label("Start now", systemImage: "play.fill")
+                    .ncFont(size: 13, weight: .semibold, relativeTo: .footnote)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 7)
+                    .background(Capsule().fill(NCColor.accent))
+                    .foregroundStyle(NCColor.onAccent)
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 2)
         }
     }
 

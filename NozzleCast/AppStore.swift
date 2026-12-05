@@ -1021,6 +1021,21 @@ final class AppStore: @unchecked Sendable {
         return stgCurName
     }
 
+    /// Nil without a job id or a stage: Bambuddy 1.3.3's `queue_preheat` is the only thing that
+    /// says a printer is busy heating for its next job.
+    private static func mapQueuePreheat(_ dto: BambuddyQueuePreheatDTO?) -> QueuePreheat? {
+        guard let dto, let itemID = dto.queueItemId, let stage = dto.stage else { return nil }
+        return QueuePreheat(
+            stage: stage == "soak" ? .soak : .preheat,
+            queueItemID: itemID,
+            jobName: Self.printDisplayName(dto.jobName),
+            bedTarget: dto.bedTarget ?? 0,
+            chamberTarget: dto.chamberTarget ?? 0,
+            chamberMeasured: dto.chamberMeasured ?? false,
+            soakEndsAt: dto.soakEndsAt.flatMap(Self.parseBambuddyTimestamp)
+        )
+    }
+
     private static func mapPrinter(_ dto: BambuddyPrinterDTO, extras: PrinterExtras, obico: BambuddyObicoStatusDTO?, assignmentsByPrinterSlot: [String: BambuddyAssignmentDTO]) -> Printer {
         let id = "bb-\(dto.id)"
         let status = extras.status
@@ -1148,6 +1163,7 @@ final class AppStore: @unchecked Sendable {
             doorOpen: status?.doorOpen ?? false,
             fanSpeeds: FanSpeeds(partCooling: status?.coolingFanSpeed, auxiliary: status?.bigFan1Speed, chamber: status?.bigFan2Speed),
             awaitingPlateClear: status?.awaitingPlateClear ?? false,
+            queuePreheat: Self.mapQueuePreheat(status?.queuePreheat),
             activeTrayID: (state == .printing || state == .paused) ? status?.trayNow.flatMap { $0 == 255 ? nil : $0 } : nil,
             lacksDeveloperMode: status?.developerMode == false,
             nozzles: nozzles,
@@ -1435,7 +1451,8 @@ final class AppStore: @unchecked Sendable {
                 stageDetail: state.stageDetail,
                 lastJobName: lastJobName,
                 finishedAt: finishedAt,
-                lastOutcome: lastOutcome
+                lastOutcome: lastOutcome,
+                queuePreheatStage: isActive ? nil : printer.queuePreheat.map { $0.stage == .soak ? "soak" : "preheat" }
             )
         }
     }
@@ -2720,6 +2737,21 @@ final class AppStore: @unchecked Sendable {
 
     var filamentHold: FilamentHoldPrompt?
 
+    /// The preheat or heat soak the printer is doing for a queue job (Bambuddy 1.3.3), if any.
+    func queuePreheat(forQueueItem bambuddyID: Int) -> QueuePreheat? {
+        printers.lazy.compactMap(\.queuePreheat).first { $0.queueItemID == bambuddyID }
+    }
+
+    /// "Start now": ends a job's preheat or heat soak and sends it. Sending is a print command,
+    /// so a printer without Developer LAN mode would refuse it, as for Start.
+    func startQueuePreheatNow(_ queueItemID: Int) {
+        guard let index = printers.firstIndex(where: { $0.queuePreheat?.queueItemID == queueItemID }) else { return }
+        if refuseWithoutDeveloperMode(printers[index].id) { return }
+        performAction(localChange: { self.printers[index].queuePreheat = nil }) { client in
+            try await client.startQueueItemNow(itemID: queueItemID)
+        }
+    }
+
     /// Takes a pending job out of the queue. Bambuddy keeps no undo — the UI confirms first.
     func removeQueuedPrint(_ itemID: String) {
         guard let item = queue.first(where: { $0.id == itemID }), item.status == .pending else { return }
@@ -2879,7 +2911,8 @@ final class AppStore: @unchecked Sendable {
                 filamentGrams: dto.filamentUsedGrams,
                 filamentType: dto.filamentType,
                 filamentColorHex: dto.filamentColor,
-                thumbnail: thumbnail
+                thumbnail: thumbnail,
+                label: dto.label.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
             )
         }
         .sorted { ($0.status == .printing ? 0 : 1, $0.position) < ($1.status == .printing ? 0 : 1, $1.position) }

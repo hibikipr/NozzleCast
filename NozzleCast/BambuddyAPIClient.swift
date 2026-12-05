@@ -111,6 +111,23 @@ nonisolated struct BambuddyStatusDTO: Codable, Sendable {
     /// purification. Nil when there's no derived stage worth naming (idle, or a plain "Printing"
     /// that would only repeat what `state` already says).
     var stgCurName: String?
+    /// A queue job heating this printer before it is sent (Bambuddy 1.3.3); nil otherwise and on
+    /// older servers. The printer itself still reports its last print as finished or idle.
+    var queuePreheat: BambuddyQueuePreheatDTO?
+}
+
+/// Every field optional: a surprise in this nested object must never fail the whole status.
+nonisolated struct BambuddyQueuePreheatDTO: Codable, Sendable {
+    var queueItemId: Int?
+    var jobName: String?
+    /// "preheat", then "soak".
+    var stage: String?
+    var bedTarget: Int?
+    var chamberTarget: Int?
+    /// False when the printer has no chamber sensor, so its chamber temperature means nothing.
+    var chamberMeasured: Bool?
+    /// ISO 8601 with an offset; set once the soak has started.
+    var soakEndsAt: String?
 }
 
 nonisolated struct BambuddyMaintenanceSummaryDTO: Codable, Sendable {
@@ -457,6 +474,8 @@ nonisolated struct BambuddyQueueItemDTO: Codable, Sendable {
     var filamentColor: String?
     var confirmOutcome: Bool?
     var errorMessage: String?
+    /// An optional tag the user gave the job, such as an order number (Bambuddy 1.3.3).
+    var label: String?
 }
 
 /// One row of Bambuddy's print log (`GET /print-log/`) — a single run of a print. Reprints of the
@@ -964,6 +983,16 @@ nonisolated struct BambuddyAPIClient: Sendable {
         } catch BambuddyAPIError.http(409, let body) {
             if let hold = QueueStartFilamentHold(body: body) { throw hold }
             throw BambuddyAPIError.http(409, body)
+        }
+    }
+
+    /// Ends a job's queue preheat or heat soak and sends it now (Bambuddy 1.3.3). Bambuddy answers
+    /// 409 when the stage has just ended, so a late tap is not an error.
+    func startQueueItemNow(itemID: Int) async throws {
+        do {
+            _ = try await send("/api/v1/queue/\(itemID)/start-now", method: "POST")
+        } catch BambuddyAPIError.http(409, _) {
+            return
         }
     }
 

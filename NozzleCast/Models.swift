@@ -35,6 +35,31 @@ struct TemperatureReading: Equatable {
     var target: Int?
 }
 
+/// A queue job heating this printer before Bambuddy sends it (Bambuddy 1.3.3): first a preheat to
+/// the bed and chamber targets, then a heat soak. The printer itself reports nothing of it and
+/// still says its last print finished, so the card would otherwise read Finished or Idle.
+struct QueuePreheat: Equatable {
+    enum Stage: Equatable { case preheat, soak }
+
+    var stage: Stage
+    var queueItemID: Int
+    var jobName: String?
+    var bedTarget: Int
+    /// 0 when the job sets no chamber target.
+    var chamberTarget: Int
+    /// The printer has a chamber sensor, so its chamber temperature is worth showing.
+    var chamberMeasured: Bool
+    /// When the soak ends; nil during the preheat.
+    var soakEndsAt: Date?
+
+    var label: String {
+        switch stage {
+        case .preheat: String(localized: "Preheating", comment: "Printer status: a queued job is heating the printer before it is sent")
+        case .soak: String(localized: "Heat soak", comment: "Printer status: the printer is soaking at temperature before a queued job is sent")
+        }
+    }
+}
+
 /// One physical filament slot: `amsIndex` identifies the AMS unit (a printer may have more than one),
 /// `trayIndex` the slot within that unit.
 struct AMSTray: Identifiable, Equatable {
@@ -261,6 +286,8 @@ struct Printer: Identifiable, Equatable {
     var doorOpen: Bool = false
     var fanSpeeds: FanSpeeds = FanSpeeds()
     var awaitingPlateClear: Bool = false
+    /// A queue job heating this printer before it is sent; nil otherwise.
+    var queuePreheat: QueuePreheat? = nil
     /// The slot feeding the current print as Bambu's global tray id (see `AMSTray.globalID`);
     /// nil when nothing is printing or nothing is loaded.
     var activeTrayID: Int? = nil
@@ -318,6 +345,7 @@ struct Printer: Identifiable, Equatable {
         doorOpen: Bool = false,
         fanSpeeds: FanSpeeds = FanSpeeds(),
         awaitingPlateClear: Bool = false,
+        queuePreheat: QueuePreheat? = nil,
         activeTrayID: Int? = nil,
         lacksDeveloperMode: Bool = false,
         nozzles: [NozzleInfo] = [],
@@ -356,6 +384,7 @@ struct Printer: Identifiable, Equatable {
         self.doorOpen = doorOpen
         self.fanSpeeds = fanSpeeds
         self.awaitingPlateClear = awaitingPlateClear
+        self.queuePreheat = queuePreheat
         self.activeTrayID = activeTrayID
         self.lacksDeveloperMode = lacksDeveloperMode
         self.nozzles = nozzles
