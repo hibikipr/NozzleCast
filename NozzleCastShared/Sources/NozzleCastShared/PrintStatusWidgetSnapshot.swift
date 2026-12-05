@@ -28,6 +28,8 @@ public struct PrintStatusSnapshot: Codable, Sendable, Equatable {
     public var finishedAt: Date?
     /// When idle: how that last print ended, so a failed one doesn't read as "Finished".
     public var lastOutcome: Outcome?
+    /// "preheat" | "soak" while a queued job is heating this idle printer; the widget shows it instead of the last print.
+    public var queuePreheatStage: String?
 
     public enum Outcome: String, Codable, Sendable {
         case completed, failed, cancelled
@@ -52,7 +54,8 @@ public struct PrintStatusSnapshot: Codable, Sendable, Equatable {
         stageDetail: String? = nil,
         lastJobName: String? = nil,
         finishedAt: Date? = nil,
-        lastOutcome: Outcome? = nil
+        lastOutcome: Outcome? = nil,
+        queuePreheatStage: String? = nil
     ) {
         self.printerID = printerID
         self.printerName = printerName
@@ -73,6 +76,7 @@ public struct PrintStatusSnapshot: Codable, Sendable, Equatable {
         self.lastJobName = lastJobName
         self.finishedAt = finishedAt
         self.lastOutcome = lastOutcome
+        self.queuePreheatStage = queuePreheatStage
     }
 
     public init(from decoder: Decoder) throws {
@@ -98,6 +102,7 @@ public struct PrintStatusSnapshot: Codable, Sendable, Equatable {
         finishedAt = try c.decodeIfPresent(Date.self, forKey: .finishedAt)
         // `try?`: an outcome a later version adds decodes as unknown rather than failing the snapshot.
         lastOutcome = (try? c.decodeIfPresent(Outcome.self, forKey: .lastOutcome)) ?? nil
+        queuePreheatStage = try c.decodeIfPresent(String.self, forKey: .queuePreheatStage)
     }
 }
 

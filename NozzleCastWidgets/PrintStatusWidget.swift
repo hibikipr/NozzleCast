@@ -273,7 +273,9 @@ private struct FinishedText: View {
         Group {
             // Worded by how the last print ended: a failed or cancelled print didn't "finish", and
             // an outcome the app couldn't read gets the neutral wording.
-            if let finishedAt = snapshot.finishedAt {
+            if let stage = snapshot.queuePreheatStage {
+                if stage == "soak" { Text("Heat soak") } else { Text("Preheating") }
+            } else if let finishedAt = snapshot.finishedAt {
                 switch snapshot.lastOutcome {
                 case .completed: Text("Finished \(finishedAt, style: .relative) ago")
                 case .failed: Text("Failed \(finishedAt, style: .relative) ago")
