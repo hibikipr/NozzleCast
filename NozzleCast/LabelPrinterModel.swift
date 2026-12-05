@@ -144,7 +144,9 @@ final class LabelPrinterModel {
     @discardableResult
     func printTestLabel() async -> Bool {
         let content = SpoolLabelContent(brand: "NozzleCast", materialLine: "PLA Basic", colorName: "Test Label", detail: nil, spoolID: nil)
-        let bitmap = SpoolLabelRenderer.render(content: content, size: labelSize, options: options(forSpoolID: nil))
+        // A sample id so the QR Code switch applies to the test label too: without it the QR could
+        // only be tried by printing a real spool.
+        let bitmap = SpoolLabelRenderer.render(content: content, size: labelSize, options: options(forSpoolID: "test"))
         return await printBitmap(bitmap, copies: 1)
     }
 
