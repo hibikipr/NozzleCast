@@ -485,5 +485,14 @@ slot. So:
   label printer is idle almost all the time and holding the link open drains its battery. The
   printer, label size and print settings are `UserDefaults`; the last print's hex log is kept in memory
   for the Troubleshooting screen.
+- **A scanned label opens a read-only spool card, not the edit sheet.** A scan asks "what is this,
+  and where does it go?", so `nozzlecast://spool/<id>` (from the iOS Camera through `onOpenURL`, or
+  read by the Scan tab's own scanner, which checks for the app's own links before any filament
+  database lookup) opens `SpoolCardSheet`. Edit is one tap further. The link resolves archived spools
+  too; once a refresh has completed without the id, it is dropped with an alert instead of staying
+  pending. Assigning from the card goes through the same assignment endpoints and the same
+  confirmations as every other assign (see "Assign vs. configure"), plus one when the slot holds
+  another spool. Suggested slots are trays the printer reports loaded but unassigned, in the same
+  material family and a near colour (`SlotSuggestion` in `NozzleCastShared`).
 - **Non-features.** No NIIMBOT account or cloud templates, no support for other NIIMBOT models beyond
   the D110 family, no background printing. Labels are rendered locally from the spool's own fields.

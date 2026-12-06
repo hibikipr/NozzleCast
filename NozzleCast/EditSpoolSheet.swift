@@ -88,7 +88,7 @@ struct EditSpoolSheet: View {
                     if !isSpoolman { tempSection }
                     notesSection
                     if current.materialNumber != nil || !current.suppliers.isEmpty { purchasingSection }
-                    usageSection
+                    SpoolUsageSection(spoolID: spool.id)
                     removeSection
                 }
                 .padding(16)
@@ -135,9 +135,6 @@ struct EditSpoolSheet: View {
     }
 
     @State private var isConfirmingDelete = false
-    /// Nil while loading or when there's no history to show (demo data, Spoolman mode).
-    @State private var usage: [SpoolUsageRecord]?
-    @State private var usageLoaded = false
 
     /// The current spool from the store, so the stock line and the shopping-list button follow
     /// changes made while the sheet is open (`spool` is the snapshot it was opened with).
@@ -269,63 +266,6 @@ struct EditSpoolSheet: View {
                 .textSelection(.enabled)
         }
         .ncFont(size: 14, relativeTo: .subheadline)
-    }
-
-    /// The prints that used this spool. Hidden where Bambuddy keeps no per-spool history.
-    @ViewBuilder
-    private var usageSection: some View {
-        Group {
-            if let usage {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Usage", comment: "Spool screen section: prints that used this spool").sectionEyebrow()
-                    if usage.isEmpty {
-                        Text("No prints have used this spool yet.", comment: "Spool usage history is empty")
-                            .ncFont(size: 13, relativeTo: .footnote)
-                            .foregroundStyle(NCColor.textTertiary)
-                    } else {
-                        VStack(spacing: 0) {
-                            ForEach(usage) { record in
-                                usageRow(record)
-                                if record.id != usage.last?.id {
-                                    Divider().overlay(Color.white.opacity(0.06))
-                                }
-                            }
-                        }
-                        .padding(.horizontal, 14)
-                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.04)))
-                    }
-                }
-            } else if !usageLoaded {
-                ProgressView().tint(NCColor.accentLight).frame(maxWidth: .infinity)
-            }
-        }
-        .task {
-            usage = await store.spoolUsage(spool.id)
-            usageLoaded = true
-        }
-    }
-
-    private func usageRow(_ record: SpoolUsageRecord) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(record.printName)
-                    .ncFont(size: 14, relativeTo: .subheadline)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                let when = record.date?.formatted(date: .abbreviated, time: .omitted)
-                let parts = [when, record.printerName, record.outcome == .completed ? nil : String(localized: "not completed", comment: "Spool usage row: the print failed or was cancelled")].compactMap { $0 }
-                if !parts.isEmpty {
-                    Text(parts.joined(separator: " · "))
-                        .ncFont(size: 12, relativeTo: .caption)
-                        .foregroundStyle(NCColor.textTertiary)
-                }
-            }
-            Spacer(minLength: 8)
-            Text("\(record.grams, format: .number.precision(.fractionLength(record.grams < 10 ? 1 : 0))) g", comment: "Grams a print used from a spool")
-                .ncFont(size: 14, weight: .semibold, relativeTo: .subheadline)
-                .foregroundStyle(NCColor.textSecondary)
-        }
-        .padding(.vertical, 10)
     }
 
     /// Archive (reversible — the inventory shows an Undo bar) and permanent delete, kept at the
@@ -582,6 +522,72 @@ struct EditSpoolSheet: View {
             note: note.trimmingCharacters(in: .whitespaces).isEmpty ? nil : note.trimmingCharacters(in: .whitespaces)
         )
         dismiss()
+    }
+}
+
+/// The prints that used a spool, shown on the spool card and the edit sheet. Hidden where
+/// Bambuddy keeps no per-spool history (demo data, Spoolman mode).
+struct SpoolUsageSection: View {
+    let spoolID: String
+
+    @Environment(AppStore.self) private var store
+    /// Nil while loading or when there's no history to show (demo data, Spoolman mode).
+    @State private var usage: [SpoolUsageRecord]?
+    @State private var usageLoaded = false
+
+    var body: some View {
+        Group {
+            if let usage {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Usage", comment: "Spool screen section: prints that used this spool").sectionEyebrow()
+                    if usage.isEmpty {
+                        Text("No prints have used this spool yet.", comment: "Spool usage history is empty")
+                            .ncFont(size: 13, relativeTo: .footnote)
+                            .foregroundStyle(NCColor.textTertiary)
+                    } else {
+                        VStack(spacing: 0) {
+                            ForEach(usage) { record in
+                                usageRow(record)
+                                if record.id != usage.last?.id {
+                                    Divider().overlay(Color.white.opacity(0.06))
+                                }
+                            }
+                        }
+                        .padding(.horizontal, 14)
+                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.04)))
+                    }
+                }
+            } else if !usageLoaded {
+                ProgressView().tint(NCColor.accentLight).frame(maxWidth: .infinity)
+            }
+        }
+        .task {
+            usage = await store.spoolUsage(spoolID)
+            usageLoaded = true
+        }
+    }
+
+    private func usageRow(_ record: SpoolUsageRecord) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(record.printName)
+                    .ncFont(size: 14, relativeTo: .subheadline)
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                let when = record.date?.formatted(date: .abbreviated, time: .omitted)
+                let parts = [when, record.printerName, record.outcome == .completed ? nil : String(localized: "not completed", comment: "Spool usage row: the print failed or was cancelled")].compactMap { $0 }
+                if !parts.isEmpty {
+                    Text(parts.joined(separator: " · "))
+                        .ncFont(size: 12, relativeTo: .caption)
+                        .foregroundStyle(NCColor.textTertiary)
+                }
+            }
+            Spacer(minLength: 8)
+            Text("\(record.grams, format: .number.precision(.fractionLength(record.grams < 10 ? 1 : 0))) g", comment: "Grams a print used from a spool")
+                .ncFont(size: 14, weight: .semibold, relativeTo: .subheadline)
+                .foregroundStyle(NCColor.textSecondary)
+        }
+        .padding(.vertical, 10)
     }
 }
 
