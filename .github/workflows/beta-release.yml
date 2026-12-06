@@ -1,0 +1,56 @@
+name: Beta Release
+
+# Pushing a vX.Y.Z-betaN tag on merged main publishes the GitHub prerelease.
+# Notes come from the annotated tag message, else release-notes/<tag>.md,
+# else GitHub's generated notes. Xcode Cloud watches the tag separately.
+
+on:
+  push:
+    tags:
+      - 'v*-beta*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to publish (e.g. v1.7.0-beta6)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Validate tag
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta[0-9]+$ ]] || { echo "Bad tag: $TAG"; exit 1; }
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; nothing to do."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
+
+      - name: Create prerelease
+        if: env.SKIP != '1'
+        run: |
+          git fetch --tags --force origin "refs/tags/$TAG:refs/tags/$TAG"
+          NOTES="$RUNNER_TEMP/notes.md"
+          if [ "$(git cat-file -t "refs/tags/$TAG")" = "tag" ]; then
+            git tag -l --format='%(contents)' "$TAG" > "$NOTES"
+          fi
+          if [ ! -s "$NOTES" ] && [ -f "release-notes/$TAG.md" ]; then
+            cp "release-notes/$TAG.md" "$NOTES"
+          fi
+          if [ -s "$NOTES" ]; then
+            gh release create "$TAG" --verify-tag --prerelease --title "$TAG" --notes-file "$NOTES"
+          else
+            gh release create "$TAG" --verify-tag --prerelease --title "$TAG" --generate-notes
+          fi
