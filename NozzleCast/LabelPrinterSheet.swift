@@ -14,6 +14,9 @@ struct LabelPrinterSheet: View {
             List {
                 printerSection(model)
                 labelSection(model: model)
+                if !model.brandLogos.brands.isEmpty {
+                    brandLogosSection(model.brandLogos)
+                }
                 troubleshootingSection(model: model)
             }
             .listStyle(.insetGrouped)
@@ -117,7 +120,36 @@ struct LabelPrinterSheet: View {
         } header: {
             Text("Label", comment: "Label printer settings section")
         } footer: {
-            Text("The QR code opens the spool in NozzleCast. It needs room, so it is left off when the label is too small for a scannable code.", comment: "Label printer settings footer")
+            Text("The QR code opens the spool in NozzleCast. It needs room, so it is left off when the label is too small for a scannable code. Without it, the brand's logo goes at the top right: add one from a spool's Label section.", comment: "Label printer settings footer")
+        }
+    }
+
+    // MARK: - Brand logos
+
+    private func brandLogosSection(_ logos: BrandLogoStore) -> some View {
+        Section {
+            ForEach(logos.brands.sorted { $0.value.localizedStandardCompare($1.value) == .orderedAscending }, id: \.key) { entry in
+                HStack(spacing: 12) {
+                    if let image = logos.image(forBrand: entry.value) {
+                        Image(decorative: image, scale: 1)
+                            .resizable()
+                            .interpolation(.high)
+                            .aspectRatio(contentMode: .fit)
+                            .frame(width: 64, height: 24)
+                            .padding(4)
+                            .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.white))
+                    }
+                    Text(entry.value).foregroundStyle(.white)
+                }
+            }
+            .onDelete { offsets in
+                let sorted = logos.brands.sorted { $0.value.localizedStandardCompare($1.value) == .orderedAscending }
+                for index in offsets { logos.remove(key: sorted[index].key) }
+            }
+        } header: {
+            Text("Brand Logos", comment: "Label printer settings section: saved brand logos")
+        } footer: {
+            Text("Each logo is saved once and used on every label of that brand. Swipe to remove one.", comment: "Label printer settings footer for brand logos")
         }
     }
 

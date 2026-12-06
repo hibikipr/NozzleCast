@@ -83,6 +83,14 @@ public struct SpoolLabelOptions: Equatable, Sendable {
     public var minFontSize: Double
     /// Largest font size, in pixels.
     public var maxFontSize: Double
+    /// When no QR code is placed, put the brand in a short header row at the top right (as a logo
+    /// when `brandLogoAspectRatio` is set, otherwise as bold text), with the spool number or the
+    /// detail line at the top left, above a larger material line and the colour name. When a QR
+    /// code is placed this is ignored and the label keeps its stacked text lines.
+    public var brandHeader: Bool
+    /// Width divided by height of the brand's logo image, or nil when the brand has no logo. Only
+    /// used with `brandHeader`; the renderer draws the logo into `SpoolLabelLayout.logoFrame`.
+    public var brandLogoAspectRatio: Double?
 
     public init(
         includeQR: Bool = false,
@@ -90,7 +98,9 @@ public struct SpoolLabelOptions: Equatable, Sendable {
         showSpoolID: Bool = false,
         margin: Double = 4,
         minFontSize: Double = 14,
-        maxFontSize: Double = 30
+        maxFontSize: Double = 30,
+        brandHeader: Bool = false,
+        brandLogoAspectRatio: Double? = nil
     ) {
         self.includeQR = includeQR
         self.qrPayload = qrPayload
@@ -98,6 +108,8 @@ public struct SpoolLabelOptions: Equatable, Sendable {
         self.margin = margin
         self.minFontSize = minFontSize
         self.maxFontSize = maxFontSize
+        self.brandHeader = brandHeader
+        self.brandLogoAspectRatio = brandLogoAspectRatio
     }
 }
 
@@ -149,22 +161,34 @@ public struct SpoolLabelLayout: Equatable, Sendable {
     public var qrFrame: LabelRect?
     /// Why a requested QR code was left off, or nil.
     public var qrOmittedReason: String?
+    /// Where the brand logo goes, in whole pixels and with the logo's aspect ratio, or nil when
+    /// there is none. Only set in the brand-header layout (see `SpoolLabelOptions.brandHeader`).
+    public var logoFrame: LabelRect?
 
     public init(
         canvasWidth: Int,
         canvasHeight: Int,
         lines: [PlacedLabelText],
         qrFrame: LabelRect?,
-        qrOmittedReason: String?
+        qrOmittedReason: String?,
+        logoFrame: LabelRect? = nil
     ) {
         self.canvasWidth = canvasWidth
         self.canvasHeight = canvasHeight
         self.lines = lines
         self.qrFrame = qrFrame
         self.qrOmittedReason = qrOmittedReason
+        self.logoFrame = logoFrame
     }
 
-    /// Lays out `content` on a label of `size`.
+    /// Height of the brand-header row as a share of the inner height: 24 px on a 12 mm label,
+    /// the 3 mm a solid logo mark still reads at.
+    public static let headerHeightFraction: Double = 0.27
+    /// The most of the inner width the logo or brand text may take in the header row.
+    public static let headerBrandWidthFraction: Double = 0.55
+    /// Share of the body (below the header) given to the material line; the colour name gets the rest.
+    public static let headerMaterialFraction: Double = 0.53
+
     /// Smallest module size, in pixels, that a QR code is drawn at.
     public static let minimumQRModulePixels: Int = 2
 
@@ -219,6 +243,17 @@ public struct SpoolLabelLayout: Equatable, Sendable {
             }
         }
 
+        if options.brandHeader && qrFrame == nil {
+            return headerLayout(
+                content: content,
+                size: size,
+                options: options,
+                margin: margin,
+                measure: measure,
+                qrOmittedReason: qrOmittedReason
+            )
+        }
+
         // Text lines. Every line gets the same slot height and starts at the same font size.
         var lines: [PlacedLabelText] = []
         let count: Int = fields.count
@@ -271,6 +306,149 @@ public struct SpoolLabelLayout: Equatable, Sendable {
             qrFrame: qrFrame,
             qrOmittedReason: qrOmittedReason
         )
+    }
+
+    // MARK: - Brand header
+
+    /// The layout without a QR code: brand logo (or brand text) at the top right, the spool number
+    /// or detail at the top left, then a large bold material line and the colour name below.
+    private static func headerLayout(
+        content: SpoolLabelContent,
+        size: LabelSize,
+        options: SpoolLabelOptions,
+        margin: Double,
+        measure: LabelTextMeasurer,
+        qrOmittedReason: String?
+    ) -> SpoolLabelLayout {
+        let canvasW: Double = Double(size.canvasWidthPx)
+        let canvasH: Double = Double(size.canvasHeightPx)
+        let innerW: Double = canvasW - 2 * margin
+        let innerH: Double = canvasH - 2 * margin
+        let headerH: Double = (innerH * headerHeightFraction).rounded()
+        let brandBoxW: Double = (innerW * headerBrandWidthFraction).rounded(.down)
+        let right: Double = canvasW - margin
+        let minFont: Double = options.minFontSize
+        let headerFont: Double = min(options.maxFontSize, (headerH * 0.75).rounded(.down))
+
+        var lines: [PlacedLabelText] = []
+        var logoFrame: LabelRect? = nil
+        // Width taken at the right of the header by the logo or brand text.
+        var usedRight: Double = 0
+        var brandLine: PlacedLabelText? = nil
+
+        let brand: String = trimmed(content.brand)
+        if !brand.isEmpty {
+            if let aspect = options.brandLogoAspectRatio, aspect.isFinite, aspect > 0, headerH >= 1, brandBoxW >= 1 {
+                var logoH: Double = headerH
+                var logoW: Double = (logoH * aspect).rounded()
+                if logoW > brandBoxW {
+                    logoW = brandBoxW
+                    logoH = (logoW / aspect).rounded()
+                }
+                logoW = max(1, logoW)
+                logoH = max(1, min(headerH, logoH))
+                let y: Double = margin + ((headerH - logoH) / 2).rounded(.down)
+                logoFrame = LabelRect(x: right - logoW, y: y, width: logoW, height: logoH)
+                usedRight = logoW
+            } else {
+                let fontMin: Double = min(minFont, headerFont)
+                let placed = fitted(brand, bold: true, start: headerFont, minFont: fontMin, maxWidth: brandBoxW, measure: measure)
+                let width: Double = min(brandBoxW, measure(placed.text, placed.fontSize, true))
+                brandLine = PlacedLabelText(
+                    text: placed.text,
+                    bold: true,
+                    fontSize: placed.fontSize,
+                    frame: LabelRect(x: right - width, y: margin, width: width, height: headerH),
+                    wasTruncated: placed.wasTruncated
+                )
+                usedRight = width
+            }
+        }
+
+        // Top left: the spool number when it is switched on, otherwise the detail line.
+        var cornerText: String = ""
+        var cornerBold: Bool = false
+        if options.showSpoolID, let spoolRaw = content.spoolID {
+            let number: String = trimmed(String(trimmed(spoolRaw).drop(while: { $0 == "#" })))
+            if !number.isEmpty {
+                cornerText = "#" + number
+                cornerBold = true
+            }
+        }
+        if cornerText.isEmpty, let detailRaw = content.detail {
+            cornerText = trimmed(detailRaw)
+        }
+        let cornerW: Double = innerW - usedRight - (usedRight > 0 ? margin : 0)
+        let cornerMin: Double = min(minFont, headerFont)
+        if !cornerText.isEmpty && cornerW >= cornerMin * 2 {
+            let placed = fitted(cornerText, bold: cornerBold, start: headerFont, minFont: cornerMin, maxWidth: cornerW, measure: measure)
+            if !placed.text.isEmpty {
+                lines.append(PlacedLabelText(
+                    text: placed.text,
+                    bold: cornerBold,
+                    fontSize: placed.fontSize,
+                    frame: LabelRect(x: margin, y: margin, width: cornerW, height: headerH),
+                    wasTruncated: placed.wasTruncated
+                ))
+            }
+        }
+        if let brandLine {
+            lines.append(brandLine)
+        }
+
+        // Body: material (bold) and colour name (regular). One of them alone takes the whole body.
+        var body: [(text: String, bold: Bool)] = []
+        let material: String = trimmed(content.materialLine)
+        if !material.isEmpty { body.append((material, true)) }
+        let color: String = trimmed(content.colorName)
+        if !color.isEmpty { body.append((color, false)) }
+
+        let bodyTop: Double = margin + headerH
+        let bodyH: Double = innerH - headerH
+        var y: Double = bodyTop
+        for (index, field) in body.enumerated() {
+            let slot: Double = body.count == 1
+                ? bodyH
+                : (index == 0 ? (bodyH * headerMaterialFraction).rounded() : bodyH - (bodyH * headerMaterialFraction).rounded())
+            let start: Double = max(minFont, min(options.maxFontSize, (slot * 0.9).rounded(.down)))
+            let placed = fitted(field.text, bold: field.bold, start: start, minFont: minFont, maxWidth: innerW, measure: measure)
+            lines.append(PlacedLabelText(
+                text: placed.text,
+                bold: field.bold,
+                fontSize: placed.fontSize,
+                frame: LabelRect(x: margin, y: y, width: innerW, height: slot),
+                wasTruncated: placed.wasTruncated
+            ))
+            y += slot
+        }
+
+        return SpoolLabelLayout(
+            canvasWidth: size.canvasWidthPx,
+            canvasHeight: size.canvasHeightPx,
+            lines: lines,
+            qrFrame: nil,
+            qrOmittedReason: qrOmittedReason,
+            logoFrame: logoFrame
+        )
+    }
+
+    /// Shrinks `text` one pixel at a time from `start` until it fits, then truncates it.
+    private static func fitted(
+        _ text: String,
+        bold: Bool,
+        start: Double,
+        minFont: Double,
+        maxWidth: Double,
+        measure: LabelTextMeasurer
+    ) -> (text: String, fontSize: Double, wasTruncated: Bool) {
+        var fontSize: Double = max(minFont, start)
+        while fontSize > minFont && measure(text, fontSize, bold) > maxWidth {
+            fontSize = max(minFont, fontSize - 1)
+        }
+        if measure(text, fontSize, bold) > maxWidth {
+            return (truncate(text, fontSize: fontSize, bold: bold, maxWidth: maxWidth, measure: measure), fontSize, true)
+        }
+        return (text, fontSize, false)
     }
 
     // MARK: - Helpers
