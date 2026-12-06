@@ -48,8 +48,6 @@ public struct SpoolLabelContent: Equatable, Sendable {
     public var materialLine: String
     /// Colour name. Drawn regular.
     public var colorName: String
-    /// Optional extra line, for example a storage location. Drawn regular, smaller.
-    public var detail: String?
     /// Optional spool identifier, shown as "#<spoolID>" when `SpoolLabelOptions.showSpoolID` is set.
     public var spoolID: String?
 
@@ -57,13 +55,11 @@ public struct SpoolLabelContent: Equatable, Sendable {
         brand: String = "",
         materialLine: String = "",
         colorName: String = "",
-        detail: String? = nil,
         spoolID: String? = nil
     ) {
         self.brand = brand
         self.materialLine = materialLine
         self.colorName = colorName
-        self.detail = detail
         self.spoolID = spoolID
     }
 }
@@ -84,8 +80,8 @@ public struct SpoolLabelOptions: Equatable, Sendable {
     /// Largest font size, in pixels.
     public var maxFontSize: Double
     /// When no QR code is placed, put the brand in a short header row at the top right (as a logo
-    /// when `brandLogoAspectRatio` is set, otherwise as bold text), with the spool number or the
-    /// detail line at the top left, above a larger material line and the colour name. When a QR
+    /// when `brandLogoAspectRatio` is set, otherwise as bold text), with the spool number (when
+    /// it is switched on) at the top left, above a larger material line and the colour name. When a QR
     /// code is placed this is ignored and the label keeps its stacked text lines.
     public var brandHeader: Bool
     /// Width divided by height of the brand's logo image, or nil when the brand has no logo. Only
@@ -264,10 +260,7 @@ public struct SpoolLabelLayout: Equatable, Sendable {
             let startFont: Double = max(minFont, fontCap.rounded(.down))
 
             for (index, field) in fields.enumerated() {
-                // The detail line is drawn smaller than the others.
-                let start: Double = field.isDetail
-                    ? max(minFont, (startFont * 0.8).rounded(.down))
-                    : startFont
+                let start: Double = startFont
 
                 let frame = LabelRect(
                     x: margin,
@@ -311,7 +304,7 @@ public struct SpoolLabelLayout: Equatable, Sendable {
     // MARK: - Brand header
 
     /// The layout without a QR code: brand logo (or brand text) at the top right, the spool number
-    /// or detail at the top left, then a large bold material line and the colour name below.
+    /// (when switched on) at the top left, then a large bold material line and the colour name below.
     private static func headerLayout(
         content: SpoolLabelContent,
         size: LabelSize,
@@ -365,7 +358,8 @@ public struct SpoolLabelLayout: Equatable, Sendable {
             }
         }
 
-        // Top left: the spool number when it is switched on, otherwise the detail line.
+        // Top left: the spool number when it is switched on, otherwise nothing. The label never
+        // prints a storage location.
         var cornerText: String = ""
         var cornerBold: Bool = false
         if options.showSpoolID, let spoolRaw = content.spoolID {
@@ -374,9 +368,6 @@ public struct SpoolLabelLayout: Equatable, Sendable {
                 cornerText = "#" + number
                 cornerBold = true
             }
-        }
-        if cornerText.isEmpty, let detailRaw = content.detail {
-            cornerText = trimmed(detailRaw)
         }
         let cornerW: Double = innerW - usedRight - (usedRight > 0 ? margin : 0)
         let cornerMin: Double = min(minFont, headerFont)
@@ -458,24 +449,17 @@ public struct SpoolLabelLayout: Equatable, Sendable {
 
         let brand: String = trimmed(content.brand)
         if !brand.isEmpty {
-            fields.append(LabelField(text: brand, bold: true, isDetail: false))
+            fields.append(LabelField(text: brand, bold: true))
         }
 
         let material: String = trimmed(content.materialLine)
         if !material.isEmpty {
-            fields.append(LabelField(text: material, bold: true, isDetail: false))
+            fields.append(LabelField(text: material, bold: true))
         }
 
         let color: String = trimmed(content.colorName)
         if !color.isEmpty {
-            fields.append(LabelField(text: color, bold: false, isDetail: false))
-        }
-
-        if let detailRaw = content.detail {
-            let detail: String = trimmed(detailRaw)
-            if !detail.isEmpty {
-                fields.append(LabelField(text: detail, bold: false, isDetail: true))
-            }
+            fields.append(LabelField(text: color, bold: false))
         }
 
         if options.showSpoolID, let spoolRaw = content.spoolID {
@@ -483,7 +467,7 @@ public struct SpoolLabelLayout: Equatable, Sendable {
             let withoutHash: String = String(trimmed(spoolRaw).drop(while: { $0 == "#" }))
             let spoolNumber: String = trimmed(withoutHash)
             if !spoolNumber.isEmpty {
-                fields.append(LabelField(text: "#" + spoolNumber, bold: true, isDetail: false))
+                fields.append(LabelField(text: "#" + spoolNumber, bold: true))
             }
         }
 
@@ -522,5 +506,4 @@ public struct SpoolLabelLayout: Equatable, Sendable {
 fileprivate struct LabelField: Equatable {
     var text: String
     var bold: Bool
-    var isDetail: Bool
 }

@@ -2,7 +2,7 @@ import XCTest
 import NiimbotLabel
 
 /// The layout used when no QR code is placed: brand logo or brand text in a header row at the top
-/// right, spool number or detail at the top left, then the material and colour lines.
+/// right, spool number at the top left, then the material and colour lines.
 final class SpoolLabelHeaderLayoutTests: XCTestCase {
 
     /// Width is `characters * fontSize * 0.5`, which is simple enough to check by hand.
@@ -16,7 +16,6 @@ final class SpoolLabelHeaderLayoutTests: XCTestCase {
         brand: "Bambu Lab",
         materialLine: "PLA Basic",
         colorName: "Jade White",
-        detail: "Shelf A",
         spoolID: "42"
     )
 
@@ -63,7 +62,7 @@ final class SpoolLabelHeaderLayoutTests: XCTestCase {
         // 12 x 22 mm: 176 x 96 px, margin 4, header 24 px, logo 24 * 3.5 = 84 px wide.
         XCTAssertEqual(logo, LabelRect(x: 88, y: 4, width: 84, height: 24))
         XCTAssertNil(layout.qrFrame)
-        XCTAssertEqual(layout.lines.map(\.text), ["Shelf A", "PLA Basic", "Jade White"])
+        XCTAssertEqual(layout.lines.map(\.text), ["PLA Basic", "Jade White"])
         assertSane(layout)
     }
 
@@ -108,7 +107,6 @@ final class SpoolLabelHeaderLayoutTests: XCTestCase {
     func testBrandTextIsRightAlignedInTheHeader() throws {
         var content = sample
         content.brand = "VoxelPLA"
-        content.detail = nil
         let layout = makeLayout(content, options: headerOptions())
         let brand = try XCTUnwrap(layout.lines.first { $0.text == "VoxelPLA" })
         XCTAssertTrue(brand.bold)
@@ -133,22 +131,32 @@ final class SpoolLabelHeaderLayoutTests: XCTestCase {
 
     // MARK: - Top-left corner
 
-    func testSpoolNumberWinsTheCornerOverDetail() throws {
+    func testSpoolNumberFillsTheCorner() throws {
         let layout = makeLayout(sample, options: headerOptions(logoAspect: 3.5, showSpoolID: true))
         let corner = try XCTUnwrap(layout.lines.first)
         XCTAssertEqual(corner.text, "#42")
         XCTAssertTrue(corner.bold)
         // Room left of the 84 px logo, minus a 4 px gap: 168 - 84 - 4 = 80.
         XCTAssertEqual(corner.frame, LabelRect(x: 4, y: 4, width: 80, height: 24))
-        XCTAssertFalse(layout.lines.contains { $0.text == "Shelf A" })
         assertSane(layout)
     }
 
-    func testDetailFillsTheCornerWhenSpoolNumberIsOff() throws {
+    func testCornerIsEmptyWhenSpoolNumberIsOff() {
         let layout = makeLayout(sample, options: headerOptions(logoAspect: 3.5))
-        let corner = try XCTUnwrap(layout.lines.first)
-        XCTAssertEqual(corner.text, "Shelf A")
-        XCTAssertFalse(corner.bold)
+        XCTAssertEqual(layout.lines.map(\.text), ["PLA Basic", "Jade White"])
+        XCTAssertTrue(layout.lines.allSatisfy { $0.frame.y > 4 })
+    }
+
+    func testNoLabelLayoutPrintsALocation() {
+        // SpoolLabelContent has no location field, so a storage location can't reach a label in
+        // either layout: every placed line is one of the four fields.
+        let allowed: Set<String> = ["Bambu Lab", "PLA Basic", "Jade White", "#42"]
+        for header in [true, false] {
+            var options = SpoolLabelOptions(showSpoolID: true)
+            options.brandHeader = header
+            let layout = makeLayout(sample, options: options)
+            XCTAssertTrue(layout.lines.allSatisfy { allowed.contains($0.text) }, "header \(header)")
+        }
     }
 
     func testLeadingHashIsNotDoubled() {
@@ -230,7 +238,7 @@ final class SpoolLabelHeaderLayoutTests: XCTestCase {
     func testEverySizeStaysInsideTheCanvas() {
         let contents: [SpoolLabelContent] = [
             sample,
-            SpoolLabelContent(brand: "Polymaker", materialLine: "PolyTerra PLA Matte Dual", colorName: "Sunrise (Yellow-Orange)", detail: "Drybox 3, left side", spoolID: "123456"),
+            SpoolLabelContent(brand: "Polymaker", materialLine: "PolyTerra PLA Matte Dual", colorName: "Sunrise (Yellow-Orange)", spoolID: "123456"),
             SpoolLabelContent(brand: "X", colorName: "Black"),
         ]
         for size in [LabelSize.d110_12x22, .d110_12x30, .d110_12x40, .d110_12x50] {

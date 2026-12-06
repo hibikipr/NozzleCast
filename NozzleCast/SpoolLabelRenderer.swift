@@ -203,17 +203,11 @@ extension SpoolLabelContent {
     /// `Spool` is main-actor isolated by default in this target, so this init is too.
     @MainActor
     init(spool: Spool) {
-        var detail: String? = nil
-        if case .storage(name: let name) = spool.location {
-            if let name = name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                detail = name
-            }
-        }
+        // The spool's storage location is deliberately not on the label.
         self.init(
             brand: spool.brand,
             materialLine: spool.materialWithSubtype,
             colorName: spool.colorName,
-            detail: detail,
             spoolID: spool.id
         )
     }

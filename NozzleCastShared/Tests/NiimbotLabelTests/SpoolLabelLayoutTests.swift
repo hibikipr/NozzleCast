@@ -142,24 +142,21 @@ final class SpoolLabelLayoutTests: XCTestCase {
         XCTAssertEqual(layout.canvasHeight, 96)
     }
 
-    // MARK: - Detail and spool ID
+    // MARK: - Spool ID
 
-    func testDetailAndSpoolIDLines() {
+    func testSpoolIDLine() {
         let content = SpoolLabelContent(
             brand: "Bambu",
             materialLine: "PLA Basic",
             colorName: "Black",
-            detail: "Shelf B2",
             spoolID: "1234abcd"
         )
         var options = SpoolLabelOptions()
         options.showSpoolID = true
         let layout = makeLayout(content, options: options)
 
-        XCTAssertEqual(layout.lines.map { $0.text }, ["Bambu", "PLA Basic", "Black", "Shelf B2", "#1234abcd"])
-        XCTAssertEqual(layout.lines.map { $0.bold }, [true, true, false, false, true])
-        // The detail line is never larger than the main lines.
-        XCTAssertLessThanOrEqual(layout.lines[3].fontSize, layout.lines[0].fontSize)
+        XCTAssertEqual(layout.lines.map { $0.text }, ["Bambu", "PLA Basic", "Black", "#1234abcd"])
+        XCTAssertEqual(layout.lines.map { $0.bold }, [true, true, false, true])
         for placed in layout.lines {
             XCTAssertFalse(placed.wasTruncated)
         }
@@ -177,12 +174,6 @@ final class SpoolLabelLayoutTests: XCTestCase {
         options.showSpoolID = true
         let layout = makeLayout(content, options: options)
         XCTAssertEqual(layout.lines.map { $0.text }, ["Bambu", "#7"])
-    }
-
-    func testBlankDetailIsOmitted() {
-        let content = SpoolLabelContent(brand: "Bambu", detail: "   ")
-        let layout = makeLayout(content)
-        XCTAssertEqual(layout.lines.map { $0.text }, ["Bambu"])
     }
 
     // MARK: - QR code
@@ -313,10 +304,9 @@ final class SpoolLabelLayoutTests: XCTestCase {
                 brand: String(repeating: "Wide", count: 30),
                 materialLine: String(repeating: "Long", count: 30),
                 colorName: String(repeating: "Colour", count: 30),
-                detail: "Shelf B2",
                 spoolID: "42"
             ),
-            SpoolLabelContent(brand: "A", materialLine: "B", colorName: "C", detail: "D", spoolID: "E"),
+            SpoolLabelContent(brand: "A", materialLine: "B", colorName: "C", spoolID: "E"),
         ]
         let sizes: [LabelSize] = [.d110_12x22, .d110_12x30, .d110_12x40, .d110_12x50]
 
@@ -347,7 +337,6 @@ final class SpoolLabelLayoutTests: XCTestCase {
             brand: "\u{1F9F5} Bambu Lab \u{2728} \u{00DC}n\u{00EF}c\u{00F8}d\u{00E9} \u{65E5}\u{672C}\u{8A9E} caf\u{00E9}",
             materialLine: "PLA \u{1F680}",
             colorName: "\u{6570}\u{5B57}",
-            detail: "\u{1F4E6}\u{1F4E6}\u{1F4E6}\u{1F4E6}\u{1F4E6}\u{1F4E6}\u{1F4E6}\u{1F4E6}\u{1F4E6}",
             spoolID: "\u{7A7A}"
         )
         var options = SpoolLabelOptions()
@@ -356,7 +345,7 @@ final class SpoolLabelLayoutTests: XCTestCase {
         options.qrPayload = "payload"
         let layout = makeLayout(content, options: options)
 
-        XCTAssertEqual(layout.lines.count, 5)
+        XCTAssertEqual(layout.lines.count, 4)
         for placed in layout.lines {
             XCTAssertLessThanOrEqual(measure(placed.text, placed.fontSize, placed.bold), placed.frame.width + epsilon)
         }

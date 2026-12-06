@@ -92,7 +92,7 @@ struct BrandLogoTests {
 
     @Test func logoIsDrawnInItsFrameAndNothingStraysOutsideTheLayout() throws {
         let logo = try BrandLogoStore.prepare(image(size: CGSize(width: 90, height: 30), black: [CGRect(x: 0, y: 0, width: 90, height: 30)]))
-        let content = SpoolLabelContent(brand: "Polymaker", materialLine: "PLA Pro", colorName: "Sparkle Green", detail: nil, spoolID: "42")
+        let content = SpoolLabelContent(brand: "Polymaker", materialLine: "PLA Pro", colorName: "Sparkle Green", spoolID: "42")
         var options = SpoolLabelOptions(showSpoolID: true)
         options = SpoolLabelRenderer.logoOptions(options, logo: logo)
         let layout = SpoolLabelRenderer.makeLayout(content: content, size: .d110_12x22, options: options)
