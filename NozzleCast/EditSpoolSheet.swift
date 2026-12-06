@@ -207,6 +207,9 @@ struct EditSpoolSheet: View {
                         .padding(8)
                         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white))
                 }
+                if !model.includeQR {
+                    BrandLogoRow(brand: current.brand)
+                }
                 PrintLabelButton(spool: current)
             }
             .padding(14)

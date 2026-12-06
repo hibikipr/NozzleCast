@@ -11,10 +11,10 @@ nonisolated enum SpoolLabelRenderer {
 
     // MARK: - Layout
 
-    /// Text width in canvas pixels, using the system font (a pixel is a point at scale 1).
+    /// Text width in canvas pixels, using the label font (a pixel is a point at scale 1).
     static func measurer() -> LabelTextMeasurer {
         return { (text: String, fontSize: Double, bold: Bool) -> Double in
-            let font: UIFont = UIFont.systemFont(ofSize: CGFloat(fontSize), weight: bold ? .bold : .regular)
+            let font: UIFont = LabelFonts.font(size: fontSize, bold: bold)
             let size: CGSize = (text as NSString).size(withAttributes: [NSAttributedString.Key.font: font])
             return Double(size.width)
         }
@@ -26,8 +26,9 @@ nonisolated enum SpoolLabelRenderer {
 
     // MARK: - Rendering
 
-    /// Draws `layout` (and the QR code, when the layout reserved a frame and `qrPayload` is non-empty).
-    static func render(layout: SpoolLabelLayout, qrPayload: String?, threshold: UInt8 = 160) -> LabelBitmap {
+    /// Draws `layout` (and the QR code, when the layout reserved a frame and `qrPayload` is non-empty,
+    /// and the brand logo, when the layout reserved a frame and `logo` is given).
+    static func render(layout: SpoolLabelLayout, qrPayload: String?, logo: CGImage? = nil, threshold: UInt8 = 160) -> LabelBitmap {
         let width: Int = max(0, layout.canvasWidth)
         let height: Int = max(0, layout.canvasHeight)
         if width == 0 || height == 0 {
@@ -63,14 +64,32 @@ nonisolated enum SpoolLabelRenderer {
             if let qrFrame = layout.qrFrame, let payload = qrPayload, !payload.isEmpty {
                 drawQR(payload: payload, in: qrFrame, context: context)
             }
+
+            if let logoFrame = layout.logoFrame, let logo {
+                drawLogo(logo, in: logoFrame, context: context)
+            }
         }
 
         return LabelBitmap(grayscale: pixels, width: width, height: height, threshold: threshold)
     }
 
-    static func render(content: SpoolLabelContent, size: LabelSize, options: SpoolLabelOptions) -> LabelBitmap {
+    /// `logo` is drawn only when `options.brandHeader` is set and no QR code is placed; pass its
+    /// aspect ratio in `options.brandLogoAspectRatio` (see `logoOptions`).
+    static func render(content: SpoolLabelContent, size: LabelSize, options: SpoolLabelOptions, logo: CGImage? = nil) -> LabelBitmap {
         let layout: SpoolLabelLayout = makeLayout(content: content, size: size, options: options)
-        return render(layout: layout, qrPayload: options.qrPayload)
+        return render(layout: layout, qrPayload: options.qrPayload, logo: logo)
+    }
+
+    /// `options` with the brand header on and the logo's aspect ratio filled in from `logo`.
+    static func logoOptions(_ options: SpoolLabelOptions, logo: CGImage?) -> SpoolLabelOptions {
+        var result = options
+        result.brandHeader = true
+        if let logo, logo.width > 0, logo.height > 0 {
+            result.brandLogoAspectRatio = Double(logo.width) / Double(logo.height)
+        } else {
+            result.brandLogoAspectRatio = nil
+        }
+        return result
     }
 
     /// A crisp nearest-neighbour upscale, black on white, for showing in the UI.
@@ -120,7 +139,7 @@ nonisolated enum SpoolLabelRenderer {
         UIGraphicsPushContext(context)
         for line in lines {
             if line.text.isEmpty { continue }
-            let font: UIFont = UIFont.systemFont(ofSize: CGFloat(line.fontSize), weight: line.bold ? .bold : .regular)
+            let font: UIFont = LabelFonts.font(size: line.fontSize, bold: line.bold)
             let attributes: [NSAttributedString.Key: Any] = [
                 NSAttributedString.Key.font: font,
                 NSAttributedString.Key.foregroundColor: UIColor.black
@@ -131,6 +150,19 @@ nonisolated enum SpoolLabelRenderer {
             (line.text as NSString).draw(at: CGPoint(x: originX, y: originY), withAttributes: attributes)
         }
         UIGraphicsPopContext()
+    }
+
+    /// Scales `logo` into `frame` with smooth resampling; the threshold then turns it to 1-bit with
+    /// the rest of the label. `context` must already be flipped to a top-left origin.
+    private static func drawLogo(_ logo: CGImage, in frame: LabelRect, context: CGContext) {
+        if frame.width < 1 || frame.height < 1 { return }
+        context.saveGState()
+        context.interpolationQuality = .high
+        // CGContext.draw puts the image upside down in a flipped context, so flip locally.
+        context.translateBy(x: CGFloat(frame.x), y: CGFloat(frame.y + frame.height))
+        context.scaleBy(x: 1, y: -1)
+        context.draw(logo, in: CGRect(x: 0, y: 0, width: frame.width, height: frame.height))
+        context.restoreGState()
     }
 
     /// `context` must already be flipped to a top-left origin.
