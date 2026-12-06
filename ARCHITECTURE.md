@@ -476,8 +476,11 @@ slot. So:
 - **Drawing and printing are one pass, and the QR is verified by decoding it.** `SpoolLabelRenderer`
   draws the layout at one canvas pixel per bitmap pixel (no `UIGraphicsImageRenderer`, which would
   render at screen scale), thresholds above mid-grey so thin strokes survive a thermal head, and draws
-  the QR at integer module sizes with interpolation off. A test reads the rendered QR back with Vision
-  so a mirrored or mis-scaled code fails in CI rather than on a printed label.
+  the QR at integer module sizes with interpolation off. A test reads the rendered QR back with
+  `CIDetector` (Vision's barcode request returns nothing in the simulator, even for a perfect code),
+  so a mirrored or mis-scaled code fails in CI rather than on a printed label. The 3 px modules of
+  the deep link on a 12 x 22 mm label are verified on paper: printed on a D110_M at density 3, the
+  code decodes and opens the right spool.
   `LabelPrinterModel` (`store.labelPrinter`) runs render, connect, print, disconnect per label: a
   label printer is idle almost all the time and holding the link open drains its battery. The
   printer, label size and print settings are `UserDefaults`; the last print's hex log is kept in memory
