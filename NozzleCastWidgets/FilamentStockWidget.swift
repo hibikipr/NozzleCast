@@ -71,8 +71,9 @@ private struct StockRow: View {
                     .foregroundStyle(Color.white.opacity(0.4))
                 Spacer(minLength: 0)
             } else {
-                (Text(MaterialLabel.short(tray.materialLabel) ?? "—").fontWeight(.semibold).foregroundColor(.white)
-                 + Text(tray.colorName.map { " " + $0 } ?? "").foregroundColor(Color.white.opacity(0.45)))
+                let material = Text(MaterialLabel.short(tray.materialLabel) ?? "—").fontWeight(.semibold).foregroundColor(.white)
+                let colorName = Text(tray.colorName.map { " " + $0 } ?? "").foregroundColor(Color.white.opacity(0.45))
+                Text("\(material)\(colorName)")
                     .font(.caption2)
                     .lineLimit(1)
                     .frame(width: 128, alignment: .leading)

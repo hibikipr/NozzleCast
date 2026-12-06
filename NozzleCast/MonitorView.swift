@@ -531,9 +531,9 @@ struct PrinterCard: View {
                     .truncationMode(.middle)
             }
             HStack(spacing: 10) {
-                Text("Bed") + Text(verbatim: " \(bedTemp ?? 0)° / \(preheat.bedTarget)°")
+                Text("\(Text("Bed"))\(Text(verbatim: " \(bedTemp ?? 0)° / \(preheat.bedTarget)°"))")
                 if preheat.chamberMeasured, preheat.chamberTarget > 0, let chamberTemp {
-                    Text("Chamber") + Text(verbatim: " \(chamberTemp)° / \(preheat.chamberTarget)°")
+                    Text("\(Text("Chamber"))\(Text(verbatim: " \(chamberTemp)° / \(preheat.chamberTarget)°"))")
                 }
             }
             .ncFont(size: 12, relativeTo: .caption)
