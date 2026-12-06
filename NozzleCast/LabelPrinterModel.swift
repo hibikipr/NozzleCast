@@ -58,6 +58,10 @@ final class LabelPrinterModel {
         didSet { UserDefaults.standard.set(variantOverride?.rawValue, forKey: Keys.variant) }
     }
 
+    /// Brand logos, saved once per brand and drawn on every label of that brand when the QR code
+    /// is off.
+    let brandLogos = BrandLogoStore()
+
     private var client: NiimbotBluetoothClient?
 
     private enum Keys {
@@ -126,12 +130,15 @@ final class LabelPrinterModel {
         return options
     }
 
-    /// The bitmap that would be printed for `spool`, for the on-screen preview.
+    /// The bitmap that would be printed for `spool`, for the on-screen preview. Without a QR code
+    /// the brand goes in a header row, as its saved logo when there is one.
     func previewBitmap(for spool: Spool) -> LabelBitmap {
-        SpoolLabelRenderer.render(
+        let logo: CGImage? = brandLogos.image(forBrand: spool.brand)
+        return SpoolLabelRenderer.render(
             content: SpoolLabelContent(spool: spool),
             size: labelSize,
-            options: options(forSpoolID: spool.id)
+            options: SpoolLabelRenderer.logoOptions(options(forSpoolID: spool.id), logo: logo),
+            logo: logo
         )
     }
 
@@ -146,7 +153,11 @@ final class LabelPrinterModel {
         let content = SpoolLabelContent(brand: "NozzleCast", materialLine: "PLA Basic", colorName: "Test Label", detail: nil, spoolID: nil)
         // A sample id so the QR Code switch applies to the test label too: without it the QR could
         // only be tried by printing a real spool.
-        let bitmap = SpoolLabelRenderer.render(content: content, size: labelSize, options: options(forSpoolID: "test"))
+        let bitmap = SpoolLabelRenderer.render(
+            content: content,
+            size: labelSize,
+            options: SpoolLabelRenderer.logoOptions(options(forSpoolID: "test"), logo: nil)
+        )
         return await printBitmap(bitmap, copies: 1)
     }
 

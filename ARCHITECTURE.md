@@ -452,6 +452,27 @@ slot. So:
   and sized in whole pixels per module from the payload length (never under 2 px, which won't scan off
   a thermal head), left off with a reason when it can't fit beside the text; on a 12 x 22 mm label a
   short deep link fits at 3 px per module.
+- **Without a QR code, the brand gets a header row, as a logo the user imported.** When no QR code
+  is placed (`SpoolLabelOptions.brandHeader`), the top 27% of the label (24 px on 12 mm) holds the
+  brand at the right and the spool number (or the storage detail) at the left, and the material
+  line below gets more height than in the stacked layout. The brand is drawn as its saved logo,
+  fitted to whole pixels in `SpoolLabelLayout.logoFrame`, or as bold text in the same box when the
+  brand has none, so labels with and without logos line up. NozzleCast ships no logos: filament
+  brands' logos are their trademarks, and bundling them in a public repo and an App Store build
+  (App Review 5.2.1) is not ours to do. The user imports one per brand, once:
+  `BrandLogoStore` keys it by `BrandLogoKey` ("Bambu Lab", "BambuLab" and "bambu-lab" share one),
+  stores it as a greyscale PNG on white cropped to its ink in Application Support/BrandLogos, and
+  every label of that brand reuses it. Logos are kept greyscale and thresholded with the rest of the
+  label at print time, so a grey or gradient logo shows its 1-bit result in the preview; solid
+  black-on-white marks are the ones that survive a 203 dpi head at 3 mm tall.
+- **Labels use a bundled font, Outfit (OFL 1.1).** At 8 dots/mm every font prints as a pixel
+  grid; what a font choice changes is whether strokes stay even and whole after thresholding.
+  Outfit SemiBold / Regular, a geometric sans close to the NIIMBOT app's own templates, kept 2 px
+  stems and open counters at label sizes when compared at real 1-bit resolution against SF/Inter,
+  Figtree, Lexend, Atkinson Hyperlegible and others; it is also narrower than SF, so long material
+  names shrink less. `LabelFonts` registers it per process on first use (no Info.plist entry) and
+  falls back to the system font if registration fails; Core Text's cascade covers characters it
+  lacks.
 - **The CoreBluetooth transport is queue-confined, not an actor.** `NiimbotBluetoothClient`
   (`NozzleCast/NiimbotBluetooth.swift`) owns one serial `DispatchQueue`, creates its
   `CBCentralManager` on it, and touches all state only there; the `async` methods bridge in with
