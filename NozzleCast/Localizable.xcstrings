@@ -21760,7 +21760,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Не вдалося зберегти підключення до ретранслятора у Связці ключів."
+            "value" : "Не вдалося зберегти підключення до ретранслятора у Зв’язці ключів."
           }
         },
         "zh-Hans" : {
@@ -21856,7 +21856,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "machine_translated",
-            "value" : "Не вдалося зберегти підключення до ретранслятора у спільній Связці ключів."
+            "value" : "Не вдалося зберегти підключення до ретранслятора у спільній Зв’язці ключів."
           }
         },
         "zh-Hans" : {
@@ -27445,6 +27445,36 @@
             "state" : "machine_translated",
             "value" : "Com falha ou defeito"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Неудачная или с дефектами"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Misslyckad eller defekt"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Başarısız veya kusurlu"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Невдалий або з дефектами"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "打印失败或有缺陷"
+          }
         }
       }
     },
@@ -27889,6 +27919,36 @@
             "state" : "machine_translated",
             "value" : "Gramas de Filamento"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Вес филамента (г)"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Filament i gram"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Filament (Gram)"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Вага філаменту (г)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "耗材用量（克）"
+          }
         }
       }
     },
@@ -28050,6 +28110,36 @@
             "state" : "machine_translated",
             "value" : "Estoque de Filamento"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Запасы филамента"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Filamentlager"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Filament Envanteri"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Інвентар філаменту"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "耗材库存"
+          }
         }
       }
     },
@@ -28109,6 +28199,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Carretel de Filamento"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Катушка филамента"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Filamentrulle"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Filament Makarası"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Котушка філаменту"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "耗材卷"
           }
         }
       }
@@ -28263,6 +28383,36 @@
             "state" : "machine_translated",
             "value" : "Buscar filamento ${material} na cor ${color}"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Найти филамент ${material} цвета ${color}"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Hitta ${material}-filament i ${color}"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${color} renkte ${material} filament bul"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Знайти філамент ${material} кольору ${color}"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "查找 ${color} ${material} 耗材"
+          }
         }
       }
     },
@@ -28322,6 +28472,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Buscar Filamento"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Найти филамент"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Hitta filament"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Filament Bul"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Знайти філамент"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "查找耗材"
           }
         }
       }
@@ -28383,6 +28563,36 @@
             "state" : "machine_translated",
             "value" : "Buscar Carretéis de Filamento"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Найти катушки филамента"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Hitta filamentrullar"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Filament Makaralarını Bul"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Знайти котушки філаменту"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "查找耗材卷"
+          }
         }
       }
     },
@@ -28441,6 +28651,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Buscar Impressora"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Найти принтер"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sök efter skrivare"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yazıcı Bul"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Знайти принтер"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "查找打印机"
           }
         }
       }
@@ -28879,6 +29119,36 @@
             "state" : "machine_translated",
             "value" : "Esquecer Impressora"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Забыть принтер"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Glöm skrivare"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yazıcıyı Unut"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Забути принтер"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "忽略此打印机"
+          }
         }
       }
     },
@@ -28942,6 +29212,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Encontrei %1$lld carretéis correspondentes, incluindo %2$@ %4$@ %3$@ com %5$lld gramas restantes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Найдено подходящих катушек: %1$lld, в том числе %2$@ %4$@ (%3$@), осталось %5$lld г."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Hittade %1$lld matchande rullar, bland annat %2$@ %4$@ i %3$@ med %5$lld gram kvar."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$lld eşleşen makara bulundu. Bunlar arasında %5$lld gram kalan %2$@ %3$@ %4$@ var."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Знайдено відповідних котушок: %1$lld. Серед них — %2$@ %3$@ %4$@, залишилося %5$lld г."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "找到 %1$lld 卷匹配的耗材，其中包括 %2$@ %3$@ %4$@，剩余 %5$lld 克。"
           }
         }
       }
@@ -30875,6 +31175,36 @@
             "state" : "machine_translated",
             "value" : "Se as etiquetas saírem em branco ou a impressora parar no meio, experimente outro fluxo de impressão e depois copie o registro em “Registro de Impressão”."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Если этикетки выходят пустыми или принтер останавливается на полпути, попробуйте другой способ печати, а затем скопируйте журнал в разделе «Журнал печати»."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Om etiketterna blir tomma eller skrivaren stannar halvvägs kan du prova ett annat utskriftsflöde och sedan kopiera loggen från ”Utskriftslogg”."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Etiketler boş çıkarsa veya yazıcı yarıda durursa farklı bir yazdırma akışı deneyin, ardından günlüğü “Yazdırma Günlüğü” bölümünden kopyalayın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Якщо етикетки виходять порожніми або принтер зупиняється посеред друку, спробуйте інший режим друку, а потім скопіюйте журнал на екрані «Журнал друку»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "如果打印出的标签是空白的，或打印机中途停止，请尝试其他打印流程，然后在“打印日志”中拷贝日志。"
+          }
         }
       }
     },
@@ -30933,6 +31263,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Imagem indisponível"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Изображение недоступно"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bilden är inte tillgänglig"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Görüntü kullanılamıyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Зображення недоступне"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "图片不可用"
           }
         }
       }
@@ -31658,6 +32018,36 @@
             "state" : "machine_translated",
             "value" : "Nome do Trabalho"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Название задания"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Jobbnamn"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "İş Adı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Назва завдання"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "任务名称"
+          }
         }
       }
     },
@@ -31913,6 +32303,36 @@
             "state" : "machine_translated",
             "value" : "Etiqueta"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Этикетка"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Etikett"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Etiket"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Етикетка"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "标签"
+          }
         }
       }
     },
@@ -32066,6 +32486,36 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Impressora de Etiquetas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Принтер этикеток"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Etikettskrivare"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Etiket Yazıcısı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Принтер етикеток"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "标签打印机"
           }
         }
       }
