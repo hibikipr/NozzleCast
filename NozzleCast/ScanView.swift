@@ -83,6 +83,9 @@ struct ScanView: View {
     @State private var pendingTagData: SpoolBuddyTagDataDTO?
     @State private var editingSpool: Spool?
     @State private var assigningSpool: Spool?
+    /// A spool whose own NozzleCast label QR code was scanned here: it opens that spool's card
+    /// instead of a filament database lookup, which used to offer to add it again.
+    @State private var scannedSpool: Spool?
     /// The unknown SpoolBuddy tag being linked to an existing spool.
     @State private var linkingTag: UnknownTag?
     /// A label photo picked from the library, read the same way as the live camera's.
@@ -156,6 +159,7 @@ struct ScanView: View {
             }
             .onChange(of: scannerBridge.lastBarcode) { _, newBarcode in
                 guard mode == .barcode, step == .capture, let newBarcode else { return }
+                if openOwnSpoolLabel(newBarcode) { return }
                 runBarcodeLookup(newBarcode)
             }
             .onChange(of: pickedPhoto) { _, item in
@@ -184,7 +188,7 @@ struct ScanView: View {
                 Button("Look Up") {
                     let code = manualCodeText.trimmingCharacters(in: .whitespacesAndNewlines)
                     manualCodeText = ""
-                    if !code.isEmpty { runBarcodeLookup(code, notifyIfMissing: true) }
+                    if !code.isEmpty, !openOwnSpoolLabel(code) { runBarcodeLookup(code, notifyIfMissing: true) }
                 }
                 Button("Cancel", role: .cancel) { manualCodeText = "" }
             }
@@ -195,7 +199,12 @@ struct ScanView: View {
             }
             .alert("Lookup Failed", isPresented: Binding(
                 get: { lookupErrorMessage != nil },
-                set: { if !$0 { lookupErrorMessage = nil } }
+                set: {
+                    guard !$0 else { return }
+                    lookupErrorMessage = nil
+                    // An unknown spool label leaves the scanner holding its code; let it scan again.
+                    if step == .capture { scannerBridge.reset() }
+                }
             )) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -226,6 +235,9 @@ struct ScanView: View {
                     store.linkTag(uid: tag.uid, trayUUID: tag.trayUUID, toSpool: spool.id)
                     spoolBuddy.linked(spool, tagUID: tag.uid)
                 }
+            }
+            .sheet(item: $scannedSpool, onDismiss: { scannerBridge.reset() }) { spool in
+                SpoolCardSheet(spool: spool)
             }
             .sheet(item: $assigningSpool) { spool in
                 AssignPickerSheet(spool: spool) {
@@ -791,6 +803,10 @@ struct ScanView: View {
     /// from what the label says.
     private func runLabelRead(_ reading: FilamentLabelReader.Reading, image: UIImage? = nil) {
         lookupTask?.cancel()
+        if let ownLabel = reading.barcodes.first(where: { SpoolDeepLink.spoolID(from: $0) != nil }) {
+            _ = openOwnSpoolLabel(ownLabel)
+            return
+        }
         guard !reading.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !reading.barcodes.isEmpty || image?.cgImage != nil else {
             step = .capture
             lookupErrorMessage = String(localized: "No text or barcode found in that photo.")
@@ -806,6 +822,23 @@ struct ScanView: View {
             step = .review
             if let lookupError = outcome.lookupError { lookupErrorMessage = lookupError }
         }
+    }
+
+    /// Opens the card of the spool `code` points at when it's one of this app's own spool labels
+    /// (`nozzlecast://spool/<id>`), or says it isn't in this server's inventory. Returns false for
+    /// any other code, which then goes to the filament databases as before. The scanner keeps the
+    /// code until the card or the alert is dismissed, so a label held in view doesn't reopen it.
+    private func openOwnSpoolLabel(_ code: String) -> Bool {
+        guard let spoolID = SpoolDeepLink.spoolID(from: code) else { return false }
+        lookupTask?.cancel()
+        lookupTask = nil
+        step = .capture
+        if let spool = store.spool(spoolID) ?? store.archivedSpool(spoolID) {
+            scannedSpool = spool
+        } else {
+            lookupErrorMessage = SpoolLinkMessages.notInInventory
+        }
+        return true
     }
 
     private func addToInventory() {

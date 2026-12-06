@@ -20,6 +20,13 @@ enum InventoryFilter: Hashable, CaseIterable {
     }
 }
 
+/// Shared by the inventory's deep-link handling and the Scan tab's QR handling.
+enum SpoolLinkMessages {
+    static var notInInventory: String {
+        String(localized: "That label's spool isn't in this server's inventory. It may have been deleted, or printed from another Bambuddy server.", comment: "Alert shown when a scanned spool label QR code points at a spool the connected server doesn't have")
+    }
+}
+
 enum InventoryLayout {
     case grid, list
 }
@@ -30,6 +37,9 @@ struct InventoryView: View {
     @State private var searchText = ""
     @State private var layout: InventoryLayout = .grid
     @State private var editingSpool: Spool?
+    /// The spool a scanned label (`nozzlecast://spool/<id>`) opened: a read-only card, not the
+    /// edit sheet, since a scan asks "what is this and where does it go?".
+    @State private var scannedSpool: Spool?
     /// Set by a card's "Delete…" menu item; drives the confirmation dialog. Deleting is permanent,
     /// so it never happens straight from the menu tap.
     @State private var spoolPendingDeletion: Spool?
@@ -43,6 +53,20 @@ struct InventoryView: View {
     /// Pre-resolved `[spool.id: caption]` map so `SpoolCard` / `SpoolListRow` don't subscribe
     /// directly to `store.printers` inside every row's `body`.
     @State private var locationCaptions: [String: String] = [:]
+
+    /// Opens the spool a scanned label points at, active or archived. Once a refresh has
+    /// completed without it, the link is dropped with an alert rather than left pending, which
+    /// used to switch to this tab and show nothing.
+    private func resolvePendingSpoolLink() {
+        guard let pendingID = store.pendingDeepLinkSpoolID else { return }
+        if let match = store.spool(pendingID) ?? store.archivedSpool(pendingID) {
+            store.pendingDeepLinkSpoolID = nil
+            scannedSpool = match
+        } else if store.lastSuccessfulRefreshAt != nil {
+            store.pendingDeepLinkSpoolID = nil
+            store.actionError = SpoolLinkMessages.notInInventory
+        }
+    }
 
     private func resolvedLocationCaption(for spool: Spool) -> String {
         spool.locationCaption(
@@ -296,24 +320,16 @@ struct InventoryView: View {
             .sheet(item: $editingSpool) { spool in
                 EditSpoolSheet(spool: spool)
             }
-            .onAppear {
-                if let pendingID = store.pendingDeepLinkSpoolID,
-                   let match = store.spool(pendingID) {
-                    editingSpool = match
-                    store.pendingDeepLinkSpoolID = nil
-                }
+            .sheet(item: $scannedSpool) { spool in
+                SpoolCardSheet(spool: spool)
             }
-            .onChange(of: store.pendingDeepLinkSpoolID) { _, pendingID in
-                guard let pendingID, let match = store.spool(pendingID) else { return }
-                editingSpool = match
-                store.pendingDeepLinkSpoolID = nil
-            }
-            .onChange(of: store.spools) { _, _ in
-                guard let pendingID = store.pendingDeepLinkSpoolID,
-                      let match = store.spool(pendingID) else { return }
-                editingSpool = match
-                store.pendingDeepLinkSpoolID = nil
-            }
+            // A cold launch from a scanned label races the first refresh, so the link is retried
+            // whenever the inventory (active or archived) or a refresh lands.
+            .onAppear { resolvePendingSpoolLink() }
+            .onChange(of: store.pendingDeepLinkSpoolID) { _, _ in resolvePendingSpoolLink() }
+            .onChange(of: store.spools) { _, _ in resolvePendingSpoolLink() }
+            .onChange(of: store.archivedSpools) { _, _ in resolvePendingSpoolLink() }
+            .onChange(of: store.lastSuccessfulRefreshAt) { _, _ in resolvePendingSpoolLink() }
             .sheet(isPresented: $showShoppingList) {
                 ShoppingListSheet()
             }
