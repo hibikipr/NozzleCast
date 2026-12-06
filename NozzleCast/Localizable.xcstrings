@@ -536,6 +536,42 @@
             "state" : "machine_translated",
             "value" : "· Camada %@"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "· Слой %@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "· Lager %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "· Katman %@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "· Шар %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "· 第 %@ 层"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "· 第 %@ 層"
+          }
         }
       }
     },
@@ -2008,6 +2044,196 @@
         }
       }
     },
+    "%@ at %@" : {
+      "comment" : "Spoken fragment: printer name and progress",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ bei %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ al %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ à %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ al %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ %2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ op %2$@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ – %2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ em %2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ — %2$@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ på %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ — %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ %2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%@ at %@ with %@ left" : {
+      "comment" : "Spoken fragment: printer name, progress, and time remaining",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ bei %2$@, noch %3$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ al %2$@, quedan %3$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ à %2$@, %3$@ restantes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ al %2$@, %3$@ rimanenti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ %2$@、残り %3$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ %2$@, %3$@ 남음"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ op %2$@, nog %3$@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ – %2$@, pozostało %3$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ em %2$@, faltam %3$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ — %2$@, осталось %3$@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ på %2$@, %3$@ kvar"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ %2$@, %3$@ kaldı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ — %2$@, залишилось %3$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ %2$@，剩余 %3$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ %2$@，剩餘 %3$@"
+          }
+        }
+      }
+    },
     "%@ %@" : {
       "comment" : "The name of a spool, combining the brand and the material with effect.",
       "isCommentAutoGenerated" : true,
@@ -2703,6 +2929,101 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 克"
+          }
+        }
+      }
+    },
+    "%@ is %@" : {
+      "comment" : "Spoken fragment: printer name and its status, e.g. 'Garage A1 is idle'",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@: %2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@: %2$@"
           }
         }
       }
@@ -8821,6 +9142,42 @@
               }
             }
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Элементов: %lld"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Objekt: %lld"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%lld öğe"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Елементів: %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%lld 项"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%lld 項"
+          }
         }
       }
     },
@@ -10292,6 +10649,42 @@
                 }
               }
             }
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Предупреждений: %lld"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Varningar: %lld"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%lld uyarı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Попереджень: %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%lld 条警告"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%lld 則警告"
           }
         }
       }
@@ -21289,7 +21682,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法连接开放耗材数据库或 SpoolmanDB-Community，请检查网络后重试。"
+            "value" : "无法连接Open Filament Database或 SpoolmanDB-Community，请检查网络后重试。"
           }
         },
         "zh-Hant" : {
@@ -30024,6 +30417,42 @@
             "state" : "machine_translated",
             "value" : "boa"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "хорошо"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "bra"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "iyi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "добре"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "良好"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "良好"
+          }
         }
       }
     },
@@ -37158,7 +37587,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Markera byggplattan som tömd"
+            "value" : "Markera byggplattan som tom"
           }
         },
         "tr" : {
@@ -37170,7 +37599,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Позначити стіл як очищений"
+            "value" : "Позначити стіл як вільний"
           }
         },
         "zh-Hans" : {
@@ -40555,7 +40984,7 @@
       }
     },
     "No match in SpoolmanDB-Community, and couldn't reach the Open Filament Database. Check your connection and try again." : {
-      "comment" : "Error message displayed when the SpoolmanDB-Community database is unavailable, and the Open Filament Database is available.",
+      "comment" : "Barcode lookup error: SpoolmanDB-Community had no match and the Open Filament Database couldn't be reached.",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "de" : {
@@ -40733,7 +41162,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "开放耗材数据库和 SpoolmanDB-Community 中均无匹配项。填写下方详情后将按所填内容添加。"
+            "value" : "Open Filament Database和 SpoolmanDB-Community 中均无匹配项。填写下方详情后将按所填内容添加。"
           }
         },
         "zh-Hant" : {
@@ -40745,7 +41174,7 @@
       }
     },
     "No match in the Open Filament Database, and couldn't reach SpoolmanDB-Community. Check your connection and try again." : {
-      "comment" : "Error message displayed when the Open Filament Database and SpoolmanDB-Community are both unreachable while looking up a barcode.",
+      "comment" : "Barcode lookup error: the Open Filament Database had no match and SpoolmanDB-Community couldn't be reached.",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "de" : {
@@ -43485,6 +43914,30 @@
             "state" : "machine_translated",
             "value" : "Ingen utskrift pågår eller är pausad på den skrivaren just nu."
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "O yazıcıda şu anda yazdırılan veya duraklatılan bir şey yok."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "На цьому принтері зараз нічого не друкується й немає призупинених завдань."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "该打印机当前没有正在打印或已暂停的任务。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "該印表機目前沒有正在列印或已暫停的工作。"
+          }
         }
       }
     },
@@ -43556,6 +44009,30 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Inget skrivs ut just nu. %@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Şu anda yazdırılan bir şey yok. %@."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Зараз нічого не друкується. %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "当前没有正在打印的任务。%@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "目前沒有正在列印的工作。%@。"
           }
         }
       }
@@ -44208,6 +44685,30 @@
               }
             }
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bildirimler, %lld okunmamış"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Сповіщення, непрочитаних: %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "通知，%lld 条未读"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "通知，%lld 則未讀"
+          }
         }
       }
     },
@@ -44575,6 +45076,30 @@
             "state" : "machine_translated",
             "value" : "Munstycksfack %1$lld, %2$@"
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nozul yuvası %1$lld, %2$@"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Слот сопла %1$lld, %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "喷嘴槽位 %1$lld，%2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "噴嘴槽位 %1$lld，%2$@"
+          }
         }
       }
     },
@@ -44645,6 +45170,30 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Munstycksfack %lld, tomt"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Nozul yuvası %lld, boş"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Слот сопла %lld, порожній"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "喷嘴槽位 %lld，空"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "噴嘴槽位 %lld，空"
           }
         }
       }
@@ -45000,6 +45549,30 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "NozzleCast är inte anslutet till din Bambuddy-server."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast, Bambuddy sunucunuza bağlı değil."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast не підключено до вашого сервера Bambuddy."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast 未连接到你的 Bambuddy 服务器。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast 未連線到你的 Bambuddy 伺服器。"
           }
         }
       }
@@ -46128,6 +46701,30 @@
             "state" : "machine_translated",
             "value" : "Öppna ${target}"
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${target} aç"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Відкрити ${target}"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "打开 ${target}"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "打開 ${target}"
+          }
         }
       }
     },
@@ -46199,6 +46796,30 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Öppnar information om en filamentrulle i NozzleCast."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast'te bir filament makarasının ayrıntılarını açar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Відкрити відомості про котушку з філаментом у NozzleCast."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "在 NozzleCast 中打开某卷耗材的详细信息。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "在 NozzleCast 中打開某個料盤的詳細資訊。"
           }
         }
       }
@@ -46272,6 +46893,30 @@
             "state" : "machine_translated",
             "value" : "Öppnar liveöversikten för en skrivare i NozzleCast."
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast'te bir yazıcının canlı panosunu açar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Відкрити панель принтера в реальному часі в NozzleCast."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "在 NozzleCast 中打开某台打印机的实时仪表盘。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "在 NozzleCast 中打開某台印表機的即時儀表板。"
+          }
         }
       }
     },
@@ -46343,6 +46988,30 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Öppna filamentrulle"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Filament Makarasını Aç"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Відкрити котушку"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "打开耗材卷"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "打開料盤"
           }
         }
       }
@@ -46820,6 +47489,30 @@
             "state" : "machine_translated",
             "value" : "Öppna skrivare"
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yazıcıyı Aç"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Відкрити принтер"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "打开打印机"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "打開印表機"
+          }
         }
       }
     },
@@ -46986,6 +47679,30 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Öppnar livekameran för en skrivare i NozzleCast."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast'te bir yazıcının canlı kamera görüntüsünü açar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Відкрити пряму трансляцію з камери принтера в NozzleCast."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "在 NozzleCast 中打开某台打印机的实时相机画面。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "在 NozzleCast 中打開某台印表機的即時攝影機畫面。"
           }
         }
       }
@@ -47437,6 +48154,30 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Resultat"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sonuç"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Результат"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "结果"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "結果"
           }
         }
       }
@@ -48152,6 +48893,30 @@
               }
             }
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%lld baskı saati gecikti"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Прострочено на %lld год. друку"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已逾期 %lld 打印小时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已逾期 %lld 列印小時"
+          }
         }
       }
     },
@@ -48420,6 +49185,30 @@
             "state" : "machine_translated",
             "value" : "Pausa %2$@ på %1$@?"
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@ yazıcısındaki %2$@ duraklatılsın mı?"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Призупинити друк %2$@ на принтері %1$@?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "要暂停 %1$@ 上的 %2$@ 吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "要暫停 %1$@ 上的 %2$@ 嗎？"
+          }
         }
       }
     },
@@ -48479,6 +49268,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Pausa uma impressão ativa ou retoma uma impressão pausada. Requer o modo LAN de desenvolvedor na impressora."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Приостанавливает активную печать или возобновляет приостановленную. Требуется режим LAN для разработчиков на принтере."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pausa en pågående utskrift eller återuppta en pausad. Kräver Utvecklar-LAN-läge på skrivaren."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Etkin bir baskıyı duraklatır veya duraklatılmış bir baskıyı sürdürür. Yazıcıda Geliştirici LAN modu gerekir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Призупиняє активний друк або відновлює призупинений. Потрібен режим LAN для розробників на принтері."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "暂停正在进行的打印，或继续已暂停的打印。需要在打印机上开启开发者 LAN 模式。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "暫停進行中的列印，或繼續已暫停的列印。需要在印表機上開啟開發者 LAN 模式。"
           }
         }
       }
@@ -48540,6 +49365,42 @@
             "state" : "machine_translated",
             "value" : "Pausar ou Retomar"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Пауза или продолжение"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pausa eller återuppta"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Duraklat veya Devam Et"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Призупинити або відновити"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "暂停或继续"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "暫停或繼續"
+          }
         }
       }
     },
@@ -48597,6 +49458,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Pausar ou retomar ${printer}"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Приостановить или возобновить ${printer}"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pausa eller återuppta ${printer}"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${printer} yazıcısını duraklat veya sürdür"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Призупинити або відновити ${printer}"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "暂停或继续 ${printer}"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "暫停或繼續 ${printer}"
           }
         }
       }
@@ -48657,6 +49554,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Pausar ou Retomar Impressão"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Приостановить или возобновить печать"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pausa eller återuppta utskrift"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Baskıyı Duraklat veya Sürdür"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Призупинити або відновити друк"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "暂停或继续打印"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "暫停或繼續列印"
           }
         }
       }
@@ -48812,6 +49745,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Impressão pausada na %@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Приостановлено: %@."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Pausade %@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@ duraklatıldı."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Призупинено: %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已暂停 %@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已暫停 %@。"
           }
         }
       }
@@ -49636,6 +50605,42 @@
             "state" : "machine_translated",
             "value" : "Impressão"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Печать"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Utskrift"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Baskı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Друк"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "打印"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "列印"
+          }
         }
       }
     },
@@ -49897,6 +50902,42 @@
             "state" : "machine_translated",
             "value" : "Densidade de Impressão"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Плотность печати"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Utskriftstäthet"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yazdırma Yoğunluğu"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Щільність друку"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "打印浓度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "列印濃度"
+          }
         }
       }
     },
@@ -49955,6 +50996,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Fluxo de Impressão"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Способ печати"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Utskriftsflöde"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yazdırma Akışı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Режим друку"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "打印流程"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "列印流程"
           }
         }
       }
@@ -50111,6 +51188,42 @@
             "state" : "machine_translated",
             "value" : "Imprimir Etiqueta"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Напечатать этикетку"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Skriv ut etikett"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Etiketi Yazdır"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Надрукувати етикетку"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "打印标签"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "列印標籤"
+          }
         }
       }
     },
@@ -50169,6 +51282,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Registro de Impressão"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Журнал печати"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Utskriftslogg"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yazdırma Günlüğü"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Журнал друку"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "打印日志"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "列印紀錄"
           }
         }
       }
@@ -50230,6 +51379,42 @@
             "state" : "machine_translated",
             "value" : "Resultado da Impressão"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Результат печати"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Utskriftsresultat"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Baskı Sonucu"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Результат друку"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "打印结果"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "列印結果"
+          }
         }
       }
     },
@@ -50290,6 +51475,42 @@
             "state" : "machine_translated",
             "value" : "Fila de Impressão"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Очередь печати"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Utskriftskö"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Baskı Kuyruğu"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Черга друку"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "打印队列"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "列印佇列"
+          }
         }
       }
     },
@@ -50348,6 +51569,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Imprima etiquetas de carretéis em uma impressora de etiquetas NIIMBOT via Bluetooth."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Печать этикеток для катушек на принтере этикеток NIIMBOT по Bluetooth."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Skriv ut rulletiketter på en NIIMBOT-etikettskrivare via Bluetooth."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Makara etiketlerini Bluetooth ile bir NIIMBOT etiket yazıcısında yazdırın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Друк етикеток для котушок на принтері етикеток NIIMBOT через Bluetooth."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "通过 Bluetooth 在 NIIMBOT 标签打印机上打印耗材卷标签。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "透過 Bluetooth 在 NIIMBOT 標籤印表機上列印料盤標籤。"
           }
         }
       }
@@ -50409,6 +51666,42 @@
             "state" : "machine_translated",
             "value" : "Status da Impressão"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Статус печати"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Utskriftsstatus"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Baskı Durumu"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Статус друку"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "打印状态"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "列印狀態"
+          }
         }
       }
     },
@@ -50467,6 +51760,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Imprimir Etiqueta de Teste"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Напечатать тестовую этикетку"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Skriv ut testetikett"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Test Etiketi Yazdır"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Надрукувати тестову етикетку"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "打印测试标签"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "列印測試標籤"
           }
         }
       }
@@ -50527,6 +51856,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Impressão sem defeitos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Напечатано без дефектов"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Utskriften blev felfri"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sorunsuz basıldı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Надруковано без дефектів"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "打印完好"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "列印完好"
           }
         }
       }
@@ -50682,6 +52047,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Alertas das Impressoras"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Оповещения принтера"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Skrivarlarm"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yazıcı Uyarıları"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Сповіщення принтера"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "打印机告警"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "印表機警報"
           }
         }
       }
@@ -51119,6 +52520,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Aviso da impressora"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Предупреждение принтера"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Skrivarvarning"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yazıcı uyarısı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Попередження принтера"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "打印机警告"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "印表機警告"
           }
         }
       }
@@ -51558,6 +52995,42 @@
             "state" : "machine_translated",
             "value" : "Imprimindo… %lld%%"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Печать… %lld%%"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Skriver ut… %lld%%"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yazdırılıyor… %lld%%"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Друк… %lld%%"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "正在打印… %lld%%"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "正在列印… %lld%%"
+          }
         }
       }
     },
@@ -51713,6 +53186,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Progresso"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Прогресс"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Förlopp"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "İlerleme"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Прогрес"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "进度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "進度"
           }
         }
       }
@@ -52058,6 +53567,42 @@
             "state" : "machine_translated",
             "value" : "Código QR"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "QR-код"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "QR-kod"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "QR Kod"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "QR-код"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "QR 码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "QR 碼"
+          }
         }
       }
     },
@@ -52308,6 +53853,42 @@
             "state" : "machine_translated",
             "value" : "Na fila"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "В очереди"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Köad"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Kuyrukta"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "У черзі"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已排队"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已排入佇列"
+          }
         }
       }
     },
@@ -52557,6 +54138,42 @@
             "state" : "machine_translated",
             "value" : "Avaliar Última Impressão"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Оценить последнюю печать"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Betygsätt senaste utskrift"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Son Baskıyı Değerlendir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Оцінити останній друк"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "评价上一次打印"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "評價上一次列印"
+          }
         }
       }
     },
@@ -52614,6 +54231,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Avaliar última impressão de ${printer} como ${verdict}"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Оценить последнюю печать на ${printer}: ${verdict}"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Betygsätt senaste utskriften på ${printer} som ${verdict}"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${printer} yazıcısındaki son baskıyı ${verdict} olarak değerlendir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Оцінити останній друк на ${printer}: ${verdict}"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "将 ${printer} 上一次打印评为 ${verdict}"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "將 ${printer} 上一次列印評為 ${verdict}"
           }
         }
       }
@@ -52680,6 +54333,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Impressão %1$@ avaliada como %2$@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Оценка для %1$@: %2$@."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Betygsatte %1$@ som %2$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%1$@, %2$@ olarak değerlendirildi."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Оцінка для %1$@: %2$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已将 %1$@ 评为%2$@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已將 %1$@ 評為%2$@。"
           }
         }
       }
@@ -53216,6 +54905,42 @@
             "state" : "machine_translated",
             "value" : "Registra se a última impressão concluída de uma impressora ficou boa ou foi rejeitada."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Записывает, получилась ли последняя завершённая печать принтера хорошей или бракованной."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Registrera om en skrivares senaste färdiga utskrift blev bra eller underkänd."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bir yazıcının son tamamlanan baskısının iyi mi yoksa reddedilmiş mi olduğunu kaydeder."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Записує, чи останній завершений друк принтера вийшов добре, чи з браком."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "记录打印机最近一次完成的打印是良好还是不合格。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "記錄印表機最近一次完成的列印是良好還是退件。"
+          }
         }
       }
     },
@@ -53656,6 +55381,42 @@
             "state" : "machine_translated",
             "value" : "rejeitada"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "брак"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "underkänd"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "reddedilen"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "брак"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "不合格"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "退件"
+          }
         }
       }
     },
@@ -53665,25 +55426,25 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ablehnen"
+            "value" : "Ausschuss"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rechazar"
+            "value" : "Rechazado"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rejeter"
+            "value" : "Rejeté"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scarta"
+            "value" : "Scartato"
           }
         },
         "ja" : {
@@ -53707,7 +55468,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odrzuć"
+            "value" : "Odrzucony"
           }
         },
         "pt-BR" : {
@@ -53906,6 +55667,42 @@
             "state" : "machine_translated",
             "value" : "Gramas Restantes"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Остаток в граммах"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Återstående gram"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Kalan Gram"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Залишок у грамах"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "剩余克数"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "剩餘克數"
+          }
         }
       }
     },
@@ -53965,6 +55762,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Porcentagem Restante"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Остаток в процентах"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Återstående procent"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Kalan Yüzde"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Залишок у відсотках"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "剩余百分比"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "剩餘百分比"
           }
         }
       }
@@ -54800,6 +56633,42 @@
             "state" : "machine_translated",
             "value" : "Impressão retomada na %@."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Возобновлено: %@."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Återupptog %@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@ sürdürüldü."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Відновлено: %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已继续 %@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已繼續 %@。"
+          }
         }
       }
     },
@@ -54859,6 +56728,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Tentar de Novo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Повторить"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Försök igen"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tekrar Dene"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Повторити"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "重试"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "重試"
           }
         }
       }
@@ -56149,6 +58054,42 @@
             "state" : "machine_translated",
             "value" : "Busca no estoque de filamento por material, cor, marca ou estoque baixo."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Поиск по запасам филамента по материалу, цвету, бренду или малому остатку."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sök i ditt filamentlager efter material, färg, märke eller lågt lager."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Filament envanterinizde malzeme, renk, marka veya düşük stoğa göre arama yapın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Пошук у запасах філаменту за матеріалом, кольором, брендом або низьким запасом."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "按材料、颜色、品牌或余量不足搜索你的耗材库存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "依材質、顏色、品牌或庫存不足搜尋你的耗材庫存。"
+          }
         }
       }
     },
@@ -56687,6 +58628,42 @@
             "state" : "machine_translated",
             "value" : "Configurar Impressora de Etiquetas"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Настроить принтер этикеток"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Konfigurera etikettskrivare"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Etiket Yazıcısını Ayarla"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Налаштувати принтер етикеток"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "设置标签打印机"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "設定標籤印表機"
+          }
         }
       }
     },
@@ -57029,6 +59006,42 @@
             "state" : "machine_translated",
             "value" : "Mostrar câmera ao vivo de ${printer}"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Показать камеру ${printer} в реальном времени"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Visa livekamera för ${printer}"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${printer} için canlı kamerayı göster"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Показати камеру ${printer} у реальному часі"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "显示 ${printer} 的实时相机"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "顯示 ${printer} 的即時攝影機"
+          }
         }
       }
     },
@@ -57088,6 +59101,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Mostrar Câmera ao Vivo da Impressora"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Показать камеру принтера"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Visa skrivarens livekamera"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Canlı Yazıcı Kamerasını Göster"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Показати камеру принтера"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "显示打印机实时相机"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "顯示印表機即時攝影機"
           }
         }
       }
@@ -57432,6 +59481,42 @@
             "state" : "machine_translated",
             "value" : "Mostra os avisos da impressora"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Показывает предупреждения принтера"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Visar skrivarvarningar"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yazıcı uyarılarını gösterir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Показує попередження принтера"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "显示打印机警告"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "顯示印表機警告"
+          }
         }
       }
     },
@@ -57679,6 +59764,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Tomada Inteligente"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Умная розетка"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Smart kontakt"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Akıllı Priz"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Розумна розетка"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "智能插座"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "智慧插座"
           }
         }
       }
@@ -57929,6 +60050,42 @@
             "state" : "machine_translated",
             "value" : "Carretel"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Катушка"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Rulle"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Makara"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Котушка"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "耗材卷"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "料盤"
+          }
         }
       }
     },
@@ -57987,6 +60144,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Número do Carretel"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Номер катушки"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Rullnummer"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Makara Numarası"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Номер котушки"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "耗材卷编号"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "料盤編號"
           }
         }
       }
@@ -58523,6 +60716,42 @@
             "state" : "machine_translated",
             "value" : "Etapa"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Этап"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Steg"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Aşama"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Етап"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "阶段"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "階段"
+          }
         }
       }
     },
@@ -58582,6 +60811,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Preparado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Подготовлено"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Förberedd"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Hazırlandı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Підготовлено"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已准备"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已準備"
           }
         }
       }
@@ -59024,6 +61289,42 @@
             "state" : "machine_translated",
             "value" : "Estado"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Состояние"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Läge"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Durum"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Стан"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "状态"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "狀態"
+          }
         }
       }
     },
@@ -59312,7 +61613,7 @@
       }
     },
     "Stop and cancel %@ on %@? This can't be resumed." : {
-      "comment" : "Confirmation dialog for stopping a print. The first argument is the name of the printer. The second argument is the name of the job.",
+      "comment" : "Confirmation dialog for stopping a print. The first argument is the name of the job (or 'the current job'). The second argument is the name of the printer.",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "de" : {
@@ -59374,6 +61675,42 @@
             "state" : "machine_translated",
             "value" : "Parar e cancelar %1$@ na %2$@? Não será possível retomar."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Остановить и отменить %1$@ на принтере %2$@? Продолжить будет нельзя."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Stoppa och avbryt %1$@ på %2$@? Det går inte att återuppta."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%2$@ yazıcısında %1$@ durdurulup iptal edilsin mi? Bu işlem geri alınamaz."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Зупинити й скасувати %1$@ на принтері %2$@? Це не можна буде відновити."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "要停止并取消 %2$@ 上的 %1$@ 吗？此操作无法恢复。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "要停止並取消 %2$@ 上的 %1$@ 嗎？此動作無法復原。"
+          }
         }
       }
     },
@@ -59433,6 +61770,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Parar Impressão Atual"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Остановить текущую печать"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Stoppa pågående utskrift"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Geçerli Baskıyı Durdur"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Зупинити поточний друк"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "停止当前打印"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "停止目前列印"
           }
         }
       }
@@ -59586,6 +61959,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Parar impressão de ${printer}"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Остановить печать на ${printer}"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Stoppa utskrift på ${printer}"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${printer} üzerindeki baskıyı durdur"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Зупинити друк на ${printer}"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "停止 ${printer} 上的打印"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "停止 ${printer} 上的列印"
           }
         }
       }
@@ -59741,6 +62150,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Impressão interrompida na %@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Печать на принтере %@ остановлена."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Stoppade utskriften på %@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@ üzerindeki baskı durduruldu."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Друк на принтері %@ зупинено."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已停止 %@ 上的打印。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已停止 %@ 上的列印。"
           }
         }
       }
@@ -60096,6 +62541,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Acender ou apagar luz da câmara de ${printer}"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Переключить подсветку камеры на ${printer}"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Slå på eller av kammarbelysningen på ${printer}"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${printer} hazne ışığını aç veya kapat"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Перемкнути підсвітку камери на ${printer}"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "切换 ${printer} 的腔体灯"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "切換 ${printer} 的腔室燈"
           }
         }
       }
@@ -60819,6 +63300,42 @@
             "state" : "machine_translated",
             "value" : "Esse carretel de filamento não está no seu estoque."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Этой катушки с филаментом нет в ваших запасах."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Den filamentrullen finns inte i ditt lager."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bu filament makarası envanterinizde değil."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Цієї котушки з філаментом немає у ваших запасах."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "该耗材卷不在你的库存中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "該料盤不在你的庫存中。"
+          }
         }
       }
     },
@@ -60878,6 +63395,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Essa impressora não está no NozzleCast no momento."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Этого принтера сейчас нет в NozzleCast."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Den skrivaren finns inte i NozzleCast just nu."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "O yazıcı şu anda NozzleCast'te yok."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Цього принтера зараз немає в NozzleCast."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "该打印机目前不在 NozzleCast 中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "該印表機目前不在 NozzleCast 中。"
           }
         }
       }
@@ -61035,6 +63588,42 @@
             "state" : "machine_translated",
             "value" : "o trabalho atual"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "текущее задание"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "det aktuella jobbet"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "geçerli iş"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "поточне завдання"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "当前任务"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "目前的工作"
+          }
         }
       }
     },
@@ -61094,6 +63683,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "a impressão atual"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "текущей модели"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "den aktuella utskriften"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "geçerli baskı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "поточної моделі"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "当前打印"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "目前的列印"
           }
         }
       }
@@ -61447,6 +64072,42 @@
             "state" : "machine_translated",
             "value" : "A fila de impressão está vazia."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Очередь печати пуста."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Utskriftskön är tom."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Baskı kuyruğu boş."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Черга друку порожня."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "打印队列为空。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "列印佇列是空的。"
+          }
         }
       }
     },
@@ -61696,6 +64357,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "O código QR abre o carretel no NozzleCast. Como ele precisa de espaço, fica de fora quando a etiqueta é pequena demais para um código legível."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "QR-код открывает катушку в NozzleCast. Ему нужно место, поэтому на слишком маленькой этикетке, где его не отсканировать, он не печатается."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "QR-koden öppnar rullen i NozzleCast. Den behöver utrymme och utelämnas därför när etiketten är för liten för en skanningsbar kod."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "QR kod, makarayı NozzleCast'te açar. Yer gerektirir, bu yüzden etiket taranabilir bir kod için çok küçükse atlanır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "QR-код відкриває котушку в NozzleCast. Йому потрібне місце, тому на надто малій етикетці, де його не відсканувати, він не друкується."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "QR 码会在 NozzleCast 中打开该耗材卷。它需要空间，因此当标签太小、无法扫描时会省略。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "QR 碼會在 NozzleCast 中開啟該料盤。它需要空間，因此當標籤太小、無法掃描時會省略。"
           }
         }
       }
@@ -62054,6 +64751,42 @@
             "state" : "machine_translated",
             "value" : "Itens para verificar: %1$lld. Primeiro, %2$@: %3$@."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Элементов для проверки: %1$lld. Первый — %2$@: %3$@."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Objekt att kontrollera: %1$lld. Först ut är %2$@: %3$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Kontrol edilecek öğe sayısı: %1$lld. İlki %2$@: %3$@."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Елементів для перевірки: %1$lld. Перший — %2$@: %3$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "需要检查的项目：%1$lld 项。第一项是 %2$@：%3$@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "需要檢查的項目：%1$lld 項。第一項是 %2$@：%3$@。"
+          }
         }
       }
     },
@@ -62118,6 +64851,42 @@
             "state" : "machine_translated",
             "value" : "Há %1$lld trabalhos na fila. O próximo é %2$@ para %3$@."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Заданий в очереди: %1$lld. Следующее — %2$@ на %3$@."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Antal jobb i kön: %1$lld. Nästa är %2$@ för %3$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Kuyrukta %1$lld iş var. Sıradaki: %3$@ için %2$@."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Завдань у черзі: %1$lld. Наступне — %2$@ на %3$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "队列中有 %1$lld 个任务。下一个是 %3$@ 的 %2$@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "佇列中有 %1$lld 個工作。下一個是 %3$@ 的 %2$@。"
+          }
         }
       }
     },
@@ -62177,6 +64946,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "No momento, não há nenhuma impressora configurada no NozzleCast."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "В NozzleCast сейчас не настроено ни одного принтера."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Det finns inga skrivare konfigurerade i NozzleCast just nu."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast'te şu anda yapılandırılmış yazıcı yok."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "У NozzleCast зараз не налаштовано жодного принтера."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast 中目前没有配置任何打印机。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "NozzleCast 中目前沒有設定任何印表機。"
           }
         }
       }
@@ -62244,6 +65049,42 @@
             "state" : "machine_translated",
             "value" : "Há 1 trabalho na fila: %1$@ para %2$@."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "В очереди одно задание: %1$@ на %2$@."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Det finns ett jobb i kön: %1$@ för %2$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Kuyrukta 1 iş var: %2$@ için %1$@."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "У черзі одне завдання: %1$@ на %2$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "队列中有 1 个任务：%2$@ 的 %1$@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "佇列中有 1 個工作：%2$@ 的 %1$@。"
+          }
         }
       }
     },
@@ -62303,6 +65144,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Esta impressora não tem nenhuma impressão concluída recentemente aguardando avaliação."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "На этом принтере нет недавно завершённой печати, ожидающей оценки."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Det finns ingen nyligen avslutad utskrift på den här skrivaren som väntar på betyg."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bu yazıcıda değerlendirme bekleyen, yakın zamanda tamamlanmış bir baskı yok."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "На цьому принтері немає нещодавно завершеного друку, що очікує на оцінку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "此打印机上没有等待评价的最近已完成打印。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "此印表機上沒有等待評價的最近已完成列印。"
           }
         }
       }
@@ -63033,6 +65910,42 @@
             "state" : "machine_translated",
             "value" : "Este carretel não está no seu estoque ativo."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Этой катушки нет в ваших активных запасах."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Den här rullen finns inte i ditt aktiva lager."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bu makara etkin envanterinizde değil."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Цієї котушки немає у ваших активних запасах."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "此耗材卷不在你的活动库存中。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "此料盤不在你的有效庫存中。"
+          }
         }
       }
     },
@@ -63289,6 +66202,42 @@
             "state" : "machine_translated",
             "value" : "Tempo Restante"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Осталось времени"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Återstående tid"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Kalan Süre"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Залишилось часу"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "剩余时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "剩餘時間"
+          }
         }
       }
     },
@@ -63444,6 +66393,42 @@
             "state" : "machine_translated",
             "value" : "Acender ou Apagar Luz da Câmara"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Включить или выключить подсветку камеры"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Slå på eller av kammarbelysningen"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Hazne Işığını Aç/Kapat"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Увімкнути або вимкнути підсвітку камери"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "开关腔体灯"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "開關腔室燈"
+          }
         }
       }
     },
@@ -63502,6 +66487,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Mostrar ou ocultar lista de impressoras"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Показать или скрыть список принтеров"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Visa eller dölj skrivarlistan"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yazıcı listesini göster/gizle"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Показати або сховати список принтерів"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "显示或隐藏打印机列表"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "顯示或隱藏印表機列表"
           }
         }
       }
@@ -63750,6 +66771,42 @@
             "state" : "machine_translated",
             "value" : "Solução de Problemas"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Устранение неполадок"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Felsökning"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Sorun Giderme"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Усунення несправностей"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "故障排除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "疑難排解"
+          }
         }
       }
     },
@@ -63810,6 +66867,42 @@
             "state" : "machine_translated",
             "value" : "Acende ou apaga a luz da câmara de uma impressora."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Включает или выключает подсветку камеры принтера."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Slå på eller av en skrivares kammarbelysning."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bir yazıcının hazne ışığını açar veya kapatır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Вмикає або вимикає підсвітку камери принтера."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "开启或关闭打印机的腔体灯。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "開啟或關閉印表機的腔室燈。"
+          }
         }
       }
     },
@@ -63868,6 +66961,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Ligue a impressora, aproxime-a e toque em “Buscar Impressora”. O NozzleCast pede acesso ao Bluetooth na primeira vez."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Включите принтер и поднесите его ближе, затем нажмите «Найти принтер». При первом запуске NozzleCast запросит доступ к Bluetooth."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Slå på skrivaren och ta den nära, tryck sedan på Sök efter skrivare. NozzleCast ber om Bluetooth-åtkomst första gången."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yazıcıyı açıp yakına getirin, ardından Yazıcı Bul'a dokunun. NozzleCast ilk seferde Bluetooth erişimi ister."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Увімкніть принтер і піднесіть його ближче, потім торкніться «Знайти принтер». Під час першого запуску NozzleCast запросить доступ до Bluetooth."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "开启打印机并将其靠近，然后点按“查找打印机”。NozzleCast 首次会请求 Bluetooth 访问权限。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "開啟印表機並將其靠近，然後點一下「尋找印表機」。NozzleCast 首次會要求 Bluetooth 存取權限。"
           }
         }
       }
@@ -63929,6 +67058,42 @@
             "state" : "machine_translated",
             "value" : "Apaguei a luz da câmara de %@."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Подсветка камеры на %@ выключена."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Kammarbelysningen på %@ stängdes av."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@ hazne ışığı kapatıldı."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Підсвітку камери на %@ вимкнено."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已关闭 %@ 的腔体灯。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已關閉 %@ 的腔室燈。"
+          }
         }
       }
     },
@@ -63988,6 +67153,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Acendi a luz da câmara de %@."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Подсветка камеры на %@ включена."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Kammarbelysningen på %@ tändes."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@ hazne ışığı açıldı."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Підсвітку камери на %@ увімкнено."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已开启 %@ 的腔体灯。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "已開啟 %@ 的腔室燈。"
           }
         }
       }
@@ -65107,6 +68308,42 @@
             "state" : "machine_translated",
             "value" : "Avaliação"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Оценка"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bedömning"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Değerlendirme"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Оцінка"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "评价"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "評價"
+          }
         }
       }
     },
@@ -65356,6 +68593,42 @@
             "state" : "machine_translated",
             "value" : "Número de Avisos"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Количество предупреждений"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Antal varningar"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Uyarı Sayısı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Кількість попереджень"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "警告数量"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "警告數量"
+          }
         }
       }
     },
@@ -65415,6 +68688,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Avisos e Manutenção"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Предупреждения и обслуживание"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Varningar och underhåll"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Uyarılar ve Bakım"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Попередження та технічне обслуговування"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "警告与维护"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "警告與維護"
           }
         }
       }
@@ -65861,6 +69170,42 @@
             "state" : "machine_translated",
             "value" : "Você tem 1 carretel correspondente: %1$@ %2$@ %3$@ com %4$lld g restantes, local: %5$@."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Найдена 1 подходящая катушка: %1$@ %2$@ цвета %3$@, остаток %4$lld г. Расположение: %5$@."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Du har 1 matchande rulle: %1$@ %2$@ i %3$@ med %4$lld gram kvar. Plats: %5$@."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "1 eşleşen makaranız var: %1$@ %2$@, %3$@ renkli, %4$lld gram kaldı. Konum: %5$@."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Знайдено 1 відповідну котушку: %1$@ %2$@ кольору %3$@, залишок %4$lld г. Розташування: %5$@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "你有 1 卷匹配的耗材：%1$@ %2$@，颜色 %3$@，剩余 %4$lld 克，位置：%5$@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "你有 1 個符合的料盤：%1$@ %2$@，顏色 %3$@，剩餘 %4$lld 克，位置：%5$@。"
+          }
         }
       }
     },
@@ -66015,6 +69360,42 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "A fila de impressão está vazia."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ваша очередь печати пуста."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Din utskriftskö är tom."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Baskı kuyruğunuz boş."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Ваша черга друку порожня."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "你的打印队列为空。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "你的列印佇列是空的。"
           }
         }
       }

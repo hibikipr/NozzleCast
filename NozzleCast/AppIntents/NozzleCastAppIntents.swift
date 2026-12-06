@@ -102,24 +102,28 @@ struct GetPrintStatusIntent: AppIntent {
             if let job = p.jobName, let progress = p.progress {
                 let pct = Int((progress * 100).rounded())
                 if let eta = p.etaText {
-                    return String(localized: "\(p.name) is \(p.status.lowercased()) \(job) at \(pct) percent, with \(eta) remaining.")
+                    return String(localized: "\(p.name) is \(p.status.localizedLowercase) \(job) at \(pct) percent, with \(eta) remaining.")
                 }
-                return String(localized: "\(p.name) is \(p.status.lowercased()) \(job) at \(pct) percent.")
+                return String(localized: "\(p.name) is \(p.status.localizedLowercase) \(job) at \(pct) percent.")
             }
-            return String(localized: "\(p.name) is \(p.status.lowercased()). Nozzle \(p.nozzleTempC) degrees, bed \(p.bedTempC) degrees.")
+            return String(localized: "\(p.name) is \(p.status.localizedLowercase). Nozzle \(p.nozzleTempC) degrees, bed \(p.bedTempC) degrees.")
         }
 
         let printing = snapshot.printers.filter { $0.stateRaw == "printing" }
         if printing.isEmpty {
-            let names = snapshot.printers.map { "\($0.name) is \($0.status.lowercased())" }.prefix(3).joined(separator: ", ")
+            let names = snapshot.printers.map {
+                String(
+                    localized: "\($0.name) is \($0.status.localizedLowercase)",
+                    comment: "Spoken fragment: printer name and its status, e.g. 'Garage A1 is idle'")
+            }.prefix(3).joined(separator: ", ")
             return String(localized: "Nothing is currently printing. \(names).")
         }
         let details = printing.prefix(3).map { p in
-            let pct = p.progress.map { "\(Int(($0 * 100).rounded()))%" } ?? p.status.lowercased()
+            let pct = p.progress.map { "\(Int(($0 * 100).rounded()))%" } ?? p.status.localizedLowercase
             if let eta = p.etaText {
-                return "\(p.name) at \(pct) with \(eta) left"
+                return String(localized: "\(p.name) at \(pct) with \(eta) left", comment: "Spoken fragment: printer name, progress, and time remaining")
             }
-            return "\(p.name) at \(pct)"
+            return String(localized: "\(p.name) at \(pct)", comment: "Spoken fragment: printer name and progress")
         }.joined(separator: "; ")
         return String(localized: "\(printing.count) printing: \(details).")
     }
@@ -273,7 +277,7 @@ struct CheckPrinterAlertsIntent: AppIntent {
             }
 
             let heading = printerID != nil
-                ? String(localized: "\(targets.first?.name ?? "Printer") Alerts")
+                ? String(localized: "\(targets.first?.name ?? String(localized: "Printer", comment: "Fallback name for a printer with no known name")) Alerts")
                 : String(localized: "Warnings & Maintenance")
             return PrinterAlertsSnippetSnapshot(heading: heading, rows: rows)
         }

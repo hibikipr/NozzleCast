@@ -296,13 +296,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NozzleCast 通过蓝牙连接 NIIMBOT 标签打印机，以打印耗材盘标签。"
+            "value" : "NozzleCast 通过蓝牙连接 NIIMBOT 标签打印机，以打印耗材卷标签。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "NozzleCast 透過藍牙連接 NIIMBOT 標籤印表機，以列印線材盤標籤。"
+            "value" : "NozzleCast 透過藍牙連接 NIIMBOT 標籤印表機，以列印料盤標籤。"
           }
         }
       }
