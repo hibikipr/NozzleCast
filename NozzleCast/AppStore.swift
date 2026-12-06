@@ -1961,6 +1961,13 @@ final class AppStore: @unchecked Sendable {
                 return
             }
         }
+        // EntityIdentifier(activityIdentifier:) returns nil when the entity types aren't registered yet
+        // (cold launch from Spotlight, test processes), so read the "SpoolEntity/<id>" string ourselves.
+        if let spotlightID = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
+           spotlightID.hasPrefix("SpoolEntity/") {
+            openSpool(id: String(spotlightID.dropFirst("SpoolEntity/".count)))
+            return
+        }
         if let printerID = activity.userInfo?["printerID"] as? String, !printerID.isEmpty {
             openPrinter(id: printerID)
         } else if let spoolID = activity.userInfo?["spoolID"] as? String, !spoolID.isEmpty {
