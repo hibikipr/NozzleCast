@@ -1,13 +1,27 @@
 name: Beta Release
 
-# Pushing a vX.Y.Z-betaN tag on merged main publishes the GitHub prerelease.
-# Notes come from the annotated tag message, else release-notes/<tag>.md,
-# else GitHub's generated notes. Xcode Cloud watches the tag separately.
+# Two ways to publish a beta prerelease:
+#
+# 1. Push a vX.Y.Z-betaN tag (from a machine with tag-push rights).
+#    Notes come from the annotated tag message, else release-notes/<tag>.md,
+#    else GitHub's generated notes.
+#
+# 2. Push a claude/** branch that adds release-notes/vX.Y.Z-betaN.md (how cloud
+#    threads release, since they can only push claude/** branches). The
+#    workflow creates the tag on the current tip of main and the prerelease,
+#    using that file as the notes. The tag is created by the release, so it
+#    fires the same webhooks as a pushed tag (Xcode Cloud listens for those).
+#
+# workflow_dispatch publishes an existing tag.
 
 on:
   push:
     tags:
       - 'v*-beta*'
+    branches:
+      - 'claude/**'
+    paths:
+      - 'release-notes/v*-beta*.md'
   workflow_dispatch:
     inputs:
       tag:
@@ -22,32 +36,51 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      REPO: ${{ github.repository }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.inputs.tag || github.ref }}
           fetch-depth: 0
 
-      - name: Validate tag
+      - name: Resolve tag and mode
         run: |
+          if [ "$GITHUB_REF_TYPE" = "branch" ]; then
+            git fetch -q origin main
+            mapfile -t ADDED < <(git diff --name-only --diff-filter=A origin/main...HEAD -- 'release-notes/v*-beta*.md')
+            if [ "${#ADDED[@]}" -ne 1 ]; then
+              echo "Expected exactly one new release-notes/vX.Y.Z-betaN.md, found ${#ADDED[@]}; nothing to do."
+              echo "SKIP=1" >> "$GITHUB_ENV"; exit 0
+            fi
+            TAG="$(basename "${ADDED[0]}" .md)"
+            echo "MODE=branch" >> "$GITHUB_ENV"
+          else
+            TAG="${{ github.event.inputs.tag || github.ref_name }}"
+            echo "MODE=tag" >> "$GITHUB_ENV"
+          fi
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-beta[0-9]+$ ]] || { echo "Bad tag: $TAG"; exit 1; }
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release $TAG already exists; nothing to do."
             echo "SKIP=1" >> "$GITHUB_ENV"
           fi
 
-      - name: Create prerelease
-        if: env.SKIP != '1'
+      - name: Create prerelease from branch (tag is created on main)
+        if: env.SKIP != '1' && env.MODE == 'branch'
+        run: |
+          gh release create "$TAG" --target main --prerelease --title "$TAG" \
+            --notes-file "release-notes/$TAG.md"
+
+      - name: Create prerelease for pushed tag
+        if: env.SKIP != '1' && env.MODE == 'tag'
         run: |
           git fetch --tags --force origin "refs/tags/$TAG:refs/tags/$TAG"
           NOTES="$RUNNER_TEMP/notes.md"
           if [ "$(git cat-file -t "refs/tags/$TAG")" = "tag" ]; then
             git tag -l --format='%(contents)' "$TAG" > "$NOTES"
           fi
-          if [ ! -s "$NOTES" ] && [ -f "release-notes/$TAG.md" ]; then
-            cp "release-notes/$TAG.md" "$NOTES"
+          if [ ! -s "$NOTES" ]; then
+            git show "refs/tags/$TAG:release-notes/$TAG.md" > "$NOTES" 2>/dev/null || true
           fi
           if [ -s "$NOTES" ]; then
             gh release create "$TAG" --verify-tag --prerelease --title "$TAG" --notes-file "$NOTES"
