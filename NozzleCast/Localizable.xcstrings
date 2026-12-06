@@ -27475,6 +27475,12 @@
             "state" : "machine_translated",
             "value" : "打印失败或有缺陷"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "列印失敗或有瑕疵"
+          }
         }
       }
     },
@@ -27949,6 +27955,12 @@
             "state" : "machine_translated",
             "value" : "耗材用量（克）"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "耗材用量（克）"
+          }
         }
       }
     },
@@ -28140,6 +28152,12 @@
             "state" : "machine_translated",
             "value" : "耗材库存"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "耗材庫存"
+          }
         }
       }
     },
@@ -28229,6 +28247,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "耗材卷"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "耗材料盤"
           }
         }
       }
@@ -28413,6 +28437,12 @@
             "state" : "machine_translated",
             "value" : "查找 ${color} ${material} 耗材"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "尋找 ${color} 的 ${material} 耗材"
+          }
         }
       }
     },
@@ -28502,6 +28532,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "查找耗材"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "尋找耗材"
           }
         }
       }
@@ -28593,6 +28629,12 @@
             "state" : "machine_translated",
             "value" : "查找耗材卷"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "尋找耗材料盤"
+          }
         }
       }
     },
@@ -28681,6 +28723,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "查找打印机"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "尋找印表機"
           }
         }
       }
@@ -29149,6 +29197,12 @@
             "state" : "machine_translated",
             "value" : "忽略此打印机"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "忘記此印表機"
+          }
         }
       }
     },
@@ -29242,6 +29296,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "找到 %1$lld 卷匹配的耗材，其中包括 %2$@ %3$@ %4$@，剩余 %5$lld 克。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "找到 %1$lld 個符合的料盤，包括 %2$@ %3$@ %4$@，剩餘 %5$lld 克。"
           }
         }
       }
@@ -31205,6 +31265,12 @@
             "state" : "machine_translated",
             "value" : "如果打印出的标签是空白的，或打印机中途停止，请尝试其他打印流程，然后在“打印日志”中拷贝日志。"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "如果印出的標籤是空白的，或印表機中途停止，請嘗試其他列印流程，然後從「列印紀錄」拷貝紀錄。"
+          }
         }
       }
     },
@@ -31293,6 +31359,12 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "图片不可用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "無法載入影像"
           }
         }
       }
@@ -32048,6 +32120,12 @@
             "state" : "machine_translated",
             "value" : "任务名称"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "工作名稱"
+          }
         }
       }
     },
@@ -32333,6 +32411,12 @@
             "state" : "machine_translated",
             "value" : "标签"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "標籤"
+          }
         }
       }
     },
@@ -32517,6 +32601,12 @@
             "state" : "machine_translated",
             "value" : "标签打印机"
           }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "標籤印表機"
+          }
         }
       }
     },
@@ -32575,6 +32665,30 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Tamanho da Etiqueta"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Размер этикетки"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Etikettstorlek"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Etiket Boyutu"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Розмір етикетки"
           }
         }
       }
@@ -33020,6 +33134,30 @@
             "state" : "machine_translated",
             "value" : "Usado na Última Impressão"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Использован при последней печати"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Använt vid senaste utskrift"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Son Yazdırmada Kullanılan"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Використано в останньому друці"
+          }
         }
       }
     },
@@ -33270,6 +33408,30 @@
             "state" : "machine_translated",
             "value" : "Camada"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Слой"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Lager"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Katman"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Шар"
+          }
         }
       }
     },
@@ -33429,6 +33591,30 @@
             "state" : "machine_translated",
             "value" : "Deixe vazio para verificar todas as impressoras."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Оставьте пустым, чтобы проверить все принтеры."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Lämna tomt för att kontrollera alla skrivare."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tüm yazıcıları kontrol etmek için boş bırakın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Залиште порожнім, щоб перевірити всі принтери."
+          }
         }
       }
     },
@@ -33488,6 +33674,30 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Deixe vazio para inverter o estado atual."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Оставьте пустым, чтобы переключить состояние."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Lämna tomt för att växla mellan på och av."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Açık/kapalı durumunu değiştirmek için boş bırakın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Не задавайте, щоб перемкнути поточний стан (увімкнути або вимкнути)."
           }
         }
       }
@@ -34970,6 +35180,30 @@
             "state" : "machine_translated",
             "value" : "Local"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Расположение"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Plats"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Konum"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Розташування"
+          }
         }
       }
     },
@@ -35699,6 +35933,30 @@
             "state" : "machine_translated",
             "value" : "Filamento com Estoque Baixo"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Филамент с малым остатком"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Filament med lågt lager"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Düşük Stoktaki Filament"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Філамент із низьким запасом"
+          }
         }
       }
     },
@@ -35759,6 +36017,30 @@
             "state" : "machine_translated",
             "value" : "Somente Estoque Baixo"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Только малый остаток"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Endast lågt lager"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Yalnızca Düşük Stok"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Лише з низьким запасом"
+          }
         }
       }
     },
@@ -35817,6 +36099,30 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Manutenção"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Обслуживание"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Underhåll"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bakım"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Технічне обслуговування"
           }
         }
       }
@@ -35878,6 +36184,30 @@
             "state" : "machine_translated",
             "value" : "Manutenção vence em breve"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Скоро потребуется обслуживание"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Snart dags för underhåll"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bakımın zamanı yaklaşıyor"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Скоро час обслуговування"
+          }
         }
       }
     },
@@ -35937,6 +36267,30 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Manutenção vence agora"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Пора провести обслуживание"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Dags för underhåll nu"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Bakımın zamanı geldi"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Час обслуговування настав"
           }
         }
       }
@@ -36472,6 +36826,30 @@
             "state" : "machine_translated",
             "value" : "Marcar Mesa como Livre"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Отметить стол принтера свободным"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Markera byggplattan som tom"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tablayı Temiz Olarak İşaretle"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Позначити стіл як вільний"
+          }
         }
       }
     },
@@ -36722,6 +37100,30 @@
             "state" : "machine_translated",
             "value" : "Marcar Mesa como Livre"
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Отметить стол свободным"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Markera plattan som tom"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Tablayı Temiz Olarak İşaretle"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Позначити стіл як вільний"
+          }
         }
       }
     },
@@ -36779,6 +37181,30 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Marcar mesa de ${printer} como livre"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Отметить стол принтера ${printer} свободным"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Markera byggplattan på ${printer} som tom"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "${printer} yazıcısında tablayı temiz olarak işaretle"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Позначити стіл принтера ${printer} як вільний"
           }
         }
       }
@@ -36839,6 +37265,30 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Marquei a mesa de %@ como livre."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Стол принтера %@ отмечен как свободный."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Byggplattan på %@ har markerats som tom."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "%@ yazıcısının tablası temiz olarak işaretlendi."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "machine_translated",
+            "value" : "Стіл принтера %@ позначено як вільний."
           }
         }
       }
