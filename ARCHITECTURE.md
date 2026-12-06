@@ -454,7 +454,7 @@ slot. So:
   short deep link fits at 3 px per module.
 - **Without a QR code, the brand gets a header row, as a logo the user imported.** When no QR code
   is placed (`SpoolLabelOptions.brandHeader`), the top 27% of the label (24 px on 12 mm) holds the
-  brand at the right and the spool number (or the storage detail) at the left, and the material
+  brand at the right and the spool number (when switched on) at the left, and the material
   line below gets more height than in the stacked layout. The brand is drawn as its saved logo,
   fitted to whole pixels in `SpoolLabelLayout.logoFrame`, or as bold text in the same box when the
   brand has none, so labels with and without logos line up. NozzleCast ships no logos: filament
@@ -465,6 +465,9 @@ slot. So:
   every label of that brand reuses it. Logos are kept greyscale and thresholded with the rest of the
   label at print time, so a grey or gradient logo shows its 1-bit result in the preview; solid
   black-on-white marks are the ones that survive a 203 dpi head at 3 mm tall.
+- **A spool's storage location is never printed on a label.** A label travels with the spool, a
+  location doesn't, so a printed one goes stale and misleads. `SpoolLabelContent` has no location
+  field, in either layout; don't add one back.
 - **Labels use a bundled font, Outfit (OFL 1.1).** At 8 dots/mm every font prints as a pixel
   grid; what a font choice changes is whether strokes stay even and whole after thresholding.
   Outfit SemiBold / Regular, a geometric sans close to the NIIMBOT app's own templates, kept 2 px

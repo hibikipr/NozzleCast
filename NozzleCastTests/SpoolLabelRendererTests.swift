@@ -10,7 +10,6 @@ struct SpoolLabelRendererTests {
         brand: "Bambu Lab",
         materialLine: "PLA Basic",
         colorName: "Jade White",
-        detail: "Shelf A",
         spoolID: "42"
     )
 
