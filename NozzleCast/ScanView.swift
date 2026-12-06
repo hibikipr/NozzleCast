@@ -733,6 +733,9 @@ struct ScanView: View {
             Spacer()
 
             VStack(spacing: 10) {
+                if let addedSpool {
+                    PrintLabelButton(spool: addedSpool)
+                }
                 Button {
                     showAssignPicker = true
                 } label: {

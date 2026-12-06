@@ -10,7 +10,7 @@ let package = Package(
     products: [
         // Both targets ship in the one product the app already links, so
         // ActivityTeardownPolicy is importable app-side with no Xcode project change.
-        .library(name: "NozzleCastShared", targets: ["NozzleCastShared", "ActivityTeardownPolicy"]),
+        .library(name: "NozzleCastShared", targets: ["NozzleCastShared", "ActivityTeardownPolicy", "NiimbotLabel"]),
     ],
     targets: [
         .target(name: "NozzleCastShared", dependencies: ["ActivityTeardownPolicy"]),
@@ -18,6 +18,11 @@ let package = Package(
         // plain `swift test` -- NozzleCastShared itself cannot, ActivityAttributes is iOS-only.
         .target(name: "ActivityTeardownPolicy"),
         .testTarget(name: "ActivityTeardownPolicyTests", dependencies: ["ActivityTeardownPolicy"]),
+        // NIIMBOT BLE label-printer protocol, bitmap encoding and spool-label layout. Foundation
+        // only (no CoreBluetooth/UIKit/SwiftUI) so it builds and tests anywhere `swift test` runs;
+        // the CoreBluetooth transport and the drawing live in the app target.
+        .target(name: "NiimbotLabel"),
+        .testTarget(name: "NiimbotLabelTests", dependencies: ["NiimbotLabel"]),
         // NozzleCastShared itself is testable on macOS now that its one ActivityKit-dependent
         // file is gated behind `os(iOS)` -- so the pure helpers here get real tests, not just a
         // compile. Only those helpers are exercised; the SwiftUI views are not.

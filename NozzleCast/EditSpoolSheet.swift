@@ -80,6 +80,7 @@ struct EditSpoolSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     stockSection
+                    labelSection
                     colorSection
                     filamentSection
                     weightCostSection
@@ -186,6 +187,30 @@ struct EditSpoolSheet: View {
                     .foregroundStyle(NCColor.accentLight)
                     .padding(.top, 2)
                 }
+            }
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.04)))
+        }
+    }
+
+    /// A preview of the spool's label and the button that prints it on the NIIMBOT printer.
+    private var labelSection: some View {
+        let model = store.labelPrinter
+        let preview: CGImage? = SpoolLabelRenderer.previewImage(model.previewBitmap(for: current), scale: 3)
+        return VStack(alignment: .leading, spacing: 10) {
+            Text("Label", comment: "Spool screen section: printing a spool label").sectionEyebrow()
+            VStack(alignment: .leading, spacing: 10) {
+                if let preview {
+                    Image(decorative: preview, scale: 1)
+                        .interpolation(.none)
+                        .resizable()
+                        .aspectRatio(contentMode: .fit)
+                        .frame(maxWidth: .infinity)
+                        .frame(maxHeight: 110)
+                        .padding(8)
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white))
+                }
+                PrintLabelButton(spool: current)
             }
             .padding(14)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.04)))

@@ -34,6 +34,8 @@ final class AppStore: @unchecked Sendable {
     var connectionStatus: ConnectionStatus = .notConfigured
     var grantedPermissions: Set<String> = []
     var isRefreshing = false
+    /// NIIMBOT label printer: chosen printer, label settings and the print run.
+    let labelPrinter = LabelPrinterModel()
 
     /// Set once resolved (see `resolvePendingDeepLink()`) — `MonitorView` observes this to push
     /// straight to that printer's detail screen instead of leaving people on the printer list.

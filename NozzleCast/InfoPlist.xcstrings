@@ -205,6 +205,108 @@
         }
       }
     },
+    "NSBluetoothAlwaysUsageDescription" : {
+      "comment" : "Shown by iOS when the app first uses Bluetooth, to connect to a NIIMBOT label printer for printing spool labels.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NozzleCast connects to your NIIMBOT label printer over Bluetooth to print spool labels."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NozzleCast verbindet sich per Bluetooth mit dem NIIMBOT-Etikettendrucker, um Spulenetiketten zu drucken."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NozzleCast se conecta por Bluetooth a la impresora de etiquetas NIIMBOT para imprimir etiquetas de bobinas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NozzleCast se connecte en Bluetooth à l’imprimante d’étiquettes NIIMBOT pour imprimer les étiquettes de bobines."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NozzleCast si connette via Bluetooth alla stampante di etichette NIIMBOT per stampare le etichette delle bobine."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NozzleCast は Bluetooth で NIIMBOT ラベルプリンターに接続し、スプールのラベルを印刷します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NozzleCast는 Bluetooth로 NIIMBOT 라벨 프린터에 연결하여 스풀 라벨을 인쇄합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NozzleCast maakt via Bluetooth verbinding met de NIIMBOT-labelprinter om spoellabels af te drukken."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NozzleCast łączy się przez Bluetooth z drukarką etykiet NIIMBOT, aby drukować etykiety szpul."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O NozzleCast se conecta via Bluetooth à impressora de etiquetas NIIMBOT para imprimir etiquetas de carretéis."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NozzleCast подключается по Bluetooth к принтеру этикеток NIIMBOT для печати этикеток на катушки."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NozzleCast ansluter via Bluetooth till NIIMBOT-etikettskrivaren för att skriva ut spoletiketter."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NozzleCast, makara etiketlerini yazdırmak için Bluetooth üzerinden NIIMBOT etiket yazıcısına bağlanır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NozzleCast підключається через Bluetooth до принтера етикеток NIIMBOT, щоб друкувати етикетки на котушки."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NozzleCast 通过蓝牙连接 NIIMBOT 标签打印机，以打印耗材卷标签。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NozzleCast 透過藍牙連接 NIIMBOT 標籤印表機，以列印料盤標籤。"
+          }
+        }
+      }
+    },
     "NSCameraUsageDescription" : {
       "comment" : "Shown by iOS when the app first requests camera access, to scan filament barcodes and labels.",
       "extractionState" : "manual",

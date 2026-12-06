@@ -52,6 +52,7 @@ struct SettingsView: View {
     @Environment(AppStore.self) private var store
     @State private var showConnectionSheet = false
     @State private var showRelaySheet = false
+    @State private var showLabelPrinterSheet = false
     @State private var showFileImporter = false
     @State private var importError: String?
     @State private var pushManager = PushNotificationManager.shared
@@ -230,6 +231,22 @@ struct SettingsView: View {
                     Text("Shows a printer's progress on the Lock Screen and in the Dynamic Island while it prints.")
                 }
 
+                Section {
+                    Button {
+                        showLabelPrinterSheet = true
+                    } label: {
+                        settingsRow(
+                            title: String(localized: "Printer", comment: "Settings row label: the NIIMBOT label printer"),
+                            value: store.labelPrinter.printerName
+                                ?? String(localized: "Not set up", comment: "Settings row value when no label printer is chosen")
+                        )
+                    }
+                } header: {
+                    Text("Label Printer", comment: "Settings section header: printing spool labels")
+                } footer: {
+                    Text("Print spool labels on a NIIMBOT label printer over Bluetooth.", comment: "Settings footer for the label printer")
+                }
+
                 Section("App Icon") {
                     ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 16) {
@@ -310,6 +327,9 @@ struct SettingsView: View {
             }
             .sheet(isPresented: $showConnectionSheet) {
                 BambuddyConnectionSheet()
+            }
+            .sheet(isPresented: $showLabelPrinterSheet) {
+                LabelPrinterSheet()
             }
             .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.propertyList, .xml, .item]) { result in
                 switch result {

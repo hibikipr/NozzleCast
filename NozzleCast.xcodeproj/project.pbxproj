@@ -548,6 +548,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = NozzleCast;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "NozzleCast connects to your NIIMBOT label printer over Bluetooth to print spool labels.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "NozzleCast uses the camera to scan filament barcodes and labels.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
@@ -602,6 +603,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = NozzleCast;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "NozzleCast connects to your NIIMBOT label printer over Bluetooth to print spool labels.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "NozzleCast uses the camera to scan filament barcodes and labels.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;

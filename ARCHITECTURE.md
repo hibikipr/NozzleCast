@@ -427,3 +427,60 @@ slot. So:
   ships `VisualIntelligence.framework` only in `iPhoneOS.sdk` and not `iPhoneSimulator.sdk`, the
   framework import and query conformance are gated behind `#if canImport(VisualIntelligence)` while
   keeping `SpoolVisualMatcher` unconditionally compiled and unit-tested.
+
+## Spool label printing (NIIMBOT)
+
+- **Protocol and layout live in `NozzleCastShared/NiimbotLabel`, Foundation only.** It holds packet
+  framing, the print flows, the bitmap encoder and the label layout, and builds and tests under
+  plain `swift test` with no CoreBluetooth, UIKit or SwiftUI. The CoreBluetooth transport (a
+  `NiimbotLink`) and the drawing of the layout with real fonts belong in the app target, so the part
+  that has to be exactly right is the part that is unit-tested on every platform.
+- **Ported, not wrapped.** The packet, print-flow and image-encoder code follows
+  [niimbluelib](https://github.com/MultiMote/niimbluelib) (MIT, attribution in each file). No
+  Swift library exists for these printers, and embedding a JS runtime for ~300 lines of protocol
+  was not worth it. `NiimbotSession` talks to the printer through the injectable `NiimbotLink`, so
+  the same code runs against a scripted fake printer in tests.
+- **The print flow is chosen per printer, and can be overridden.** A D110_M uses a different command
+  sequence depending on the protocol version the printer reports (`b1` or `d110mV4`; plain D110 uses
+  `d110`). Verified on a real D110_M (hardware 4.01, firmware 4.31; it reports protocol version 4,
+  model id 2320): automatic selection picks `d110mV4` and a text label prints correctly. Other
+  firmware may need another flow, so `NiimbotPrintOptions.variantOverride` exists, the session reports the variant it used, and every
+  frame can be traced as hex. Don't remove those as noise: they are how a wrong guess gets debugged
+  on a real printer.
+- **The label canvas is the label as read.** Layout works on a landscape canvas at 8 px/mm (a
+  12 x 22 mm label is 176 x 96 px); the encoder rotates it onto the print head. A QR code is optional
+  and sized in whole pixels per module from the payload length (never under 2 px, which won't scan off
+  a thermal head), left off with a reason when it can't fit beside the text; on a 12 x 22 mm label a
+  short deep link fits at 3 px per module.
+- **The CoreBluetooth transport is queue-confined, not an actor.** `NiimbotBluetoothClient`
+  (`NozzleCast/NiimbotBluetooth.swift`) owns one serial `DispatchQueue`, creates its
+  `CBCentralManager` on it, and touches all state only there; the `async` methods bridge in with
+  continuations. An actor would put a hop between every delegate callback and the state it mutates,
+  and CoreBluetooth's delegates are not async. It is `nonisolated` because the app defaults to
+  MainActor isolation. It creates the central manager when it is constructed, which is what makes iOS
+  ask for Bluetooth access, so construct it when the user starts printing or printer setup, never at
+  launch.
+- **Writes are chunked and flow-controlled; a silent link is a typed timeout.** A frame can be longer
+  than the link's maximum write length, and CoreBluetooth truncates a longer write-without-response,
+  so frames are split (`NiimbotBLE.chunks`) and written only while `canSendWriteWithoutResponse`,
+  resuming on `peripheralIsReady`. `receive(timeout:)` throws the shared `NiimbotLinkTimeout`, which
+  the session reports as the timed-out request. The data characteristic is the first one that can
+  notify and write without response, as in niimbluelib, and scanning matches advertised model-name
+  prefixes as well as the service UUID because not every printer advertises the service.
+- **One connection at a time.** The printer accepts a single central, and the NIIMBOT app keeps its
+  link while in the background. CoreBluetooth then never completes our connect (it doesn't time
+  out on its own), so the 15 s timeout's message tells the user to close the NIIMBOT app. Each
+  connection step goes to the Print Log, which is also mirrored to `AppLog.labelPrinter`.
+- **The remembered printer is a `UserDefaults` identifier.** It is CoreBluetooth's per-phone
+  identifier, not a credential, so the Keychain-only rule does not apply to it.
+- **Drawing and printing are one pass, and the QR is verified by decoding it.** `SpoolLabelRenderer`
+  draws the layout at one canvas pixel per bitmap pixel (no `UIGraphicsImageRenderer`, which would
+  render at screen scale), thresholds above mid-grey so thin strokes survive a thermal head, and draws
+  the QR at integer module sizes with interpolation off. A test reads the rendered QR back with Vision
+  so a mirrored or mis-scaled code fails in CI rather than on a printed label.
+  `LabelPrinterModel` (`store.labelPrinter`) runs render, connect, print, disconnect per label: a
+  label printer is idle almost all the time and holding the link open drains its battery. The
+  printer, label size and print settings are `UserDefaults`; the last print's hex log is kept in memory
+  for the Troubleshooting screen.
+- **Non-features.** No NIIMBOT account or cloud templates, no support for other NIIMBOT models beyond
+  the D110 family, no background printing. Labels are rendered locally from the spool's own fields.

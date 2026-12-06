@@ -360,6 +360,7 @@ struct SpoolBuddyScanPanel: View {
                     actionButton(String(localized: "Edit", comment: "SpoolBuddy scan: edit the scanned spool"), systemImage: "pencil", prominent: false) { onEdit(spool) }
                     actionButton(String(localized: "Assign to AMS", comment: "SpoolBuddy scan: assign the scanned spool to an AMS slot"), systemImage: "tray.and.arrow.down", prominent: true) { onAssign(spool) }
                 }
+                PrintLabelButton(spool: spool)
             } else if !session.spoolLookupFinished {
                 ProgressView().tint(NCColor.accentLight)
             } else {
