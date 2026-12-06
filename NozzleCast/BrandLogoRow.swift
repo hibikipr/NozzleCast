@@ -1,4 +1,5 @@
 import NiimbotLabel
+import os
 import PhotosUI
 import SwiftUI
 
@@ -14,6 +15,8 @@ struct BrandLogoRow: View {
 
     var body: some View {
         let logos = store.labelPrinter.brandLogos
+        // Read here: the PhotosPicker label closure is nonisolated.
+        let importing = isImporting
         let trimmedBrand = brand.trimmingCharacters(in: .whitespacesAndNewlines)
         if BrandLogoKey.make(trimmedBrand) != nil {
             let hasLogo = logos.hasLogo(forBrand: trimmedBrand)
@@ -21,7 +24,7 @@ struct BrandLogoRow: View {
                 HStack(spacing: 12) {
                     PhotosPicker(selection: $pickedPhoto, matching: .images) {
                         HStack(spacing: 6) {
-                            if isImporting { ProgressView() }
+                            if importing { ProgressView() }
                             Label(
                                 hasLogo
                                     ? String(localized: "Change \(trimmedBrand) Logo", comment: "Spool label: replace the saved brand logo; the argument is the brand")

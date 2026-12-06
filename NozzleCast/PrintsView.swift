@@ -404,7 +404,7 @@ private struct QueueRow: View {
             if let preheat {
                 Label {
                     if let end = preheat.soakEndsAt, end > Date() {
-                        Text(preheat.label) + Text(verbatim: " · ") + Text(end, style: .timer)
+                        Text("\(Text(preheat.label))\(Text(verbatim: " · "))\(Text(end, style: .timer))")
                     } else {
                         Text(preheat.label)
                     }
