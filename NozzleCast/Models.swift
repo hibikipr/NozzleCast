@@ -153,6 +153,16 @@ struct NozzleInfo: Identifiable, Equatable {
     var id: Int { index }
 }
 
+/// One tool of a multi-tool Klipper printer, with what its sensors say. A nil flag means the
+/// machine has no sensor for it, which is not the same as "no".
+struct ToolSlot: Identifiable, Equatable {
+    var id: Int
+    var nozzleDiameter: String
+    var isActive: Bool
+    var filamentPresent: Bool?
+    var isDocked: Bool?
+}
+
 struct HMSError: Identifiable, Equatable {
     let id = UUID()
     var fullCode: String
@@ -303,6 +313,8 @@ struct Printer: Identifiable, Equatable {
     /// Nozzle type/diameter per installed nozzle, ordered left-to-right on dual-nozzle printers.
     var nozzles: [NozzleInfo] = []
     var nozzleRack: [NozzleRackSlot] = []
+    /// The tools of a multi-tool Klipper printer (PrintBuddy); empty for everything else.
+    var toolSlots: [ToolSlot] = []
 
     /// Accumulated print hours and whether any maintenance item is due, from Bambuddy's
     /// maintenance tracker. Nil when that data hasn't loaded (e.g. offline, still refreshing).
@@ -354,6 +366,7 @@ struct Printer: Identifiable, Equatable {
         isBambuProvider: Bool = true,
         nozzles: [NozzleInfo] = [],
         nozzleRack: [NozzleRackSlot] = [],
+        toolSlots: [ToolSlot] = [],
         totalPrintHours: Double? = nil,
         maintenanceOK: Bool? = nil,
         maintenanceTasks: [MaintenanceTask] = [],
@@ -394,6 +407,7 @@ struct Printer: Identifiable, Equatable {
         self.isBambuProvider = isBambuProvider
         self.nozzles = nozzles
         self.nozzleRack = nozzleRack
+        self.toolSlots = toolSlots
         self.totalPrintHours = totalPrintHours
         self.maintenanceOK = maintenanceOK
         self.maintenanceTasks = maintenanceTasks

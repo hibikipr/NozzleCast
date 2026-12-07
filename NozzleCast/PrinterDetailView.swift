@@ -242,6 +242,11 @@ struct PrinterDetailContent: View {
                     fans
                 }
 
+                if !printer.toolSlots.isEmpty {
+                    PrinterToolSlotsSection(toolSlots: printer.toolSlots)
+                        .padding(.horizontal, 16)
+                }
+
                 if !printer.nozzleRack.isEmpty {
                     PrinterNozzleRackSection(nozzleRack: printer.nozzleRack)
                         .padding(.horizontal, 16)
@@ -1048,6 +1053,61 @@ struct PrinterNozzleRackSection: View {
                 }
             }
         }
+    }
+}
+
+/// The tools of a multi-tool Klipper printer: which one is active, its nozzle, and what its
+/// sensors say about filament and docking (a sensor the machine lacks shows nothing).
+struct PrinterToolSlotsSection: View {
+    var toolSlots: [ToolSlot]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Tools", comment: "Section title: the tools (toolheads) of a multi-tool printer").sectionEyebrow()
+            FlowLayout(spacing: 8, rowSpacing: 8) {
+                ForEach(toolSlots) { slot in
+                    ToolSlotChip(slot: slot)
+                }
+            }
+        }
+    }
+}
+
+private struct ToolSlotChip: View {
+    var slot: ToolSlot
+
+    private var detail: String {
+        var parts: [String] = []
+        if !slot.nozzleDiameter.isEmpty { parts.append("\(slot.nozzleDiameter) mm") }
+        if slot.isActive { parts.append(String(localized: "Active", comment: "Tool chip: this tool is the one printing")) }
+        if slot.isDocked == true { parts.append(String(localized: "Docked", comment: "Tool chip: this tool is parked in its dock")) }
+        if let present = slot.filamentPresent {
+            parts.append(present
+                ? String(localized: "Filament loaded", comment: "Tool chip: filament detected at this tool")
+                : String(localized: "No filament", comment: "Tool chip: no filament detected at this tool"))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("T\(slot.id)")
+                .ncFont(size: 14, weight: .semibold, relativeTo: .subheadline)
+                .foregroundStyle(.white)
+            if !detail.isEmpty {
+                Text(detail)
+                    .ncFont(size: 11, relativeTo: .caption)
+                    .foregroundStyle(NCColor.textTertiary)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .glassCard()
+        .overlay(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(slot.isActive ? NCColor.accent : .clear, lineWidth: 1.5)
+        )
+        .accessibilityElement(children: .combine)
     }
 }
 

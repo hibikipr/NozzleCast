@@ -64,6 +64,26 @@ nonisolated struct BambuddyNozzleDTO: Codable, Sendable {
     var nozzleDiameter: String
 }
 
+/// One tool of a multi-tool Klipper printer (PrintBuddy's `tool_slots`, e.g. a Snapmaker U1). Every
+/// field is optional: the server builds them from whatever sensors the machine has.
+nonisolated struct BambuddyToolSlotDTO: Codable, Sendable {
+    var id: Int
+    var extruder: String?
+    var nozzleDiameter: String?
+    var active: Bool?
+    var filamentPresent: Bool?
+    var docked: Bool?
+    var pathPresent: Bool?
+}
+
+/// An archived print as `GET /archives/` lists it, newest first — only what choosing its thumbnail needs.
+nonisolated struct BambuddyArchiveSummaryDTO: Codable, Sendable {
+    var id: Int
+    var filename: String?
+    var printName: String?
+    var thumbnailPath: String?
+}
+
 nonisolated struct BambuddyNozzleRackSlotDTO: Codable, Sendable {
     var id: Int
     var nozzleDiameter: String
@@ -96,6 +116,8 @@ nonisolated struct BambuddyStatusDTO: Codable, Sendable {
     var hmsErrors: [BambuddyHMSErrorDTO]?
     var nozzles: [BambuddyNozzleDTO]?
     var nozzleRack: [BambuddyNozzleRackSlotDTO]?
+    /// PrintBuddy only, and only for a Klipper machine with more than one extruder.
+    var toolSlots: [BambuddyToolSlotDTO]?
     /// AMS/HT unit id (as a string key) -> "A" (left nozzle) or "B" (right nozzle).
     var amsSwitchInlet: [String: String]?
     var coolingFanSpeed: Int?
@@ -960,6 +982,15 @@ nonisolated struct BambuddyAPIClient: Sendable {
     /// The plate thumbnail saved with a print-log row. 404 when the print was archived without one.
     func printLogThumbnailData(entryID: Int) async throws -> Data {
         try await send("/api/v1/print-log/\(entryID)/thumbnail")
+    }
+
+    /// The printer's newest archived prints. PrintBuddy archives a Klipper/Prusa print when it starts
+    /// and keeps the slicer's thumbnail on it.
+    func recentArchives(printerID: Int, limit: Int = 10) async throws -> [BambuddyArchiveSummaryDTO] {
+        try await get("/api/v1/archives/", query: [
+            URLQueryItem(name: "printer_id", value: String(printerID)),
+            URLQueryItem(name: "limit", value: String(limit)),
+        ])
     }
 
     func archiveThumbnailData(archiveID: Int) async throws -> Data {
