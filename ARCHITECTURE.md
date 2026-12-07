@@ -402,7 +402,11 @@ per printer instead: PrintBuddy sends a `provider` on each printer, mapped to
 `Printer.isBambuProvider` (a missing value means Bambu), so Bambu printers on a PrintBuddy server
 keep it. A 404 from `/printers/{id}/cover` is remembered per printer for the connection as "no cover"; the Live
 Activity then shows no image and never falls back to the live camera snapshot. Klipper, Prusa and
-OctoPrint-specific labels and icons are deliberately not handled.
+OctoPrint-specific labels are deliberately not handled. Printer images are 640x640 PNGs (`Printer*`
+imagesets, animated by `PrinterArtGeometry`). Bambu models have their own; other printers get one of three
+original stand-ins (`PrinterGeneric`, `PrinterCoreXY`, `PrinterCartesian`, drawn by
+`design/printer-art/generate_printer_art.py`) chosen by `AppStore.assetName(forModel:provider:)`, and
+an unrecognised model always falls back to `PrinterGeneric` rather than the system printer glyph.
 
 ## Siri, App Intents & Spotlight
 

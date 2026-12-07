@@ -975,7 +975,10 @@ final class AppStore: @unchecked Sendable {
 
     // MARK: - Mapping
 
-    private static func assetName(forModel model: String) -> String? {
+    /// The model's image. Bambu models have their own art; anything else gets a stylised
+    /// stand-in picked by the server's provider and the model name, and a printer nobody
+    /// recognises gets the generic one, so every printer has a picture.
+    static func assetName(forModel model: String, provider: String? = nil) -> String {
         let m = model.uppercased()
         if m.contains("X1C") || m.contains("X1 CARBON") { return "PrinterX1C" }
         if m.contains("X1E") { return "PrinterX1E" }
@@ -990,7 +993,21 @@ final class AppStore: @unchecked Sendable {
         if m.contains("X2D") { return "PrinterX2D" }
         if m.contains("A2L") { return "PrinterA2L" }
         if m == "A1" { return "PrinterA1" }
-        return nil
+
+        let enclosedHints = ["VORON", "CORE ONE", "COREONE", "CENTAURI", "TRIDENT", "RATRIG", "ENCLOSED"]
+        let openHints = ["MK3", "MK4", "MK2", "MINI", "ENDER", "NEPTUNE", "SIDEWINDER", "CR-", "CR10", "ARTILLERY", "ANYCUBIC", "KOBRA"]
+        let isEnclosed = enclosedHints.contains { m.contains($0) }
+        let isOpen = openHints.contains { m.contains($0) }
+        switch provider?.lowercased() {
+        case "moonraker":
+            return isOpen && !isEnclosed ? "PrinterCartesian" : "PrinterCoreXY"
+        case "prusalink", "prusaconnect", "octoprint":
+            return isEnclosed ? "PrinterCoreXY" : "PrinterCartesian"
+        default:
+            if isEnclosed { return "PrinterCoreXY" }
+            if isOpen { return "PrinterCartesian" }
+            return "PrinterGeneric"
+        }
     }
 
     /// Everything fetched alongside the core status call for one printer, each independently
@@ -1162,7 +1179,7 @@ final class AppStore: @unchecked Sendable {
             id: id,
             name: dto.name,
             model: dto.model,
-            imageAssetName: assetName(forModel: dto.model),
+            imageAssetName: assetName(forModel: dto.model, provider: dto.provider),
             state: state,
             jobPhase: mapJobPhase(status),
             jobFileName: (job?.isEmpty == false) ? job : nil,
