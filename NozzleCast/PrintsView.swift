@@ -329,7 +329,7 @@ private struct QueueRow: View {
                         .padding(.top, 4)
                     }
                 }
-                if let preheat {
+                if let preheat, store.serverFlavor != .printbuddy {
                     Button {
                         store.startQueuePreheatNow(preheat.queueItemID)
                     } label: {

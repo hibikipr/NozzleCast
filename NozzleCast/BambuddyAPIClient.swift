@@ -696,6 +696,17 @@ nonisolated struct BambuddyAPIClient: Sendable {
         try await get("/api/v1/auth/me")
     }
 
+    /// Probes the unauthenticated version route to tell Bambuddy from a PrintBuddy fork. Never
+    /// throws: a missing route (404), network failure or undecodable body all mean `.bambuddy`.
+    func serverFlavor() async -> ServerFlavor {
+        do {
+            let dto: ServerVersionDTO = try await get("/api/v1/updates/version")
+            return ServerFlavor.detect(repo: dto.repo)
+        } catch {
+            return .bambuddy
+        }
+    }
+
     func printers() async throws -> [BambuddyPrinterDTO] {
         try await get("/api/v1/printers/")
     }

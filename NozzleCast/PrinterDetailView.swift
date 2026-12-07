@@ -993,13 +993,16 @@ struct PrinterAMSSection: View {
                             }
                             .buttonStyle(.plain)
                             .contextMenu {
-                                Button {
-                                    store.rereadRFID(printerID: printerID, amsIndex: tray.amsIndex, trayIndex: tray.trayIndex)
-                                } label: {
-                                    Label("Re-read RFID", systemImage: "wave.3.right")
+                                // The slot refresh route is Bambu-only; PrintBuddy has none.
+                                if store.serverFlavor != .printbuddy {
+                                    Button {
+                                        store.rereadRFID(printerID: printerID, amsIndex: tray.amsIndex, trayIndex: tray.trayIndex)
+                                    } label: {
+                                        Label("Re-read RFID", systemImage: "wave.3.right")
+                                    }
+                                    // Refused by the printer without Developer LAN mode.
+                                    .disabled(store.printer(printerID)?.lacksDeveloperMode == true)
                                 }
-                                // Refused by the printer without Developer LAN mode.
-                                .disabled(store.printer(printerID)?.lacksDeveloperMode == true)
                             }
                         }
                     }

@@ -168,6 +168,11 @@ final class AppStore: @unchecked Sendable {
     /// Spoolman can't store (`EditSpoolSheet`).
     private(set) var inventoryBackend: InventoryBackend = .builtIn
 
+    /// Bambuddy or a PrintBuddy fork. Probed once per connection (when the server URL or API key
+    /// changes), not on every refresh; reset to `.bambuddy` with the server-scoped caches and for
+    /// demo data.
+    private(set) var serverFlavor: ServerFlavor = .bambuddy
+
     func loadMockData() {
         cachedMetadataServerKey = nil
         resetServerScopedCaches()
@@ -505,7 +510,7 @@ final class AppStore: @unchecked Sendable {
     private func performRefresh(mode: RefreshMode) async {
         guard let unconfiguredClient = client else { return }
         let serverKey = "\(unconfiguredClient.baseURL.absoluteString)|\(unconfiguredClient.apiKey)"
-        resetServerScopedCachesIfNeeded(serverKey: serverKey)
+        resetServerScopedCachesIfNeeded(serverKey: serverKey, probing: unconfiguredClient)
 
         isRefreshing = true
         defer { isRefreshing = false }
@@ -879,14 +884,22 @@ final class AppStore: @unchecked Sendable {
         }
     }
 
-    private func resetServerScopedCachesIfNeeded(serverKey: String) {
+    private func resetServerScopedCachesIfNeeded(serverKey: String, probing client: BambuddyAPIClient) {
         guard cachedMetadataServerKey != serverKey else { return }
         resetServerScopedCaches()
         cachedMetadataServerKey = serverKey
+        let generation = cacheGeneration
+        Task { [weak self] in
+            let flavor = await client.serverFlavor()
+            // Drop the answer if the connection changed while the probe was in flight.
+            guard let self, generation == self.cacheGeneration else { return }
+            self.serverFlavor = flavor
+        }
     }
 
     private func resetServerScopedCaches() {
         cacheGeneration &+= 1
+        serverFlavor = .bambuddy
         lastInventoryBackendCheckAt = nil
         lastLowStockThresholdFetchAt = nil
         lastLocationsFetchAt = nil
@@ -897,6 +910,7 @@ final class AppStore: @unchecked Sendable {
         colorCatalog = [:]
         locationNames = [:]
         coverFetchFailedJobs = []
+        printersWithoutCover = []
         lastGoodStatuses = [:]
         lastSeenJobNameByPrinterID = [:]
         streamTokenTask = nil
@@ -925,6 +939,11 @@ final class AppStore: @unchecked Sendable {
     }
 
     private var coverFetchFailedJobs: Set<String> = []
+
+    /// Printers whose `/cover` answered 404 on this server connection (a non-Bambu printer on a
+    /// PrintBuddy server has no cover render). Remembered so a refresh doesn't ask again; only a
+    /// 404 is remembered, so network errors still retry. Cleared in `resetServerScopedCaches`.
+    private var printersWithoutCover: Set<String> = []
 
     /// Each printer's last status that loaded, and when. One refresh's /status request failing
     /// reuses it, so a single timeout doesn't show a printing printer as Offline with empty AMS
@@ -1737,8 +1756,21 @@ final class AppStore: @unchecked Sendable {
            let data = await RelayCoverClient.coverImageData(printerName: name, maxPixelSize: maxPixelSize) {
             return data
         }
-        guard let client, let bbID = bambuddyID(printerID) else { return nil }
-        return try? await client.coverImageData(printerID: bbID)
+        guard !printersWithoutCover.contains(printerID),
+              let client, let bbID = bambuddyID(printerID) else { return nil }
+        let generation = cacheGeneration
+        do {
+            return try await client.coverImageData(printerID: bbID)
+        } catch BambuddyAPIError.http(404, _) {
+            // No cover for this printer: not an error, and not worth asking again.
+            if cacheGeneration == generation {
+                printersWithoutCover.insert(printerID)
+            }
+            AppLog.network.debug("no cover render for printer \(printerID, privacy: .public) (404)")
+            return nil
+        } catch {
+            return nil
+        }
     }
 
     /// URL of the printer's live MJPEG camera stream, carrying a (shared, reused) stream token.

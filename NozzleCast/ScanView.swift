@@ -149,6 +149,9 @@ struct ScanView: View {
                 }
                 spoolBuddy.stop()
             }
+            .onChange(of: store.serverFlavor, initial: true) { _, flavor in
+                if flavor == .printbuddy, mode == .spoolBuddy { mode = .barcode }
+            }
             .onChange(of: mode) { _, newMode in
                 lookupTask?.cancel()
                 lookupTask = nil
@@ -255,7 +258,7 @@ struct ScanView: View {
             }
 
             HStack(spacing: 2) {
-                ForEach(ScanMode.allCases, id: \.self) { m in
+                ForEach(ScanMode.allCases.filter { $0 != .spoolBuddy || store.serverFlavor != .printbuddy }, id: \.self) { m in
                     Button {
                         mode = m
                     } label: {

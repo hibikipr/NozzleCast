@@ -704,3 +704,28 @@ enum RackAMS: Equatable {
         }
     }
 }
+
+// MARK: - Server flavor
+
+/// Which server family the app is talking to: upstream Bambuddy or the PrintBuddy fork.
+nonisolated enum ServerFlavor: Equatable, Sendable {
+    case bambuddy
+    case printbuddy
+
+    /// `repo` as reported by `GET /api/v1/updates/version`. Only an exact (case-insensitive)
+    /// match on the PrintBuddy repo counts; a missing or unknown value is Bambuddy.
+    static func detect(repo: String?) -> ServerFlavor {
+        guard let repo else { return .bambuddy }
+        let normalized = repo.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return normalized == "vmhomelab/printbuddy" ? .printbuddy : .bambuddy
+    }
+}
+
+/// `GET /api/v1/updates/version` (unauthenticated). Older servers may lack the route or fields.
+nonisolated struct ServerVersionDTO: Decodable, Sendable {
+    var version: String?
+    var displayVersion: String?
+    var sourceRef: String?
+    var sourceRefShort: String?
+    var repo: String?
+}

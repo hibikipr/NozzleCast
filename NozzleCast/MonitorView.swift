@@ -548,18 +548,20 @@ struct PrinterCard: View {
                 .ncFont(size: 12, relativeTo: .caption)
                 .foregroundStyle(NCColor.textSecondary)
             }
-            Button {
-                store.startQueuePreheatNow(preheat.queueItemID)
-            } label: {
-                Label("Start now", systemImage: "play.fill")
-                    .ncFont(size: 13, weight: .semibold, relativeTo: .footnote)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 7)
-                    .background(Capsule().fill(NCColor.accent))
-                    .foregroundStyle(NCColor.onAccent)
+            if store.serverFlavor != .printbuddy {
+                Button {
+                    store.startQueuePreheatNow(preheat.queueItemID)
+                } label: {
+                    Label("Start now", systemImage: "play.fill")
+                        .ncFont(size: 13, weight: .semibold, relativeTo: .footnote)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 7)
+                        .background(Capsule().fill(NCColor.accent))
+                        .foregroundStyle(NCColor.onAccent)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 2)
             }
-            .buttonStyle(.plain)
-            .padding(.top, 2)
         }
     }
 
