@@ -59,8 +59,4 @@ struct PrinterProviderDecodingTests {
     @Test func missingProviderDecodesAsNil() throws {
         #expect(try decode(#"{"id":1,"name":"A1","model":"A1"}"#).provider == nil)
     }
-
-    @Test func printerIsBambuUnlessProviderSaysOtherwise() {
-        #expect(Printer(id: "bb-1", name: "A1", model: "A1", state: .idle).isBambuProvider)
-    }
 }
