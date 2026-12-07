@@ -1001,8 +1001,8 @@ final class AppStore: @unchecked Sendable {
         if m.contains("SL1") { return "PrinterGeneric" } // a resin printer, not a filament one
         let enclosed = ["VORON", "CORE ONE", "CENTAURI", "CREALITY K1", "CREALITY K2", "SNAPMAKER"]
         let open = ["MK3", "MK4", "XL", "MINI", "ENDER", "CR-10", "NEPTUNE"]
-        if enclosed.contains { m.contains($0) } { return "PrinterCoreXY" }
-        if open.contains { m.contains($0) } { return "PrinterCartesian" }
+        if enclosed.contains(where: { m.contains($0) }) { return "PrinterCoreXY" }
+        if open.contains(where: { m.contains($0) }) { return "PrinterCartesian" }
         if m.contains("GENERIC FDM") { return "PrinterGeneric" }
         switch provider?.lowercased() {
         case "klipper", "mainsail", "fluidd", "moonraker", "elegoo_sdcp": return "PrinterCoreXY"
