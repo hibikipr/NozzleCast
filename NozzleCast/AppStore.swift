@@ -1187,6 +1187,7 @@ final class AppStore: @unchecked Sendable {
             queuePreheat: Self.mapQueuePreheat(status?.queuePreheat),
             activeTrayID: (state == .printing || state == .paused) ? status?.trayNow.flatMap { $0 == 255 ? nil : $0 } : nil,
             lacksDeveloperMode: status?.developerMode == false,
+            isBambuProvider: dto.provider == nil || dto.provider?.lowercased() == "bambu",
             nozzles: nozzles,
             nozzleRack: nozzleRack,
             totalPrintHours: extras.maintenance?.totalPrintHours,

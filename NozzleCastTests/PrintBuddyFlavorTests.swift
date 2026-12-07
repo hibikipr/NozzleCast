@@ -45,3 +45,22 @@ struct ServerVersionDecodingTests {
         #expect(ServerFlavor.detect(repo: versionOnly.repo) == .bambuddy)
     }
 }
+
+/// PrintBuddy adds `provider` to each printer; Bambuddy doesn't send it, and nil means Bambu.
+struct PrinterProviderDecodingTests {
+    private func decode(_ json: String) throws -> BambuddyPrinterDTO {
+        try BambuddyAPIClient.makeDecoder().decode(BambuddyPrinterDTO.self, from: Data(json.utf8))
+    }
+
+    @Test func readsProviderWhenPresent() throws {
+        #expect(try decode(#"{"id":2,"name":"Voron","model":"Voron 2.4","provider":"moonraker"}"#).provider == "moonraker")
+    }
+
+    @Test func missingProviderDecodesAsNil() throws {
+        #expect(try decode(#"{"id":1,"name":"A1","model":"A1"}"#).provider == nil)
+    }
+
+    @Test func printerIsBambuUnlessProviderSaysOtherwise() {
+        #expect(Printer(id: "bb-1", name: "A1", model: "A1", state: .idle).isBambuProvider)
+    }
+}

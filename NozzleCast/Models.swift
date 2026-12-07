@@ -296,6 +296,9 @@ struct Printer: Identifiable, Equatable {
     /// letting them fail silently. Unknown (not reported) stays false: nothing is disabled on a
     /// guess.
     var lacksDeveloperMode: Bool = false
+    /// False for a PrintBuddy printer that isn't a Bambu Lab one (Klipper, Prusa, ...), which has
+    /// no AMS slot refresh and the other Bambu-only controls. Bambuddy never sets it.
+    var isBambuProvider: Bool = true
 
     /// Nozzle type/diameter per installed nozzle, ordered left-to-right on dual-nozzle printers.
     var nozzles: [NozzleInfo] = []
@@ -348,6 +351,7 @@ struct Printer: Identifiable, Equatable {
         queuePreheat: QueuePreheat? = nil,
         activeTrayID: Int? = nil,
         lacksDeveloperMode: Bool = false,
+        isBambuProvider: Bool = true,
         nozzles: [NozzleInfo] = [],
         nozzleRack: [NozzleRackSlot] = [],
         totalPrintHours: Double? = nil,
@@ -387,6 +391,7 @@ struct Printer: Identifiable, Equatable {
         self.queuePreheat = queuePreheat
         self.activeTrayID = activeTrayID
         self.lacksDeveloperMode = lacksDeveloperMode
+        self.isBambuProvider = isBambuProvider
         self.nozzles = nozzles
         self.nozzleRack = nozzleRack
         self.totalPrintHours = totalPrintHours

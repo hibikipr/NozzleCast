@@ -12,6 +12,9 @@ nonisolated struct BambuddyPrinterDTO: Codable, Sendable {
     var id: Int
     var name: String
     var model: String
+    /// PrintBuddy's printer provider ("bambu", "moonraker", "prusalink", ...). Bambuddy doesn't
+    /// send it, and nil means a Bambu printer.
+    var provider: String?
 }
 
 nonisolated struct BambuddyTemperaturesDTO: Codable, Sendable {

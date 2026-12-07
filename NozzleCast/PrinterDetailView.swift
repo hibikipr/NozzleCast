@@ -993,8 +993,9 @@ struct PrinterAMSSection: View {
                             }
                             .buttonStyle(.plain)
                             .contextMenu {
-                                // The slot refresh route is Bambu-only; PrintBuddy has none.
-                                if store.serverFlavor != .printbuddy {
+                                // The slot refresh route is Bambu-only: a PrintBuddy server has no AMS
+                                // behind its Klipper or Prusa printers (Bambu ones keep it).
+                                if store.printer(printerID)?.isBambuProvider != false {
                                     Button {
                                         store.rereadRFID(printerID: printerID, amsIndex: tray.amsIndex, trayIndex: tray.trayIndex)
                                     } label: {
