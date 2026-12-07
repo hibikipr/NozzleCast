@@ -390,6 +390,20 @@ slot. So:
   listens to Bambuddy's WebSocket event stream for live **SpoolBuddy** NFC tag events to scan and
   link spools interactively.
 
+## PrintBuddy servers (graceful degradation)
+
+NozzleCast targets Bambuddy. The PrintBuddy fork (`vmhomelab/Printbuddy`) is only tolerated, not
+fully supported. `AppStore.serverFlavor` is probed once per connection (server URL or API key
+change) from the unauthenticated `GET /api/v1/updates/version`: `repo == "vmhomelab/Printbuddy"`
+means PrintBuddy, and any failure means Bambuddy. On PrintBuddy the app hides the SpoolBuddy scan
+mode (its routes were removed upstream in the fork) and "Start now" for queue preheat
+(`/queue/{id}/start-now`, Bambuddy 1.3.3). "Re-read RFID" (slot refresh is Bambu-only) is hidden
+per printer instead: PrintBuddy sends a `provider` on each printer, mapped to
+`Printer.isBambuProvider` (a missing value means Bambu), so Bambu printers on a PrintBuddy server
+keep it. A 404 from `/printers/{id}/cover` is remembered per printer for the connection as "no cover"; the Live
+Activity then shows no image and never falls back to the live camera snapshot. Klipper, Prusa and
+OctoPrint-specific labels and icons are deliberately not handled.
+
 ## Siri, App Intents & Spotlight
 
 - **Headless dependency registration & awaitable actions.** `AppDelegate.init()` registers the

@@ -296,6 +296,9 @@ struct Printer: Identifiable, Equatable {
     /// letting them fail silently. Unknown (not reported) stays false: nothing is disabled on a
     /// guess.
     var lacksDeveloperMode: Bool = false
+    /// False for a PrintBuddy printer that isn't a Bambu Lab one (Klipper, Prusa, ...), which has
+    /// no AMS slot refresh and the other Bambu-only controls. Bambuddy never sets it.
+    var isBambuProvider: Bool = true
 
     /// Nozzle type/diameter per installed nozzle, ordered left-to-right on dual-nozzle printers.
     var nozzles: [NozzleInfo] = []
@@ -348,6 +351,7 @@ struct Printer: Identifiable, Equatable {
         queuePreheat: QueuePreheat? = nil,
         activeTrayID: Int? = nil,
         lacksDeveloperMode: Bool = false,
+        isBambuProvider: Bool = true,
         nozzles: [NozzleInfo] = [],
         nozzleRack: [NozzleRackSlot] = [],
         totalPrintHours: Double? = nil,
@@ -387,6 +391,7 @@ struct Printer: Identifiable, Equatable {
         self.queuePreheat = queuePreheat
         self.activeTrayID = activeTrayID
         self.lacksDeveloperMode = lacksDeveloperMode
+        self.isBambuProvider = isBambuProvider
         self.nozzles = nozzles
         self.nozzleRack = nozzleRack
         self.totalPrintHours = totalPrintHours
@@ -703,4 +708,29 @@ enum RackAMS: Equatable {
         case .ams3P: String(localized: "AMS 3P", comment: "Label for the P3C's seven-slot rack AMS")
         }
     }
+}
+
+// MARK: - Server flavor
+
+/// Which server family the app is talking to: upstream Bambuddy or the PrintBuddy fork.
+nonisolated enum ServerFlavor: Equatable, Sendable {
+    case bambuddy
+    case printbuddy
+
+    /// `repo` as reported by `GET /api/v1/updates/version`. Only an exact (case-insensitive)
+    /// match on the PrintBuddy repo counts; a missing or unknown value is Bambuddy.
+    static func detect(repo: String?) -> ServerFlavor {
+        guard let repo else { return .bambuddy }
+        let normalized = repo.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return normalized == "vmhomelab/printbuddy" ? .printbuddy : .bambuddy
+    }
+}
+
+/// `GET /api/v1/updates/version` (unauthenticated). Older servers may lack the route or fields.
+nonisolated struct ServerVersionDTO: Decodable, Sendable {
+    var version: String?
+    var displayVersion: String?
+    var sourceRef: String?
+    var sourceRefShort: String?
+    var repo: String?
 }

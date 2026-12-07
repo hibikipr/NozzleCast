@@ -993,13 +993,17 @@ struct PrinterAMSSection: View {
                             }
                             .buttonStyle(.plain)
                             .contextMenu {
-                                Button {
-                                    store.rereadRFID(printerID: printerID, amsIndex: tray.amsIndex, trayIndex: tray.trayIndex)
-                                } label: {
-                                    Label("Re-read RFID", systemImage: "wave.3.right")
+                                // The slot refresh route is Bambu-only: a PrintBuddy server has no AMS
+                                // behind its Klipper or Prusa printers (Bambu ones keep it).
+                                if store.printer(printerID)?.isBambuProvider != false {
+                                    Button {
+                                        store.rereadRFID(printerID: printerID, amsIndex: tray.amsIndex, trayIndex: tray.trayIndex)
+                                    } label: {
+                                        Label("Re-read RFID", systemImage: "wave.3.right")
+                                    }
+                                    // Refused by the printer without Developer LAN mode.
+                                    .disabled(store.printer(printerID)?.lacksDeveloperMode == true)
                                 }
-                                // Refused by the printer without Developer LAN mode.
-                                .disabled(store.printer(printerID)?.lacksDeveloperMode == true)
                             }
                         }
                     }
