@@ -992,21 +992,22 @@ final class AppStore: @unchecked Sendable {
         if m.contains("H2D") { return "PrinterH2D" }
         if m.contains("X2D") { return "PrinterX2D" }
         if m.contains("A2L") { return "PrinterA2L" }
-        if m == "A1" { return "PrinterA1" }
+        if m == "A1" || m == "A1 F" || m == "A1 MINI" { return "PrinterA1" }
+        if m == "X1" { return "PrinterX1C" }
 
-        let enclosedHints = ["VORON", "CORE ONE", "COREONE", "CENTAURI", "TRIDENT", "RATRIG", "ENCLOSED"]
-        let openHints = ["MK3", "MK4", "MK2", "MINI", "ENDER", "NEPTUNE", "SIDEWINDER", "CR-", "CR10", "ARTILLERY", "ANYCUBIC", "KOBRA"]
-        let isEnclosed = enclosedHints.contains { m.contains($0) }
-        let isOpen = openHints.contains { m.contains($0) }
+        // PrintBuddy's model list (frontend/src/utils/printerModels.ts) is free text with these
+        // suggestions, and a non-Bambu printer's model may be empty. Its providers are "klipper",
+        // "mainsail", "fluidd" (all Moonraker), "prusalink", "prusaconnect", "elegoo_sdcp", "octoprint".
+        if m.contains("SL1") { return "PrinterGeneric" } // a resin printer, not a filament one
+        let enclosed = ["VORON", "CORE ONE", "CENTAURI", "CREALITY K1", "CREALITY K2", "SNAPMAKER"]
+        let open = ["MK3", "MK4", "XL", "MINI", "ENDER", "CR-10", "NEPTUNE"]
+        if enclosed.contains { m.contains($0) } { return "PrinterCoreXY" }
+        if open.contains { m.contains($0) } { return "PrinterCartesian" }
+        if m.contains("GENERIC FDM") { return "PrinterGeneric" }
         switch provider?.lowercased() {
-        case "moonraker":
-            return isOpen && !isEnclosed ? "PrinterCartesian" : "PrinterCoreXY"
-        case "prusalink", "prusaconnect", "octoprint":
-            return isEnclosed ? "PrinterCoreXY" : "PrinterCartesian"
-        default:
-            if isEnclosed { return "PrinterCoreXY" }
-            if isOpen { return "PrinterCartesian" }
-            return "PrinterGeneric"
+        case "klipper", "mainsail", "fluidd", "moonraker", "elegoo_sdcp": return "PrinterCoreXY"
+        case "prusalink", "prusaconnect", "octoprint": return "PrinterCartesian"
+        default: return "PrinterGeneric"
         }
     }
 
