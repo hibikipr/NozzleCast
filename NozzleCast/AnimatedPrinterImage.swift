@@ -156,7 +156,7 @@ struct PrinterArtGeometry {
         case "PrinterP1P": p1p
         case "PrinterH3C": h3c
         case "PrinterP3C": p3c
-        case "PrinterGeneric": narrowColored(window: "#484D56", rail: "#89909B", stripBase: "#E4E6EA", screenBase: "#3A3F49")
+        case "PrinterGeneric": narrowColored(window: "#4A4640", rail: "#968D7E", stripBase: "#E3D9C6", screenBase: "#3A3F49")
         case "PrinterCoreXY": narrowColored(window: "#3B424E", rail: "#7A8392", stripBase: "#343841", screenBase: "#14181F")
         case "PrinterCartesian": narrowColored(window: "#E9EBEF", rail: "#979EA8", stripBase: "#C4C9D1", screenBase: "#3A3F49")
         case "PrinterA1": openFrame(strip: CGRect(x: 551, y: 381, width: 70, height: 32))

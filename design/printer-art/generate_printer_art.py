@@ -66,16 +66,17 @@ def display(c, body, edge):
 
 
 def generic(c):
-    # Neutral enclosed printer: silver body, dark chamber, no model-specific details.
-    c.rr((62, 92, 578, 545), 48, '#E4E6EA', '#8A909C', 3)
-    c.rr((90, 115, 550, 168), 26, '#CDD1D8')
+    # Neutral enclosed printer, in warm sand with a warm dark chamber so it can't be mistaken for a
+    # silver Bambu model; no model-specific details.
+    c.rr((62, 92, 578, 545), 48, '#E3D9C6', '#A39579', 3)
+    c.rr((90, 115, 550, 168), 26, '#CFC3AB')
     display(c, '#3A3F49', '#2A2E36')
-    c.rr((119, 190, 520, 490), 26, '#484D56')
-    c.rr((138, 275, 501, 287), 6, '#89909B')
+    c.rr((119, 190, 520, 490), 26, '#4A4640')
+    c.rr((138, 275, 501, 287), 6, '#968D7E')
     head(c)
-    c.rr((486, 270, 494, 330), 4, '#C9CED6')  # door handle
+    c.rr((486, 270, 494, 330), 4, '#D8CDB8')  # door handle
     side_light(c)
-    feet(c, '#9AA1AD')
+    feet(c, '#AFA38B')
 
 
 def corexy(c):
