@@ -975,7 +975,10 @@ final class AppStore: @unchecked Sendable {
 
     // MARK: - Mapping
 
-    private static func assetName(forModel model: String) -> String? {
+    /// The model's image. Bambu models have their own art; anything else gets a stylised
+    /// stand-in picked by the server's provider and the model name, and a printer nobody
+    /// recognises gets the generic one, so every printer has a picture.
+    static func assetName(forModel model: String, provider: String? = nil) -> String {
         let m = model.uppercased()
         if m.contains("X1C") || m.contains("X1 CARBON") { return "PrinterX1C" }
         if m.contains("X1E") { return "PrinterX1E" }
@@ -989,8 +992,36 @@ final class AppStore: @unchecked Sendable {
         if m.contains("H2D") { return "PrinterH2D" }
         if m.contains("X2D") { return "PrinterX2D" }
         if m.contains("A2L") { return "PrinterA2L" }
-        if m == "A1" { return "PrinterA1" }
-        return nil
+        if m == "A1" || m == "A1 F" || m == "A1 MINI" { return "PrinterA1" }
+        if m == "X1" { return "PrinterX1C" }
+
+        // PrintBuddy's model list (frontend/src/utils/printerModels.ts) is free text with these
+        // suggestions, and a non-Bambu printer's model may be empty. Its providers are "klipper",
+        // "mainsail", "fluidd" (all Moonraker), "prusalink", "prusaconnect", "elegoo_sdcp", "octoprint".
+        if m.contains("SL1") { return "PrinterGeneric" } // a resin printer, not a filament one
+        let enclosed = ["VORON", "CORE ONE", "CENTAURI", "CREALITY K1", "CREALITY K2", "SNAPMAKER"]
+        let open = ["MK3", "MK4", "XL", "MINI", "ENDER", "CR-10", "NEPTUNE"]
+        if enclosed.contains(where: { m.contains($0) }) { return "PrinterCoreXY" }
+        if open.contains(where: { m.contains($0) }) { return "PrinterCartesian" }
+        if m.contains("GENERIC FDM") { return "PrinterGeneric" }
+        switch provider?.lowercased() {
+        case "klipper", "mainsail", "fluidd", "moonraker", "elegoo_sdcp": return "PrinterCoreXY"
+        case "prusalink", "prusaconnect", "octoprint": return "PrinterCartesian"
+        default: return "PrinterGeneric"
+        }
+    }
+
+    /// PrintBuddy's `tool_slots` for a multi-tool Klipper machine, ordered by tool number.
+    static func mapToolSlots(_ dtos: [BambuddyToolSlotDTO]?) -> [ToolSlot] {
+        (dtos ?? []).sorted { $0.id < $1.id }.map {
+            ToolSlot(
+                id: $0.id,
+                nozzleDiameter: $0.nozzleDiameter ?? "",
+                isActive: $0.active ?? false,
+                filamentPresent: $0.filamentPresent,
+                isDocked: $0.docked
+            )
+        }
     }
 
     /// Everything fetched alongside the core status call for one printer, each independently
@@ -1137,6 +1168,8 @@ final class AppStore: @unchecked Sendable {
             )
         }
 
+        let toolSlots: [ToolSlot] = Self.mapToolSlots(status?.toolSlots)
+
         var smartPlug: SmartPlugInfo?
         if let plug = extras.smartPlug {
             smartPlug = SmartPlugInfo(
@@ -1162,7 +1195,7 @@ final class AppStore: @unchecked Sendable {
             id: id,
             name: dto.name,
             model: dto.model,
-            imageAssetName: assetName(forModel: dto.model),
+            imageAssetName: assetName(forModel: dto.model, provider: dto.provider),
             state: state,
             jobPhase: mapJobPhase(status),
             jobFileName: (job?.isEmpty == false) ? job : nil,
@@ -1190,6 +1223,7 @@ final class AppStore: @unchecked Sendable {
             isBambuProvider: dto.provider == nil || dto.provider?.lowercased() == "bambu",
             nozzles: nozzles,
             nozzleRack: nozzleRack,
+            toolSlots: toolSlots,
             totalPrintHours: extras.maintenance?.totalPrintHours,
             maintenanceOK: extras.maintenance.map { $0.dueCount == 0 && $0.warningCount == 0 },
             maintenanceTasks: (extras.maintenance?.maintenanceItems ?? []).filter(\.enabled).map(Self.mapMaintenanceTask).sorted(by: Self.isMoreUrgent),
@@ -1759,6 +1793,11 @@ final class AppStore: @unchecked Sendable {
         }
         guard !printersWithoutCover.contains(printerID),
               let client, let bbID = bambuddyID(printerID) else { return nil }
+        // A Klipper/Prusa/... printer on PrintBuddy never has a `/cover` (that renders a Bambu 3MF),
+        // so don't ask: use the slicer thumbnail PrintBuddy saved on the print's archive.
+        if printer(printerID)?.isBambuProvider == false {
+            return await archiveThumbnailCoverData(printerID: printerID, bambuddyID: bbID, using: client)
+        }
         let generation = cacheGeneration
         do {
             return try await client.coverImageData(printerID: bbID)
@@ -1770,6 +1809,23 @@ final class AppStore: @unchecked Sendable {
             AppLog.network.debug("no cover render for printer \(printerID, privacy: .public) (404)")
             return nil
         } catch {
+            return nil
+        }
+    }
+
+    /// The slicer thumbnail of the archive for this printer's running job (its last print when idle).
+    /// Never the camera: a thumbnail is the job's picture, same as a Bambu cover render.
+    private func archiveThumbnailCoverData(printerID: String, bambuddyID bbID: Int, using client: BambuddyAPIClient) async -> Data? {
+        let job = printer(printerID)?.jobFileName
+        do {
+            let archives = try await client.recentArchives(printerID: bbID)
+            let candidates = archives.map {
+                ArchiveCoverCandidate(id: $0.id, name: $0.printName ?? $0.filename ?? "", hasThumbnail: $0.thumbnailPath != nil)
+            }
+            guard let archiveID = ArchiveCoverMatcher.pick(candidates, jobName: job) else { return nil }
+            return try await client.archiveThumbnailData(archiveID: archiveID)
+        } catch {
+            AppLog.network.debug("no archive thumbnail for printer \(printerID, privacy: .public)")
             return nil
         }
     }

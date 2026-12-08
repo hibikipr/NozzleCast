@@ -16,7 +16,7 @@ enum PrinterArtBackdrop {
         blue: Double(CoverImageProcessing.backdropLight.blue) / 255
     )
 
-    /// Precomputed via `CoverImageProcessing.backdrop(forRender:)` for all 13 bundled `Printer*`
+    /// Precomputed via `CoverImageProcessing.backdrop(forRender:)` for all 16 bundled `Printer*`
     /// assets so `color(for:)` is an instant O(1) lookup with zero main-thread pixel scans.
     private static var cache: [String: Color] = [
         "PrinterA1": darkBackdrop,
@@ -32,6 +32,10 @@ enum PrinterArtBackdrop {
         "PrinterX1C": darkBackdrop,
         "PrinterX1E": lightBackdrop,
         "PrinterX2D": darkBackdrop,
+        // Non-Bambu art (design/printer-art): a silver body, a dark body, a light open frame.
+        "PrinterGeneric": darkBackdrop,
+        "PrinterCoreXY": lightBackdrop,
+        "PrinterCartesian": darkBackdrop,
     ]
 
     static func color(for assetName: String?) -> Color {
@@ -152,6 +156,9 @@ struct PrinterArtGeometry {
         case "PrinterP1P": p1p
         case "PrinterH3C": h3c
         case "PrinterP3C": p3c
+        case "PrinterGeneric": narrowColored(window: "#4A4640", rail: "#968D7E", stripBase: "#E3D9C6", screenBase: "#3A3F49")
+        case "PrinterCoreXY": narrowColored(window: "#3B424E", rail: "#7A8392", stripBase: "#343841", screenBase: "#14181F")
+        case "PrinterCartesian": narrowColored(window: "#E9EBEF", rail: "#979EA8", stripBase: "#C4C9D1", screenBase: "#3A3F49")
         case "PrinterA1": openFrame(strip: CGRect(x: 551, y: 381, width: 70, height: 32))
         case "PrinterA2L": openFrame(strip: CGRect(x: 591, y: 381, width: 49, height: 32))
         default: nil
@@ -226,6 +233,17 @@ struct PrinterArtGeometry {
     /// H2-series: a 500px-wide chamber, rail from x 88 to 551.
     private static func wide(heads: [CGRect], strip: CGRect, greyBody: Bool) -> PrinterArtGeometry {
         enclosed(heads: heads, railX: 88...551, windowX: 69...570, screenX: 61, strip: strip, greyBody: greyBody)
+    }
+
+    /// The non-Bambu art (generic, CoreXY, cartesian) is drawn on the same layout as the P-series, so
+    /// it shares that geometry and differs only in the flat colours beneath the moving parts.
+    private static func narrowColored(window: String, rail: String, stripBase: String, screenBase: String) -> PrinterArtGeometry {
+        var geometry = narrow(strip: CGRect(x: 541, y: 213, width: 8, height: 138), greyBody: false)
+        geometry.windowColor = Color(hex: window)
+        geometry.railColor = Color(hex: rail)
+        geometry.stripBase = Color(hex: stripBase)
+        geometry.screenBase = Color(hex: screenBase)
+        return geometry
     }
 
     /// P-, X1- and X2-series: a 400px-wide chamber, rail from x 138 to 501.
@@ -452,7 +470,7 @@ private struct PrinterArtLayers: View {
 #Preview("Every status") {
     ScrollView {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 110))], spacing: 16) {
-            ForEach(["PrinterH2C", "PrinterH3C", "PrinterP3C", "PrinterH2D", "PrinterP1S", "PrinterA1"], id: \.self) { asset in
+            ForEach(["PrinterH2C", "PrinterH3C", "PrinterP3C", "PrinterH2D", "PrinterP1S", "PrinterA1", "PrinterGeneric", "PrinterCoreXY", "PrinterCartesian"], id: \.self) { asset in
                 ForEach(PrinterState.allCases, id: \.self) { state in
                     VStack {
                         AnimatedPrinterImage(assetName: asset, state: state)
