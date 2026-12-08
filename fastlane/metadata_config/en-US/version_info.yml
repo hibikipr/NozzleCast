@@ -30,40 +30,40 @@ description: |-
   NozzleCast talks directly to your self-hosted server's API. Live Activity push updates go through a small relay you run yourself (nozzlecast-relay, open source). There is no NozzleCast account and no NozzleCast server in between — your printer data stays on your own infrastructure.
 
   Requires an existing compatible self-hosted printer management server on your network. Live Activities and Lock Screen push updates require the optional nozzlecast-relay component.
-keywords: bambu,3d printing,filament,ams,print farm,live activity,x1c,p1s,h3c,p3c,spool,widget,inventory
-promotional_text: Now supports the Bambu Lab P3C and H3C with their AMS, plus Print Anyway for held jobs and Home Screen widgets for print status, AMS colors and filament stock.
+keywords: bambu,3d printing,filament,ams,print farm,live activity,h3c,p3c,spool,widget,inventory,siri,label
+promotional_text: Print spool labels on a NIIMBOT printer, scan one to open its spool, and use Siri and Spotlight with your filament. Now with pictures for non-Bambu printers.
 marketing_url: https://nozzlecast.townsville.cc
 support_url: https://nozzlecast.townsville.cc
 whats_new: |-
-  NEW PRINTERS AND SERVER ALIGNMENT
-  • Bambu Lab P3C support, with its own animated printer picture.
-  • The P3C and H3C rack AMS, and door sensors, now follow your server.
-  • Print Anyway lets you start a staged job your server held over its filament.
+  SPOOL LABELS
+  • Print spool labels on a NIIMBOT label printer over Bluetooth. Set up the printer in Settings, then print from a spool's screen, with an optional QR code, spool number and density setting, a test label and a Print Log. If the printer times out, close the NIIMBOT app, which holds its single Bluetooth connection.
+  • With the QR code off, labels can show the brand's logo (import it once per brand) or the brand name as text. Logo labels haven't been checked on a printer yet, so please report anything that looks off.
+  • Labels no longer print the storage location.
+  • Scanning a label opens a spool card showing the name, number, brand, material, subtype, colour, remaining filament and location. Assign the spool to an AMS slot (a matching slot is suggested), add it to the shopping list, or edit it.
+  • Scanning an empty spool offers one button that archives it and adds it to the shopping list, removing it from its AMS slot first if needed.
+  • The slot picker opens on the slots, marks the suggested one, shows which nozzle each AMS feeds on dual-nozzle printers, and asks before replacing a spool.
+  • Scanning your own label with NozzleCast's scanner opens the spool. An archived spool's label opens it so you can restore it, and a label from an unknown spool shows a message.
 
-  HOME SCREEN WIDGETS
-  • New Print Status widget shows your print like the Lock Screen Live Activity: the model's cover, the printer, the job name and a countdown that ticks on its own.
-  • Small shows one printer, medium adds finish time and temperatures, and large shows two printers.
-  • Choose a printer in Edit Widget, or leave it on automatic to show the print that finishes soonest.
-  • A paused print says Paused, and an idle printer keeps showing its last print and whether it finished, failed or was cancelled.
-  • The AMS Colors widget is redrawn as a spool rack, with each slot in its filament's color and effect, and the slot feeding the current print glows.
-  • New Filament Stock widget for your AMS slots.
-  • The Filament Stock and Print Status widgets now fit on the iPad mini.
-  • Background refresh now updates your printers as well as alerts, so widgets stay current while NozzleCast is closed.
+  SIRI, SHORTCUTS AND SPOTLIGHT
+  • New Siri and Shortcuts actions, Spotlight search for your spools, and on-screen context for Siri.
+  • On-device Apple Intelligence can read filament labels when a scan needs help, and Visual Intelligence can match spools.
+  • Opening a spool from a Spotlight result now works reliably, including when Spotlight launches the app.
 
-  NEW LANGUAGES
-  • NozzleCast is now available in Chinese (Simplified and Traditional), Dutch, French, German, Italian, Japanese, Korean, Polish, Portuguese (Brazil), Russian, Spanish, Swedish, Turkish and Ukrainian.
+  SPOOLS
+  • Add several identical spools at once with the new Quantity stepper in the barcode, label photo and manual forms.
 
-  LABEL PHOTO AND SPOOLS
-  • Label Photo reads filament boxes much better: it looks up barcodes, then the SKU, then the label's own words, and fills in color, subtype, effect and extra colors.
-  • Spools take their finish from the Effect field, as your server does, and Edit Spool has a new Effect picker with a live preview.
-  • Any material can be saved, spelled as your server spells it, so an ASA roll is no longer saved as ABS.
-  • A barcode shared by several spool sizes now picks the right weight.
-  • Spools added or linked from a scanned tag are saved the same way your server saves them itself.
+  QUEUE
+  • Supports Bambuddy 1.3.3: the Monitor card, printer detail and Print Status widget show Preheating or Heat soak with bed temperature and a soak countdown.
+  • A Start now button sends a job without waiting (needs a key with Manage Queue).
+  • Queue rows show each job's label.
 
-  DYNAMIC ISLAND
-  • The time remaining is no longer cut off when another app's Live Activity or a phone call shares the island. It now reads 3h 25m, 25m, or 1m.
+  PRINTBUDDY AND NON-BAMBU PRINTERS
+  • NozzleCast recognises PrintBuddy servers and hides features they don't have, such as SpoolBuddy mode and Start now. Re-read RFID stays on Bambu printers only.
+  • Klipper, Prusa, OctoPrint and Elegoo printers get a matching animated illustration, and unknown models get a neutral one.
+  • A non-Bambu printer's job cover comes from the slicer thumbnail in the printer card and Live Activity.
+  • Multi-tool Klipper printers show each tool's status in printer detail: active tool, nozzle, and loaded or parked filament.
+  • Printer detail shows the model's picture instead of a grey box when there is no camera frame or cover.
 
-  RELIABILITY
-  • Fixes for several crashes, including one when NozzleCast refreshes in the background.
-  • Printer state is kept through brief connection blips, and alerts are no longer lost quietly.
-  • Under-the-hood work on performance, widgets and battery use, and your server settings are now stored more safely in the Keychain.
+  ALSO
+  • API key permissions are clearer in the README and the connection sheet.
+  • New text is translated into all 15 languages, and Siri's spoken summaries are fully localized.
