@@ -52,6 +52,48 @@ enum ScreenshotMocks {
         modelKey(job).flatMap { resource("ScreenshotMock-camera-\($0)", "jpg") }
     }
 
+
+    // MARK: Non-Bambu printers
+
+    #if DEBUG
+    /// PrintBuddy-style demo printers (Klipper, Prusa, a generic one) for the screenshots of the
+    /// stand-in printer art. Debug builds in screenshot mode only.
+    static func nonBambuPrinters() -> [Printer] {
+        [
+            Printer(
+                id: "mock-bench-voron", name: "Bench Voron", model: "Voron 2.4",
+                imageAssetName: AppStore.assetName(forModel: "Voron 2.4", provider: "klipper"),
+                state: .printing, jobFileName: "Cable_Clips.3mf", progress: 0.58, etaMinutesRemaining: 41,
+                currentLayer: 96, totalLayers: 166,
+                nozzle: TemperatureReading(current: 250, target: 250), bed: TemperatureReading(current: 100, target: 100),
+                chamber: TemperatureReading(current: 42, target: nil), lightOn: true, amsUnits: [],
+                isBambuProvider: false,
+                toolSlots: [
+                    ToolSlot(id: 0, nozzleDiameter: "0.4", isActive: true, filamentPresent: true, isDocked: false),
+                    ToolSlot(id: 1, nozzleDiameter: "0.4", isActive: false, filamentPresent: true, isDocked: true),
+                    ToolSlot(id: 2, nozzleDiameter: "0.6", isActive: false, filamentPresent: true, isDocked: true),
+                    ToolSlot(id: 3, nozzleDiameter: "0.4", isActive: false, filamentPresent: false, isDocked: true),
+                ]
+            ),
+            Printer(
+                id: "mock-hall-mk4s", name: "Hall MK4S", model: "Prusa MK4S",
+                imageAssetName: AppStore.assetName(forModel: "Prusa MK4S", provider: "prusalink"),
+                state: .paused, jobFileName: "Headphone_Stand.3mf", progress: 0.37, etaMinutesRemaining: 118,
+                currentLayer: 88, totalLayers: 240,
+                nozzle: TemperatureReading(current: 215, target: 215), bed: TemperatureReading(current: 60, target: 60),
+                chamber: nil, lightOn: false, amsUnits: [], isBambuProvider: false
+            ),
+            Printer(
+                id: "mock-attic-generic", name: "Attic Printer", model: "",
+                imageAssetName: AppStore.assetName(forModel: "", provider: "octoprint"),
+                state: .idle, jobFileName: "Planter_Pot.3mf", progress: nil, etaMinutesRemaining: nil,
+                nozzle: TemperatureReading(current: 24, target: nil), bed: TemperatureReading(current: 23, target: nil),
+                chamber: nil, lightOn: false, amsUnits: [], isBambuProvider: false
+            ),
+        ]
+    }
+    #endif
+
     // MARK: Notifications
 
     static func notificationHistory(now: Date = Date()) -> [PushSharedStore.HistoryEntry] {

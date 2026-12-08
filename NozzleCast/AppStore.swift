@@ -177,6 +177,9 @@ final class AppStore: @unchecked Sendable {
         cachedMetadataServerKey = nil
         resetServerScopedCaches()
         printers = MockData.makePrinters()
+        #if DEBUG
+        if ScreenshotMocks.isActive { printers += ScreenshotMocks.nonBambuPrinters() }
+        #endif
         // Demo spools carry a percentage rather than weights; at or under 20% counts as low.
         spools = MockData.makeSpools().map { spool in
             var spool = spool
