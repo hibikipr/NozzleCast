@@ -141,7 +141,7 @@ struct PrinterDetailContent: View {
                         plainScrollingContent
                     } else {
                         ArrangementView {
-                            PrinterVideoHeader(printerID: printer.id, state: printer.state, jobFileName: printer.jobFileName, isCameraLive: $isCameraLive, showLiveStream: $showLiveStream, onBack: onBack, backIcon: backIcon, fillsAvailableHeight: true)
+                            PrinterVideoHeader(printerID: printer.id, state: printer.state, jobFileName: printer.jobFileName, printerArtAssetName: printer.imageAssetName, isCameraLive: $isCameraLive, showLiveStream: $showLiveStream, onBack: onBack, backIcon: backIcon, fillsAvailableHeight: true)
                         } secondary: {
                             ScrollView {
                                 controlsAndInfo
@@ -162,7 +162,7 @@ struct PrinterDetailContent: View {
     private var plainScrollingContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                PrinterVideoHeader(printerID: printer.id, state: printer.state, jobFileName: printer.jobFileName, isCameraLive: $isCameraLive, showLiveStream: $showLiveStream, onBack: onBack, backIcon: backIcon)
+                PrinterVideoHeader(printerID: printer.id, state: printer.state, jobFileName: printer.jobFileName, printerArtAssetName: printer.imageAssetName, isCameraLive: $isCameraLive, showLiveStream: $showLiveStream, onBack: onBack, backIcon: backIcon)
                 controlsAndInfo
             }
         }
@@ -223,6 +223,7 @@ struct PrinterDetailContent: View {
                             estimatedFinish: printer.estimatedFinish,
                             currentLayer: printer.currentLayer,
                             totalLayers: printer.totalLayers,
+                            printerArtAssetName: printer.imageAssetName,
                             showCoverFullscreen: $showCoverFullscreen
                         )
                         .padding(.horizontal, 16)
@@ -233,7 +234,7 @@ struct PrinterDetailContent: View {
                     fans
                 } else {
                     if printer.state != .offline {
-                        PrinterLastPrintCard(printerID: printer.id, awaitingPlateClear: printer.awaitingPlateClear, showCoverFullscreen: $showCoverFullscreen)
+                        PrinterLastPrintCard(printerID: printer.id, awaitingPlateClear: printer.awaitingPlateClear, printerArtAssetName: printer.imageAssetName, showCoverFullscreen: $showCoverFullscreen)
                             .padding(.horizontal, 16)
                     }
                     controls
@@ -365,6 +366,8 @@ struct PrinterVideoHeader: View {
     var printerID: String
     var state: PrinterState
     var jobFileName: String?
+    /// The model's image, shown instead of a plain glyph while there's neither a frame nor a cover.
+    var printerArtAssetName: String? = nil
     @Binding var isCameraLive: Bool
     @Binding var showLiveStream: Bool
     /// Overrides the back button when this view isn't a real pushed destination (see
@@ -387,7 +390,7 @@ struct PrinterVideoHeader: View {
                     .font(.system(size: 44))
                     .foregroundStyle(.white.opacity(0.3))
             } else {
-                LiveCameraView(printerID: printerID, pollInterval: 3, showsErrorDetail: true, coverFallbackJobIdentity: jobFileName ?? printerID, isShowingLiveFrame: $isCameraLive, isPaused: showLiveStream)
+                LiveCameraView(printerID: printerID, pollInterval: 3, showsErrorDetail: true, coverFallbackJobIdentity: jobFileName ?? printerID, printerArtAssetName: printerArtAssetName, isShowingLiveFrame: $isCameraLive, isPaused: showLiveStream)
                     .font(.system(size: 44))
             }
         }
@@ -533,6 +536,7 @@ struct PrinterJobCard: View {
     var estimatedFinish: Date?
     var currentLayer: Int?
     var totalLayers: Int?
+    var printerArtAssetName: String? = nil
     @Binding var showCoverFullscreen: Bool
 
     var body: some View {
@@ -540,7 +544,7 @@ struct PrinterJobCard: View {
             Button {
                 showCoverFullscreen = true
             } label: {
-                PrinterCoverImage(printerID: printerID, jobIdentity: job)
+                PrinterCoverImage(printerID: printerID, jobIdentity: job, printerArtAssetName: printerArtAssetName)
                     .frame(width: 56, height: 56)
                     .background(NCColor.well)
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -603,6 +607,7 @@ struct PrinterJobCard: View {
 struct PrinterLastPrintCard: View {
     var printerID: String
     var awaitingPlateClear: Bool
+    var printerArtAssetName: String? = nil
     @Binding var showCoverFullscreen: Bool
     @Environment(AppStore.self) private var store
     /// The print the verdict buttons were showing for when the screen opened. Kept on screen
@@ -624,7 +629,7 @@ struct PrinterLastPrintCard: View {
                 Button {
                     showCoverFullscreen = true
                 } label: {
-                    PrinterCoverImage(printerID: printerID, jobIdentity: lastPrint?.name ?? printerID, fallbackRecord: lastPrint)
+                    PrinterCoverImage(printerID: printerID, jobIdentity: lastPrint?.name ?? printerID, printerArtAssetName: printerArtAssetName, fallbackRecord: lastPrint)
                         .frame(width: 56, height: 56)
                         .background(NCColor.well)
                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
