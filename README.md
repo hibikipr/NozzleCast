@@ -4,6 +4,10 @@ A local-first iPhone and iPad companion app for [Bambuddy](https://github.com/ka
 self-hosted command center for Bambu Lab 3D printers. NozzleCast talks directly to your own
 Bambuddy server; there is no NozzleCast backend, account system, or analytics of any kind.
 
+NozzleCast is built and tested against Bambuddy. It also connects to
+[PrintBuddy](#printbuddy-servers-and-non-bambu-printers), a Bambuddy fork that adds Klipper, Prusa and
+OctoPrint printers, with some features switched off (see that section for exactly which).
+
 [Download on the App Store](https://apps.apple.com/us/app/nozzlecast/id6807135097) ·
 [Website](https://nozzlecast.townsville.cc)
 
@@ -15,10 +19,30 @@ Bambuddy server; there is no NozzleCast backend, account system, or analytics of
   numbered AMS units, and `AMS-HT` units. Switch between monitor card layouts in Settings or from
   the Monitor header, and view live camera streams falling back to each job's sliced plate render.
   Printer state and HMS alerts are shown separately using Bambu's own alert severity scale.
+- **Non-Bambu printers (PrintBuddy)** — on a PrintBuddy server, Klipper (Moonraker, Mainsail,
+  Fluidd), PrusaLink / Prusa Connect, OctoPrint and Elegoo printers appear next to your Bambu ones.
+  Each gets one of three original stand-in printer images (generic, enclosed cube, open frame)
+  picked from its provider and model name, its cover comes from the slicer thumbnail on the
+  print's archive (never the camera), and a multi-tool machine's **Tools** show as a section, with
+  chips, in its detail view. **Untested on real hardware:** only Bambu printers on PrintBuddy have
+  been verified against a live server. See
+  [PrintBuddy servers and non-Bambu printers](#printbuddy-servers-and-non-bambu-printers).
 - **AMS & SpoolBuddy NFC** — tap an AMS slot to assign inventory to it (with a material-mismatch
   warning matching Bambuddy's UI); long-press a slot to re-read its RFID tag. Scan and link
   **SpoolBuddy** NFC tags live via Bambuddy's event stream, and work transparently with either
   Bambuddy's built-in inventory or its Spoolman backend.
+- **Scan a spool label, get a spool card** — scanning a NozzleCast spool label's QR code (with the
+  iOS Camera or the in-app Scan tab) opens a read-only **spool card** instead of the edit sheet: the
+  spool's identity, remaining stock with *Add to Shopping List*, and where it lives. It suggests a
+  loaded-but-unassigned AMS slot of a matching material and a near color, lets you assign it from
+  the card (confirming first if the slot already holds another spool), and for an empty spool
+  offers to archive it or reorder. Edit is one tap further.
+- **NIIMBOT spool labels** — print a label for a spool straight from the app to a NIIMBOT
+  **D110_M** over Bluetooth: spool number, brand, material, color name and an optional QR code that
+  opens the spool card. With the QR code off, the brand gets a header row showing a **logo you import
+  once per brand** (NozzleCast ships no brand logos; without one the brand name prints as text). A
+  spool's storage location is never printed. Verified on a real D110_M, with a text label and the
+  QR code; the logo layout has not yet been checked on paper. Other NIIMBOT models are not supported.
 - **Filament inventory** — browse, edit, archive/restore, and scan-to-add spools (barcode or label
   photo lookup via Open Filament Database and SpoolmanDB-Community), with a **Quantity** stepper
   (`1`–`50`) for bulk additions and type-or-pick fields matching Bambuddy's input UX. Includes
@@ -38,8 +62,9 @@ Bambuddy server; there is no NozzleCast backend, account system, or analytics of
   on-screen context (`NSUserActivity`), and plain-text sharing via `Transferable`.
 - **Maintenance** — each printer's maintenance tasks from Bambuddy (due, warning, remaining hours or
   days, last performed), with guide links where Bambuddy provides them and one-tap completion.
-- **Print queue & history** — manage Bambuddy's print queue (start staged jobs, handle insufficient-
-  filament holds with *Print Anyway*, reorder, remove) and browse print history with plate
+- **Print queue & history** — manage Bambuddy's print queue (start staged jobs, *Start now* on a
+  preheating job (Bambuddy 1.3.3+), see preheat and heat-soak state, handle insufficient-filament
+  holds with *Print Anyway*, reorder, remove) and browse print history with plate
   thumbnails, duration, filament usage, and cost. Finished prints prompt "How did it come out?"
   (`Good` / `Reject`), syncing with Bambuddy's post-print verdict statistics (including Bambuddy
   1.3.0+ per-run ratings).
@@ -82,6 +107,28 @@ server:
 
 Both the server URL and API key are stored in the iOS Keychain (and relay/ntfy credentials live in
 the shared Keychain Access Group), never in `UserDefaults` or plain JSON files.
+
+### PrintBuddy servers and non-Bambu printers
+
+Enter a [PrintBuddy](https://github.com/vmhomelab/Printbuddy) server's URL and API key exactly as you
+would for Bambuddy's. NozzleCast recognizes it from the server's unauthenticated
+`GET /api/v1/updates/version` (once per connection) and degrades gracefully rather than fully
+supporting it:
+
+- **Hidden on PrintBuddy:** the SpoolBuddy scan mode (PrintBuddy removed those routes) and *Start now*
+  for queue preheat (not in PrintBuddy's synced Bambuddy version). *Re-read RFID* is hidden per
+  printer for non-Bambu printers only, so Bambu printers on a PrintBuddy server keep it.
+- **Non-Bambu printers:** the stand-in printer image, the archive-thumbnail cover and the Tools section
+  described under Features. Klipper-, Prusa- and OctoPrint-specific controls and labels are
+  deliberately not handled.
+- **Not verified:** NozzleCast has been tested against a real PrintBuddy server with a Bambu printer
+  (H2C) only. No Klipper, Prusa or OctoPrint printer has been tried; that support rests on PrintBuddy's
+  API shape and mocked data. Whether PrintBuddy sends notification events for non-Bambu jobs, and
+  so whether Live Activities and push work for them, is unconfirmed.
+
+The [Android app](https://github.com/hibikipr/nozzlecast-android) (v1.0.0-beta7+) and
+[nozzlecast-relay](https://github.com/hibikipr/nozzlecast-relay) (v1.10.1+) handle PrintBuddy the same
+way. Details: [ARCHITECTURE.md](ARCHITECTURE.md#printbuddy-servers-graceful-degradation).
 
 ### 2. Push Notifications & Relay (in **Settings → Push Notifications**)
 
@@ -146,13 +193,18 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for running tests.
 | `NozzleCast` | Main iOS/iPadOS app — SwiftUI views, `AppStore`, Bambuddy/OFD/SpoolmanDB/SpoolBuddy clients, Siri/Shortcuts `AppIntents`, `FoundationModels` / `VisualIntelligence`, and token managers. |
 | `NozzleCastNSE` | Notification Service Extension — formats Bambuddy/relay alert pushes, fetches & attaches snapshots, and feeds local updates into active Live Activities. |
 | `NozzleCastWidgets` | Widget Extension — Lock Screen / Dynamic Island Live Activity (`PrintActivityWidget`) plus Home Screen widgets (`AMSWidget`, `PrintStatusWidget`, `FilamentStockWidget`). |
-| `NozzleCastShared` | Local Swift Package shared across all targets (`PrintActivityAttributes`, `CoverImageProcessing`, `LiveActivityCoverStore`, widget snapshots, `ActivityTeardownPolicy`, `RemainingTimeTrust`). |
-| `NozzleCastTests` | App unit test suite covering parsing, label OCR/DB lookups, Bambuddy 1.3.0 / SpoolBuddy flows, Siri entities/intents, AI label extraction, and Visual Intelligence matching. |
+| `NozzleCastShared` | Local Swift Package shared across all targets (`PrintActivityAttributes`, `CoverImageProcessing`, `LiveActivityCoverStore`, widget snapshots, `ActivityTeardownPolicy`, `RemainingTimeTrust`, the NIIMBOT protocol and label layout in `NiimbotLabel`, `SpoolDeepLink`, `SlotSuggestion`, `ArchiveCoverMatcher`). |
+| `NozzleCastTests` | App unit test suite covering parsing, label OCR/DB lookups, Bambuddy 1.3.0 / SpoolBuddy flows, PrintBuddy payloads and printer artwork, NIIMBOT label rendering, Siri entities/intents, AI label extraction, and Visual Intelligence matching. |
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for how these components interact and the reasoning behind each design choice.
 
 ## Notable non-features
 
+- **No bundled brand logos and no NIIMBOT cloud.** Filament brands' logos are their trademarks, so
+  you import your own for labels. Labels are rendered on the phone and sent over Bluetooth; there is
+  no NIIMBOT account or template service, and only the D110 family is supported.
+- **No full PrintBuddy support.** SpoolBuddy and *Start now* are off on PrintBuddy, and nothing is
+  specific to Klipper, Prusa or OctoPrint beyond what is described above.
 - **No separate hardware `configure` command for AMS.** NozzleCast *assigns* inventory spools to
   slots and never invokes Bambuddy's slot-configure endpoint directly. Assigning a spool already
   triggers Bambuddy to configure matching slot metadata on the printer; see
