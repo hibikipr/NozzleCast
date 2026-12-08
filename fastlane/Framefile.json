@@ -18,6 +18,9 @@
     { "filter": "07-print-queue", "keyword": { "text": "SMART QUEUE" }, "title": { "text": "Never print on the wrong filament" } },
     { "filter": "08-notifications", "keyword": { "text": "ALERTS THAT MATTER" }, "title": { "text": "Photos, and mute the noise" } },
     { "filter": "09-inventory", "keyword": { "text": "FILAMENT INVENTORY" }, "title": { "text": "Know every spool you own" } },
-    { "filter": "10-print-status-widget", "keyword": { "text": "ON YOUR HOME SCREEN" }, "title": { "text": "Prints and filament at a glance" } }
+    { "filter": "10-print-status-widget", "keyword": { "text": "ON YOUR HOME SCREEN" }, "title": { "text": "Prints and filament at a glance" } },
+    { "filter": "11-non-bambu-printers", "keyword": { "text": "ANY PRINTER" }, "title": { "text": "Klipper and Prusa too, not just Bambu" } },
+    { "filter": "12-spool-qr-card", "keyword": { "text": "SPOOL QR CODES" }, "title": { "text": "Scan a spool, see everything" } },
+    { "filter": "13-niimbot-label", "keyword": { "text": "NIIMBOT LABELS" }, "title": { "text": "Print spool labels in one tap" } }
   ]
 }
