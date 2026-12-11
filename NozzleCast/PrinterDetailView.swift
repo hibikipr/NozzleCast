@@ -154,9 +154,26 @@ struct PrinterDetailContent: View {
                 plainScrollingContent
             }
         }
-        .background(NCColor.canvasBackground.ignoresSafeArea())
+        .background(
+            AmbientCanvasBackdrop(
+                primaryTint: ambientPrimaryTint,
+                secondaryTint: printer.state.color
+            )
+        )
         .navigationBarHidden(true)
         .toolbar(hidesTabBar ? .hidden : .visible, for: .tabBar)
+    }
+
+    private var ambientPrimaryTint: Color {
+        if printer.needsAttention {
+            return printer.alertLevel == .error || printer.state == .failed ? NCColor.statusError : NCColor.statusWarning
+        }
+        if let activeTrayID = printer.activeTrayID,
+           let tray = printer.allTrays.first(where: { $0.globalID() == activeTrayID }),
+           let hex = store.spool(tray.spoolID)?.colorHex ?? tray.rawColorHex {
+            return Color(hex: hex)
+        }
+        return NCColor.accent
     }
 
     private var plainScrollingContent: some View {
@@ -166,6 +183,7 @@ struct PrinterDetailContent: View {
                 controlsAndInfo
             }
         }
+        .ignoresSafeArea(edges: .top)
     }
 
     @ViewBuilder
@@ -174,7 +192,8 @@ struct PrinterDetailContent: View {
             VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(printer.name)
-                            .ncFont(size: 24, weight: .bold, relativeTo: .title)
+                            .ncFont(size: 26, weight: .bold, relativeTo: .title)
+                            .foregroundStyle(NCColor.textPrimary)
                         Spacer(minLength: 8)
                         // Feedback for the "Refresh Status" menu item, which otherwise changed
                         // nothing visible when the data was already current. Trailing, so it
@@ -378,57 +397,79 @@ struct PrinterVideoHeader: View {
     /// `true` when used as an `ArrangementView` primary pane (a partially-open iPhone Duo laid
     /// flat, book/tabletop posture) — there the pane's height comes from the arrangement itself
     /// rather than a fixed card height, so the video should fill whatever space it's given
-    /// instead of the fixed 250pt height used everywhere else this view appears.
+    /// instead of the fixed height used everywhere else this view appears.
     var fillsAvailableHeight: Bool = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        ZStack {
-            LinearGradient(colors: [Color(hex: "#2a2a2a"), Color(hex: "#141414")], startPoint: .top, endPoint: .bottom)
-            if state == .offline {
-                Image(systemName: "camera.fill")
-                    .font(.system(size: 44))
-                    .foregroundStyle(.white.opacity(0.3))
-            } else {
-                LiveCameraView(printerID: printerID, pollInterval: 3, showsErrorDetail: true, coverFallbackJobIdentity: jobFileName ?? printerID, printerArtAssetName: printerArtAssetName, isShowingLiveFrame: $isCameraLive, isPaused: showLiveStream)
-                    .font(.system(size: 44))
+        ZStack(alignment: .bottom) {
+            ZStack {
+                LinearGradient(colors: [Color(hex: "#202532"), Color(hex: "#0D1017")], startPoint: .top, endPoint: .bottom)
+                if state == .offline {
+                    Image(systemName: "camera.fill")
+                        .font(.system(size: 44))
+                        .foregroundStyle(.white.opacity(0.3))
+                } else {
+                    LiveCameraView(printerID: printerID, pollInterval: 3, showsErrorDetail: true, coverFallbackJobIdentity: jobFileName ?? printerID, printerArtAssetName: printerArtAssetName, isShowingLiveFrame: $isCameraLive, isPaused: showLiveStream)
+                        .font(.system(size: 44))
+                        .contentShape(Rectangle())
+                        .onTapGesture { showLiveStream = true }
+                }
             }
+
+            // Smooth fade into the adaptive canvas so the video edge blends into Liquid Glass
+            LinearGradient(
+                colors: [.clear, NCColor.canvasBackground.opacity(0.65), NCColor.canvasBackground],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: 54)
+            .allowsHitTesting(false)
         }
-        .frame(height: fillsAvailableHeight ? nil : 250)
+        .frame(height: fillsAvailableHeight ? nil : 284)
         .frame(maxHeight: fillsAvailableHeight ? .infinity : nil)
         .overlay(alignment: .topLeading) {
-            HStack {
-                GlassIconButton(systemName: backIcon) { onBack?() ?? dismiss() }
-                    .accessibilityLabel(
-                        backIcon == "sidebar.left"
-                            ? Text("Toggle printer list", comment: "Accessibility label for the split-view sidebar button")
-                            : Text("Back", comment: "Accessibility label for the back button")
-                    )
-                Spacer()
-                Menu {
-                    PrinterMoreMenuItems(printerID: printerID, showLiveStream: $showLiveStream)
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 36, height: 36)
-                        .background(Circle().fill(.black.opacity(0.45)))
-                        .background(Circle().fill(.ultraThinMaterial).environment(\.colorScheme, .dark))
+            GlassEffectContainer(spacing: 10) {
+                HStack(spacing: 10) {
+                    GlassIconButton(systemName: backIcon) { onBack?() ?? dismiss() }
+                        .accessibilityLabel(
+                            backIcon == "sidebar.left"
+                                ? Text("Toggle printer list", comment: "Accessibility label for the split-view sidebar button")
+                                : Text("Back", comment: "Accessibility label for the back button")
+                        )
+                    Spacer()
+                    if state != .offline {
+                        GlassIconButton(systemName: "arrow.up.left.and.arrow.down.right") {
+                            showLiveStream = true
+                        }
+                        .accessibilityLabel(Text("Full-screen live camera", comment: "Accessibility label for fullscreen camera expand button"))
+                    }
+                    Menu {
+                        PrinterMoreMenuItems(printerID: printerID, showLiveStream: $showLiveStream)
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 38, height: 38)
+                            .background(Circle().fill(Color.black.opacity(0.32)))
+                            .glassEffect(.regular.interactive(), in: .circle)
+                    }
+                    .accessibilityLabel(Text("More", comment: "Accessibility label for printer actions menu"))
                 }
-                .accessibilityLabel(Text("More", comment: "Accessibility label for printer actions menu"))
             }
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.top, 56)
         }
-        .overlay(alignment: .topLeading) {
+        .overlay(alignment: .bottomLeading) {
             Group {
                 if state == .offline {
                     offlinePill
                 } else if isCameraLive {
-                    LiveBadge(dotSize: 6.5, fontSize: 9, horizontalPadding: 8, verticalPadding: 4)
+                    LiveBadge(dotSize: 6.5, fontSize: 9, horizontalPadding: 9, verticalPadding: 4.5)
                 }
             }
-            .padding(.top, 60)
             .padding(.leading, 16)
+            .padding(.bottom, 16)
         }
         .clipped()
     }
@@ -437,9 +478,10 @@ struct PrinterVideoHeader: View {
         Text("OFFLINE")
             .ncFont(size: 9, weight: .bold, relativeTo: .caption2)
             .foregroundStyle(.white)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4.5)
             .background(Capsule().fill(Color.black.opacity(0.55)))
+            .glassEffect(.regular, in: .capsule)
     }
 }
 
@@ -459,69 +501,104 @@ struct PrinterInfoPillRow: View {
     @Binding var showWarnings: Bool
     @Binding var showAIDetection: Bool
     @Binding var showMaintenance: Bool
+    @State private var showDiagnostics = false
 
-    /// Bambuddy's `door_open` field defaults to false for every printer model rather than
-    /// being nil when a model has no door to report on, so it can't tell us on its own whether
-    /// a "closed" reading is meaningful or just the default. These are the models Bambuddy reads a
-    /// door sensor on (its `door_open` note in `bambu_mqtt.py`): the X1 series (X1, X1C, X1E), X2D,
-    /// P2S, P3C, H3C and the H2 series (H2C/H2D/H2S).
     private var hasDoorSensor: Bool {
         let m = model.uppercased()
         return ["X1", "X2D", "P2S", "P3C", "H2", "H3C"].contains { m.contains($0) }
     }
 
+    private var hasDiagnostics: Bool {
+        wifiSignalDBm != nil || !(firmwareVersion ?? "").isEmpty || totalPrintHours != nil || (hasDoorSensor && !doorOpen)
+    }
+
     var body: some View {
-        FlowLayout(spacing: 6, rowSpacing: 6) {
-            if let dbm = wifiSignalDBm {
-                InfoPill(icon: "wifi", text: String(localized: "\(dbm)dBm", comment: "Wi-Fi signal strength in dBm, e.g. '-58dBm'"))
-            }
-            if hmsErrorCount > 0 {
-                Button {
-                    showWarnings = true
-                } label: {
-                    InfoPill(icon: HMSError.Level.pillSymbol, text: "\(hmsErrorCount)", tint: (hmsWorstLevel ?? .warning).color)
+        VStack(alignment: .leading, spacing: 8) {
+            FlowLayout(spacing: 7, rowSpacing: 7) {
+                // Actionable alerts & live health badges come first
+                if hmsErrorCount > 0 {
+                    Button {
+                        showWarnings = true
+                    } label: {
+                        InfoPill(icon: HMSError.Level.pillSymbol, text: String(localized: "^[\(hmsErrorCount) Warning](inflect: true)", comment: "Printer detail HMS warning badge"), tint: (hmsWorstLevel ?? .warning).color)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("^[\(hmsErrorCount) warning](inflect: true)", comment: "Accessibility label for the HMS warnings pill"))
+                    .accessibilityHint(Text("Shows printer warnings", comment: "Accessibility hint on the HMS warnings pill"))
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("^[\(hmsErrorCount) warning](inflect: true)", comment: "Accessibility label for the HMS warnings pill"))
-                .accessibilityHint(Text("Shows printer warnings", comment: "Accessibility hint on the HMS warnings pill"))
-            }
-            if aiDetectionEnabled {
-                Button {
-                    showAIDetection = true
-                } label: {
+
+                if hasDoorSensor && doorOpen {
                     InfoPill(
-                        icon: "viewfinder",
-                        text: aiMonitoringActive ? String(localized: "Monitoring", comment: "AI failure detection status: actively watching a print") : String(localized: "Idle", comment: "AI failure detection status: not currently watching a print"),
-                        tint: aiMonitoringActive ? NCColor.statusPrinting : NCColor.textSecondary
+                        icon: "door.left.hand.open",
+                        text: String(localized: "Door Open", comment: "Enclosed printer's chamber door status"),
+                        tint: NCColor.statusWarning
                     )
                 }
-                .buttonStyle(.plain)
-            }
-            if let fw = firmwareVersion, !fw.isEmpty {
-                InfoPill(icon: "cpu", text: fw)
-            }
-            if let hours = totalPrintHours {
-                InfoPill(icon: "clock", text: String(localized: "\(Int(hours))h", comment: "Printer total print time in hours, e.g. '124h'"))
-            }
-            if let ok = maintenanceOK {
-                Button {
-                    showMaintenance = true
-                } label: {
-                    InfoPill(
-                        icon: "wrench.fill",
-                        text: ok ? String(localized: "OK", comment: "Maintenance status: nothing due") : String(localized: "Due", comment: "Maintenance status: something needs attention"),
-                        tint: ok ? NCColor.statusPrinting : NCColor.statusWarning
-                    )
+
+                if let ok = maintenanceOK {
+                    Button {
+                        showMaintenance = true
+                    } label: {
+                        InfoPill(
+                            icon: "wrench.fill",
+                            text: ok
+                                ? String(localized: "Maintenance OK", comment: "Maintenance status: nothing due")
+                                : String(localized: "Maintenance Due", comment: "Maintenance status: something needs attention"),
+                            tint: ok ? NCColor.statusPrinting : NCColor.statusWarning
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint(Text("Shows maintenance tasks", comment: "Accessibility hint on the maintenance status pill"))
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint(Text("Shows maintenance tasks", comment: "Accessibility hint on the maintenance status pill"))
+
+                if aiDetectionEnabled {
+                    Button {
+                        showAIDetection = true
+                    } label: {
+                        InfoPill(
+                            icon: "viewfinder",
+                            text: aiMonitoringActive
+                                ? String(localized: "AI Watching", comment: "AI failure detection status: actively watching a print")
+                                : String(localized: "AI Idle", comment: "AI failure detection status: not currently watching a print"),
+                            tint: aiMonitoringActive ? NCColor.statusPrinting : NCColor.textSecondary
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                if hasDiagnostics {
+                    Button {
+                        withAnimation(.snappy(duration: 0.22)) { showDiagnostics.toggle() }
+                    } label: {
+                        InfoPill(
+                            icon: showDiagnostics ? "chevron.up" : "info.circle",
+                            text: String(localized: "Info", comment: "Disclosure pill revealing firmware, Wi-Fi, and print hours"),
+                            tint: NCColor.textSecondary
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
             }
-            if hasDoorSensor {
-                InfoPill(
-                    icon: doorOpen ? "door.left.hand.open" : "door.left.hand.closed",
-                    text: doorOpen ? String(localized: "Door Open", comment: "Enclosed printer's chamber door status") : String(localized: "Door Closed", comment: "Enclosed printer's chamber door status"),
-                    tint: doorOpen ? NCColor.statusWarning : NCColor.textSecondary
-                )
+
+            if showDiagnostics && hasDiagnostics {
+                FlowLayout(spacing: 7, rowSpacing: 7) {
+                    if let dbm = wifiSignalDBm {
+                        InfoPill(icon: "wifi", text: String(localized: "\(dbm)dBm", comment: "Wi-Fi signal strength in dBm, e.g. '-58dBm'"))
+                    }
+                    if let fw = firmwareVersion, !fw.isEmpty {
+                        InfoPill(icon: "cpu", text: fw)
+                    }
+                    if let hours = totalPrintHours {
+                        InfoPill(icon: "clock", text: String(localized: "\(Int(hours))h", comment: "Printer total print time in hours, e.g. '124h'"))
+                    }
+                    if hasDoorSensor && !doorOpen {
+                        InfoPill(
+                            icon: "door.left.hand.closed",
+                            text: String(localized: "Door Closed", comment: "Enclosed printer's chamber door status")
+                        )
+                    }
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
     }
@@ -540,24 +617,24 @@ struct PrinterJobCard: View {
     @Binding var showCoverFullscreen: Bool
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .center, spacing: 12) {
             Button {
                 showCoverFullscreen = true
             } label: {
                 PrinterCoverImage(printerID: printerID, jobIdentity: job, printerArtAssetName: printerArtAssetName)
-                    .frame(width: 56, height: 56)
-                    .background(NCColor.well)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .frame(width: 58, height: 58)
+                    .background(NCColor.printerWell)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(NCColor.printerWellBorder, lineWidth: 0.75))
             }
             .buttonStyle(.plain)
-            VStack(alignment: .leading, spacing: 8) {
-                Text(job)
-                    .ncFont(size: 15, weight: .semibold, relativeTo: .subheadline)
+
+            VStack(alignment: .leading, spacing: 7) {
+                Text(job.humanizedJobTitle)
+                    .ncFont(size: 15.5, weight: .bold, relativeTo: .subheadline)
+                    .foregroundStyle(NCColor.textPrimary)
                     .lineLimit(1)
-                    .truncationMode(.middle)
-                ProgressBar(progress: progress ?? 0, tint: isPaused ? NCColor.statusWarning : NCColor.accent)
-                // The times always show in full; the progress side gives way first, dropping the
-                // word "layer", then the layer count, as the card narrows.
+                ProgressBar(progress: progress ?? 0, height: 6, tint: isPaused ? NCColor.statusWarning : NCColor.accent)
                 HStack(spacing: 8) {
                     ViewThatFits(in: .horizontal) {
                         progressSummary(layerWord: true)
@@ -575,18 +652,21 @@ struct PrinterJobCard: View {
                     .layoutPriority(1)
                 }
                 .ncFont(size: 12, weight: .medium, relativeTo: .caption)
+                .monospacedDigit()
                 .foregroundStyle(NCColor.textSecondary)
                 .lineLimit(1)
             }
         }
         .padding(14)
-        .glassCard()
+        .glassCard(cornerRadius: 22, tint: isPaused ? NCColor.statusWarning : nil)
     }
 
     /// "38% · layer 246/750", or "38% · 246/750" without the word.
     private func progressSummary(layerWord: Bool) -> some View {
         HStack(spacing: 4) {
             Text(progress ?? 0, format: .percent.precision(.fractionLength(0)))
+                .foregroundStyle(NCColor.textPrimary)
+                .fontWeight(.semibold)
             if let currentLayer, let totalLayers, totalLayers > 0 {
                 if layerWord {
                     Text("· layer \(currentLayer)/\(totalLayers)", comment: "Print progress in layers, e.g. '· layer 140/226'")
@@ -601,23 +681,17 @@ struct PrinterJobCard: View {
 
 /// Everything about the printer's last print in one card, for whenever it isn't printing: the
 /// plate render, the print's name and when it finished, whether the plate is clear for the next
-/// job (with the way to say it is), and "How did it come out?" while that's still open. These
-/// used to be two cards — a half-width idle card and a separate outcome card about the same
-/// print.
+/// job (with the way to say it is), and "How did it come out?" while that's still open.
 struct PrinterLastPrintCard: View {
     var printerID: String
     var awaitingPlateClear: Bool
     var printerArtAssetName: String? = nil
     @Binding var showCoverFullscreen: Bool
     @Environment(AppStore.self) private var store
-    /// The print the verdict buttons were showing for when the screen opened. Kept on screen
-    /// after it's answered, so a mis-tap can be changed, until the screen is left.
     @State private var askingAbout: String?
 
     private var lastPrint: PrintRecord? { store.printHistory.first { $0.printerID == printerID } }
 
-    /// Asks "How did it come out?" for a print that finished recently with no answer yet — and
-    /// keeps asking about one answered here.
     private var verdictRecord: PrintRecord? {
         guard let record = store.recentFinishedPrint(printerID: printerID) else { return nil }
         return record.verdict == nil || record.id == askingAbout ? record : nil
@@ -631,8 +705,8 @@ struct PrinterLastPrintCard: View {
                 } label: {
                     PrinterCoverImage(printerID: printerID, jobIdentity: lastPrint?.name ?? printerID, printerArtAssetName: printerArtAssetName, fallbackRecord: lastPrint)
                         .frame(width: 56, height: 56)
-                        .background(NCColor.well)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .background(NCColor.printerWell)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 VStack(alignment: .leading, spacing: 3) {
@@ -647,22 +721,24 @@ struct PrinterLastPrintCard: View {
                         .ncFont(size: 12, relativeTo: .caption)
                         .foregroundStyle(NCColor.textTertiary)
                         HStack(spacing: 6) {
-                            Text(lastPrint.name)
+                            Text(lastPrint.name.humanizedJobTitle)
                                 .ncFont(size: 15, weight: .semibold, relativeTo: .subheadline)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(NCColor.textPrimary)
                                 .lineLimit(1)
-                                .truncationMode(.middle)
                             if let badge = outcomeBadge(lastPrint) {
                                 Text(badge.text)
-                                    .ncFont(size: 12, weight: .semibold, relativeTo: .caption)
+                                    .ncFont(size: 11.5, weight: .semibold, relativeTo: .caption2)
                                     .foregroundStyle(badge.color)
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 2.5)
+                                    .background(Capsule().fill(badge.color.opacity(0.14)))
                                     .fixedSize()
                             }
                         }
                     } else {
                         Text("No recent print", comment: "Printer screen: no print history for this printer")
                             .ncFont(size: 15, weight: .semibold, relativeTo: .subheadline)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(NCColor.textPrimary)
                     }
                     Label(
                         awaitingPlateClear
@@ -687,25 +763,23 @@ struct PrinterLastPrintCard: View {
                 } label: {
                     HStack {
                         Spacer()
-                        Image(systemName: "square.dashed")
+                        Image(systemName: "checkmark.square")
                         Text("Mark plate as cleared")
                         Spacer()
                     }
                     .ncFont(size: 13, weight: .semibold, relativeTo: .footnote)
                     .foregroundStyle(NCColor.statusWarning)
                     .padding(.vertical, 10)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(NCColor.statusWarning.opacity(0.15)))
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.statusWarning.opacity(0.15)))
                 }
                 .buttonStyle(.plain)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .glassCard()
+        .glassCard(cornerRadius: 22, tint: awaitingPlateClear ? NCColor.statusWarning : nil)
     }
 
-    /// The outcome next to the name, when there's one worth stating and the verdict buttons
-    /// aren't already showing it.
     private func outcomeBadge(_ record: PrintRecord) -> (text: String, color: Color)? {
         switch record.outcome {
         case .failed: return (String(localized: "Failed", comment: "Print history status"), NCColor.statusError)
@@ -740,8 +814,6 @@ struct PrinterControlsRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             controls
-            // Only while there's a print it would block: on an idle printer, pause and stop
-            // aren't shown at all.
             if lacksDeveloperMode && hasJob {
                 Button {
                     withAnimation(.snappy) { showsLANModeDetail.toggle() }
@@ -765,119 +837,190 @@ struct PrinterControlsRow: View {
         }
     }
 
-    /// The controls that apply now: pause or resume and stop while there's a print; the camera
-    /// in their place otherwise, rather than two greyed-out buttons.
+    /// Balanced 4-tile Liquid Glass control row — removes the duplicate More button (which lives
+    /// in the video header) and promotes Live Camera / Home Axes directly to thumb level.
     private var controls: some View {
-        HStack(spacing: 16) {
-            if hasJob {
-                ControlButton(
-                    systemName: state == .printing ? "pause.fill" : "play.fill",
-                    label: state == .printing
-                        ? String(localized: "Pause", comment: "Printer control button")
-                        : String(localized: "Resume", comment: "Printer control button")
-                ) {
-                    store.togglePause(printerID)
-                }
-                .disabled(lacksDeveloperMode)
-                ControlButton(systemName: "stop.fill", label: String(localized: "Stop", comment: "Printer control button")) {
-                    isConfirmingStop = true
-                }
-                .disabled(lacksDeveloperMode)
-                .confirmationDialog(
-                    Text("Stop this print?", comment: "Stop print confirmation title"),
-                    isPresented: $isConfirmingStop,
-                    titleVisibility: .visible
-                ) {
-                    Button(role: .destructive) {
-                        store.stop(printerID)
-                    } label: {
-                        Text("Stop Print", comment: "Stop print confirmation button")
+        GlassEffectContainer(spacing: 10) {
+            HStack(spacing: 10) {
+                if hasJob {
+                    ControlButton(
+                        systemName: state == .printing ? "pause.fill" : "play.fill",
+                        label: state == .printing
+                            ? String(localized: "Pause", comment: "Printer control button")
+                            : String(localized: "Resume", comment: "Printer control button")
+                    ) {
+                        store.togglePause(printerID)
                     }
-                    Button(role: .cancel) {} label: { Text("Cancel") }
-                } message: {
-                    Text("The print will be cancelled and can't be resumed.", comment: "Stop print confirmation message")
+                    .disabled(lacksDeveloperMode)
+
+                    ControlButton(
+                        systemName: "stop.fill",
+                        label: String(localized: "Stop", comment: "Printer control button"),
+                        isDestructiveHint: true
+                    ) {
+                        isConfirmingStop = true
+                    }
+                    .disabled(lacksDeveloperMode)
+                    .confirmationDialog(
+                        Text("Stop this print?", comment: "Stop print confirmation title"),
+                        isPresented: $isConfirmingStop,
+                        titleVisibility: .visible
+                    ) {
+                        Button(role: .destructive) {
+                            store.stop(printerID)
+                        } label: {
+                            Text("Stop Print", comment: "Stop print confirmation button")
+                        }
+                        Button(role: .cancel) {} label: { Text("Cancel") }
+                    } message: {
+                        Text("The print will be cancelled and can't be resumed.", comment: "Stop print confirmation message")
+                    }
+                }
+
+                ControlButton(
+                    systemName: "lightbulb.fill",
+                    label: String(localized: "Light", comment: "Printer control button"),
+                    isActive: lightOn
+                ) {
+                    store.toggleLight(printerID)
+                }
+
+                if state != .offline {
+                    ControlButton(
+                        systemName: "video.fill",
+                        label: String(localized: "Live", comment: "Printer control button: opens the live camera")
+                    ) {
+                        showLiveStream = true
+                    }
+                }
+
+                if !hasJob && store.isLive && state != .offline {
+                    ControlButton(
+                        systemName: "house.fill",
+                        label: String(localized: "Home", comment: "Printer control button: homes the printer axes")
+                    ) {
+                        store.homeAxes(printerID)
+                    }
+                    .disabled(lacksDeveloperMode)
                 }
             }
-            ControlButton(systemName: "lightbulb.fill", label: String(localized: "Light", comment: "Printer control button"), isActive: lightOn) {
-                store.toggleLight(printerID)
-            }
-            if !hasJob && state != .offline {
-                ControlButton(systemName: "video.fill", label: String(localized: "Live", comment: "Printer control button: opens the live camera")) {
-                    showLiveStream = true
-                }
-            }
-            Menu {
-                PrinterMoreMenuItems(printerID: printerID, showLiveStream: $showLiveStream)
-            } label: {
-                VStack(spacing: 6) {
-                    Image(systemName: "ellipsis")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 52, height: 52)
-                        .background(Circle().fill(Color.white.opacity(0.08)))
-                        .overlay(Circle().strokeBorder(Color.white.opacity(0.1), lineWidth: 1))
-                    Text("More")
-                        .ncFont(size: 11, weight: .medium, relativeTo: .caption2)
-                        .foregroundStyle(NCColor.textSecondary)
-                }
-            }
-            Spacer()
         }
     }
 }
 
-/// Temperatures as one row of chips. A chip shows its target only while heating toward it
-/// (in amber) — at temperature, or with no target, the reading alone says it.
+/// Bento Liquid Glass thermal gauge tiles showing live readings against targets with radial arcs.
 struct PrinterTemperaturesSection: View {
     var nozzle: TemperatureReading
     var rightNozzle: TemperatureReading?
     var bed: TemperatureReading
     var chamber: TemperatureReading?
 
+    private let columns = [
+        GridItem(.flexible(), spacing: 10),
+        GridItem(.flexible(), spacing: 10)
+    ]
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Temperatures").sectionEyebrow()
-            FlowLayout(spacing: 6, rowSpacing: 6) {
+            LazyVGrid(columns: columns, spacing: 10) {
                 if let rightNozzle {
-                    TemperatureMetricChip(icon: "flame.fill", label: String(localized: "L", comment: "Left nozzle, in a temperature chip"), reading: nozzle)
-                    TemperatureMetricChip(icon: "flame.fill", label: String(localized: "R", comment: "Right nozzle, in a temperature chip"), reading: rightNozzle)
+                    ThermalGaugeTile(
+                        label: String(localized: "Left Nozzle", comment: "Left nozzle thermal gauge title"),
+                        reading: nozzle,
+                        maxScale: 300,
+                        tint: Color(hex: "#F97316")
+                    )
+                    ThermalGaugeTile(
+                        label: String(localized: "Right Nozzle", comment: "Right nozzle thermal gauge title"),
+                        reading: rightNozzle,
+                        maxScale: 300,
+                        tint: Color(hex: "#FB923C")
+                    )
                 } else {
-                    TemperatureMetricChip(icon: "flame.fill", label: String(localized: "Nozzle", comment: "Temperature reading label"), reading: nozzle)
+                    ThermalGaugeTile(
+                        label: String(localized: "Nozzle", comment: "Temperature reading label"),
+                        reading: nozzle,
+                        maxScale: 300,
+                        tint: Color(hex: "#F97316")
+                    )
                 }
-                TemperatureMetricChip(icon: "square.stack.3d.up.fill", label: String(localized: "Bed", comment: "Temperature reading label"), reading: bed)
+                ThermalGaugeTile(
+                    label: String(localized: "Heatbed", comment: "Temperature reading label"),
+                    reading: bed,
+                    maxScale: 110,
+                    tint: NCColor.statusWarning
+                )
                 if let chamber {
-                    TemperatureMetricChip(icon: "cube.fill", label: String(localized: "Chamber", comment: "Temperature reading label"), reading: chamber)
+                    ThermalGaugeTile(
+                        label: String(localized: "Chamber", comment: "Temperature reading label"),
+                        reading: chamber,
+                        maxScale: 65,
+                        tint: NCColor.accent
+                    )
                 }
             }
         }
     }
 }
 
-struct TemperatureMetricChip: View {
-    var icon: String
+private struct ThermalGaugeTile: View {
     var label: String
     var reading: TemperatureReading
+    var maxScale: Double
+    var tint: Color
 
-    /// Heating (or cooling) toward a target it hasn't reached — within a few degrees counts as
-    /// there, since a reading hovers around its target.
     private var isMovingToTarget: Bool {
-        guard let target = reading.target else { return false }
+        guard let target = reading.target, target > 0 else { return false }
         return abs(reading.current - target) > 3
     }
 
+    private var ringProgress: Double {
+        if let target = reading.target, target > 0 {
+            return min(1, max(0, Double(reading.current) / Double(target)))
+        }
+        return min(1, max(0, Double(reading.current) / maxScale))
+    }
+
+    private var subtitle: String {
+        guard let target = reading.target, target > 0 else {
+            return String(localized: "Ambient", comment: "Thermal gauge subtitle when no target temperature is set")
+        }
+        if isMovingToTarget {
+            return String(localized: "Heating → \(target)°", comment: "Thermal gauge subtitle while heating toward target")
+        }
+        return String(localized: "Target \(target)°", comment: "Thermal gauge subtitle when at target temperature")
+    }
+
     var body: some View {
-        MetricChip(
-            icon: icon,
-            label: label,
-            value: isMovingToTarget
-                ? "\(reading.current)° → \(reading.target ?? 0)°"
-                : "\(reading.current)°",
-            tint: isMovingToTarget ? NCColor.statusWarning : nil
-        )
+        HStack(spacing: 11) {
+            RadialProgressRing(
+                progress: ringProgress,
+                tint: isMovingToTarget ? NCColor.statusWarning : tint,
+                size: 46,
+                lineWidth: 4.5,
+                label: "\(reading.current)°"
+            )
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label)
+                    .ncFont(size: 13.5, weight: .semibold, relativeTo: .footnote)
+                    .foregroundStyle(NCColor.textPrimary)
+                    .lineLimit(1)
+                Text(subtitle)
+                    .ncFont(size: 11.5, weight: .medium, relativeTo: .caption2)
+                    .monospacedDigit()
+                    .foregroundStyle(isMovingToTarget ? NCColor.statusWarning : NCColor.textSecondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .glassCard(cornerRadius: 20, tint: isMovingToTarget ? NCColor.statusWarning : nil)
+        .accessibilityElement(children: .combine)
     }
 }
 
-/// Fan speeds as one row of chips, each with its fan's icon.
+/// Fan speeds as one row of adaptive Liquid Glass chips, each with its fan's icon.
 struct PrinterFansSection: View {
     var fanSpeeds: FanSpeeds
 
@@ -885,7 +1028,7 @@ struct PrinterFansSection: View {
         if fanSpeeds.partCooling != nil || fanSpeeds.auxiliary != nil || fanSpeeds.chamber != nil {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Fans").sectionEyebrow()
-                FlowLayout(spacing: 6, rowSpacing: 6) {
+                FlowLayout(spacing: 8, rowSpacing: 8) {
                     if let speed = fanSpeeds.partCooling {
                         MetricChip(icon: "wind", label: String(localized: "Part", comment: "Part cooling fan, in a fan chip"), value: "\(speed)%")
                     }
@@ -901,7 +1044,7 @@ struct PrinterFansSection: View {
     }
 }
 
-/// "🔥 Nozzle 220°" — a compact reading with its icon.
+/// "💨 Part 100%" — a compact adaptive Liquid Glass reading pill.
 struct MetricChip: View {
     var icon: String
     var label: String
@@ -911,18 +1054,20 @@ struct MetricChip: View {
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: icon)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(tint ?? NCColor.accentLight)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(tint ?? NCColor.accent)
             Text(label)
                 .foregroundStyle(NCColor.textSecondary)
             Text(value)
-                .foregroundStyle(tint ?? .white)
+                .foregroundStyle(tint ?? NCColor.textPrimary)
+                .fontWeight(.semibold)
                 .monospacedDigit()
         }
         .ncFont(size: 13, weight: .medium, relativeTo: .footnote)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .background(Capsule().fill(NCColor.wellAlt))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .glassEffect(.regular, in: .capsule)
+        .overlay(Capsule().strokeBorder(NCColor.cardBorder.opacity(0.45), lineWidth: 0.75))
         .accessibilityElement(children: .combine)
     }
 }
@@ -953,41 +1098,51 @@ struct PrinterAMSSection: View {
         }
     }
 
+    private func humidityTint(_ humidity: Int) -> Color {
+        if humidity <= 30 { return NCColor.statusPrinting }
+        if humidity < 55 { return NCColor.statusWarning }
+        return NCColor.statusError
+    }
+
     var body: some View {
         let order = standardUnitOrder
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             Text("AMS Filament").sectionEyebrow()
             ForEach(amsUnits) { unit in
-                VStack(alignment: .leading, spacing: 4) {
-                    if amsUnits.count > 1 || unit.humidity != nil || unit.feedsRightNozzle != nil || unit.isDrying {
-                        HStack(spacing: 6) {
-                            Text(unit.displayName(position: order[unit.id] ?? 0))
-                                .ncFont(size: 11, weight: .semibold, relativeTo: .caption2)
-                                .foregroundStyle(NCColor.textTertiary)
-                            if isDualNozzle, let feedsRight = unit.feedsRightNozzle {
-                                InfoPill(
-                                    icon: feedsRight ? "arrow.right" : "arrow.left",
-                                    text: feedsRight
-                                        ? String(localized: "R", comment: "Right nozzle, in a temperature chip")
-                                        : String(localized: "L", comment: "Left nozzle, in a temperature chip")
-                                )
-                            }
-                            if unit.isDrying {
-                                InfoPill(icon: "wind", text: String(localized: "Drying", comment: "AMS unit is actively running a drying cycle"), tint: NCColor.accentLight)
-                            }
-                            Spacer()
-                            if let humidity = unit.humidity, let temp = unit.temperature {
-                                Text("\(humidity)% · \(Int(temp.rounded()))°C", comment: "AMS unit humidity and temperature, e.g. '27% · 30°C'")
-                                    .ncFont(size: 10.5, relativeTo: .caption2)
-                                    .foregroundStyle(NCColor.textTertiary)
-                            }
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 6) {
+                        Text(unit.displayName(position: order[unit.id] ?? 0))
+                            .ncFont(size: 13.5, weight: .bold, relativeTo: .footnote)
+                            .foregroundStyle(NCColor.textPrimary)
+                        if isDualNozzle, let feedsRight = unit.feedsRightNozzle {
+                            InfoPill(
+                                icon: feedsRight ? "arrow.right" : "arrow.left",
+                                text: feedsRight
+                                    ? String(localized: "R", comment: "Right nozzle, in a temperature chip")
+                                    : String(localized: "L", comment: "Left nozzle, in a temperature chip")
+                            )
                         }
-                        if unit.isDrying, unit.dryFilament != nil || unit.dryTargetTemp != nil {
-                            Text(dryingDetail(unit))
-                                .ncFont(size: 10, relativeTo: .caption2)
-                                .foregroundStyle(NCColor.accentLight)
+                        if unit.isDrying {
+                            InfoPill(icon: "wind", text: String(localized: "Drying", comment: "AMS unit is actively running a drying cycle"), tint: NCColor.accentLight)
+                        }
+                        Spacer()
+                        if let humidity = unit.humidity {
+                            let hTint = humidityTint(humidity)
+                            let tempSuffix = unit.temperature.map { " · \(Int($0.rounded()))°C" } ?? ""
+                            InfoPill(
+                                icon: "drop.fill",
+                                text: "\(humidity)%\(tempSuffix)",
+                                tint: hTint
+                            )
                         }
                     }
+
+                    if unit.isDrying, unit.dryFilament != nil || unit.dryTargetTemp != nil {
+                        Text(dryingDetail(unit))
+                            .ncFont(size: 11.5, relativeTo: .caption2)
+                            .foregroundStyle(NCColor.accentLight)
+                    }
+
                     LazyVGrid(columns: AMSSlotGrid.columns, spacing: 8) {
                         ForEach(unit.trays) { tray in
                             Button {
@@ -1003,21 +1158,20 @@ struct PrinterAMSSection: View {
                             }
                             .buttonStyle(.plain)
                             .contextMenu {
-                                // The slot refresh route is Bambu-only: a PrintBuddy server has no AMS
-                                // behind its Klipper or Prusa printers (Bambu ones keep it).
                                 if store.printer(printerID)?.isBambuProvider != false {
                                     Button {
                                         store.rereadRFID(printerID: printerID, amsIndex: tray.amsIndex, trayIndex: tray.trayIndex)
                                     } label: {
                                         Label("Re-read RFID", systemImage: "wave.3.right")
                                     }
-                                    // Refused by the printer without Developer LAN mode.
                                     .disabled(store.printer(printerID)?.lacksDeveloperMode == true)
                                 }
                             }
                         }
                     }
                 }
+                .padding(12)
+                .glassCard(cornerRadius: 22)
             }
         }
     }
@@ -1042,6 +1196,8 @@ struct PrinterExternalSection: View {
                     AMSSlotCard(spool: store.spool(tray.spoolID), slotIndex: tray.trayIndex, isActive: tray.globalID(isExternal: true) == activeTrayID, tray: tray, fillsWidth: true)
                 }
             }
+            .padding(12)
+            .glassCard(cornerRadius: 22)
         }
     }
 }
@@ -1057,6 +1213,9 @@ struct PrinterNozzleRackSection: View {
                     NozzleRackChip(slot: slot, slotNumber: index + 1)
                 }
             }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .glassCard(cornerRadius: 20)
         }
     }
 }
@@ -1098,7 +1257,7 @@ private struct ToolSlotChip: View {
         VStack(alignment: .leading, spacing: 2) {
             Text("T\(slot.id)")
                 .ncFont(size: 14, weight: .semibold, relativeTo: .subheadline)
-                .foregroundStyle(.white)
+                .foregroundStyle(NCColor.textPrimary)
             if !detail.isEmpty {
                 Text(detail)
                     .ncFont(size: 11, relativeTo: .caption)
@@ -1107,7 +1266,7 @@ private struct ToolSlotChip: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .glassCard()
+        .glassCard(cornerRadius: 18, tint: slot.isActive ? NCColor.accent : nil)
         .overlay(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
                 .strokeBorder(slot.isActive ? NCColor.accent : .clear, lineWidth: 1.5)
@@ -1131,7 +1290,7 @@ struct PrinterPowerSection: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(smartPlug.name)
                         .ncFont(size: 14, weight: .semibold, relativeTo: .subheadline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(NCColor.textPrimary)
                     if let watts = smartPlug.watts {
                         Text("\(watts.formatted(.number.precision(.fractionLength(0))))W")
                             .ncFont(size: 12, relativeTo: .caption)
@@ -1148,7 +1307,7 @@ struct PrinterPowerSection: View {
             }
         }
         .padding(14)
-        .glassCard()
+        .glassCard(cornerRadius: 22)
     }
 }
 

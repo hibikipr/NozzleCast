@@ -29,6 +29,7 @@ struct PrintsView: View {
     }
 
     @Environment(AppStore.self) private var store
+    @Environment(\.openScanner) private var openScanner
     @Binding var selectedTab: RootTab
     @State private var segment: Segment = .queue
     @State private var historyFilter: HistoryFilter = .all
@@ -50,57 +51,63 @@ struct PrintsView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 12) {
-                    header
+            ZStack(alignment: .bottomTrailing) {
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 12) {
+                        header
 
-                    if store.showsDemoDataBanner {
-                        DemoDataBanner(connectionStatus: store.connectionStatus) { selectedTab = .settings }
-                            .padding(.horizontal, 16)
-                    } else if let message = store.serverUnreachableMessage {
-                        ServerUnreachableBanner(message: message) { selectedTab = .settings }
-                            .padding(.horizontal, 16)
-                    }
-
-                    Picker(selection: $segment) {
-                        Text("Queue", comment: "Prints tab segment").tag(Segment.queue)
-                        Text("History", comment: "Prints tab segment").tag(Segment.history)
-                    } label: {
-                        EmptyView()
-                    }
-                    .pickerStyle(.segmented)
-                    .padding(.horizontal, 16)
-
-                    if isFirstLoad {
-                        VStack(spacing: 14) {
-                            ProgressView().tint(NCColor.accentLight)
-                            Text("Loading prints…")
-                                .ncFont(size: 13, relativeTo: .footnote)
-                                .foregroundStyle(NCColor.textTertiary)
+                        if store.showsDemoDataBanner {
+                            DemoDataBanner(connectionStatus: store.connectionStatus) { selectedTab = .settings }
+                                .padding(.horizontal, 16)
+                        } else if let message = store.serverUnreachableMessage {
+                            ServerUnreachableBanner(message: message) { selectedTab = .settings }
+                                .padding(.horizontal, 16)
                         }
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 80)
-                    } else if let error = store.printsLoadError, !store.hasLoadedPrints {
-                        emptyState(String(localized: "Couldn't load prints: \(error)", comment: "Prints tab load error"))
-                    } else {
-                        switch segment {
-                        case .queue: queueContent
-                        case .history: historyContent
+
+                        Picker(selection: $segment) {
+                            Text("Queue", comment: "Prints tab segment").tag(Segment.queue)
+                            Text("History", comment: "Prints tab segment").tag(Segment.history)
+                        } label: {
+                            EmptyView()
+                        }
+                        .pickerStyle(.segmented)
+                        .padding(.horizontal, 16)
+
+                        if isFirstLoad {
+                            VStack(spacing: 14) {
+                                ProgressView().tint(NCColor.accentLight)
+                                Text("Loading prints…")
+                                    .ncFont(size: 13, relativeTo: .footnote)
+                                    .foregroundStyle(NCColor.textTertiary)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 80)
+                        } else if let error = store.printsLoadError, !store.hasLoadedPrints {
+                            emptyState(String(localized: "Couldn't load prints: \(error)", comment: "Prints tab load error"))
+                        } else {
+                            switch segment {
+                            case .queue: queueContent
+                            case .history: historyContent
+                            }
                         }
                     }
+                    .padding(.bottom, 108)
                 }
-                .padding(.bottom, 100)
-            }
-            .background(NCColor.canvasBackground.ignoresSafeArea())
-            .navigationBarHidden(true)
-            .refreshable {
-                loadMoreFailed = false
-                loadMoreToken += 1
-                await store.loadPrints()
-            }
-            .task { await store.loadPrints() }
-            .onChange(of: store.printHistory.count) {
-                loadMoreFailed = false
+                .background(AmbientCanvasBackdrop(primaryTint: NCColor.accent, secondaryTint: NCColor.statusPrinting))
+                .navigationBarHidden(true)
+                .refreshable {
+                    loadMoreFailed = false
+                    loadMoreToken += 1
+                    await store.loadPrints()
+                }
+                .task { await store.loadPrints() }
+                .onChange(of: store.printHistory.count) {
+                    loadMoreFailed = false
+                }
+
+                ScanOrbButton { openScanner() }
+                    .padding(.trailing, 20)
+                    .padding(.bottom, 16)
             }
             .confirmationDialog(
                 Text("Print anyway?", comment: "Title when the server held a queued print over its filament"),
@@ -134,6 +141,7 @@ struct PrintsView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text("Prints")
                 .ncFont(size: 34, weight: .bold, relativeTo: .largeTitle)
+                .foregroundStyle(NCColor.textPrimary)
             Text(summary)
                 .ncFont(size: 15, relativeTo: .subheadline)
                 .foregroundStyle(NCColor.textSecondary)
@@ -294,9 +302,9 @@ private struct QueueRow: View {
             PrintThumbnailView(key: item.id) { await store.queueThumbnail(for: item, maxPixelSize: 168) }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(item.name)
+                Text(item.name.humanizedJobTitle)
                     .ncFont(size: 15, weight: .semibold, relativeTo: .headline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NCColor.textPrimary)
                     .lineLimit(2)
                 if let label = item.label {
                     Label(label, systemImage: "tag.fill")
@@ -315,8 +323,6 @@ private struct QueueRow: View {
                             .ncFont(size: 11.5, relativeTo: .caption2)
                             .foregroundStyle(NCColor.textTertiary)
                     } else {
-                        // Waiting for a short spool isn't staged, so there's no Start: this asks the
-                        // same insufficient-filament question Start does, then offers Print Anyway.
                         Button(action: onStart) {
                             Label("Print Anyway", systemImage: "play.fill")
                                 .ncFont(size: 13, weight: .semibold, relativeTo: .footnote)
@@ -377,8 +383,8 @@ private struct QueueRow: View {
                 .accessibilityLabel(Text("More", comment: "Queue job actions menu"))
             }
         }
-        .padding(12)
-        .glassCard()
+        .padding(13)
+        .glassCard(cornerRadius: 22)
         .contextMenu {
             if item.status == .pending { menuItems }
         }
@@ -438,21 +444,49 @@ private struct QueueRow: View {
 private struct HistoryRow: View {
     var record: PrintRecord
     @Environment(AppStore.self) private var store
+    @State private var isEditingVerdict = false
+
+    private var needsTriage: Bool { record.acceptsVerdict && record.isAwaitingVerdict }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if needsTriage {
+                HStack(spacing: 6) {
+                    Circle().fill(NCColor.accent).frame(width: 6, height: 6)
+                    Text("Needs Verdict", comment: "Highlight header on an unrated finished print")
+                        .ncFont(size: 11.5, weight: .bold, relativeTo: .caption2)
+                        .foregroundStyle(NCColor.accent)
+                    Spacer()
+                }
+            }
+
             HStack(alignment: .top, spacing: 12) {
                 PrintThumbnailView(key: record.id) { await store.printThumbnail(for: record, maxPixelSize: 168) }
 
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(record.name)
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(record.name.humanizedJobTitle)
                             .ncFont(size: 15, weight: .semibold, relativeTo: .headline)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(NCColor.textPrimary)
                             .lineLimit(2)
                         Spacer(minLength: 6)
-                        OutcomeBadge(outcome: record.outcome)
+                        if let verdict = record.verdict, !isEditingVerdict {
+                            if record.acceptsVerdict {
+                                Button {
+                                    withAnimation(.snappy(duration: 0.22)) { isEditingVerdict = true }
+                                } label: {
+                                    VerdictBadge(verdict: verdict)
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityHint(Text("Tap to change verdict", comment: "Accessibility hint on a rated print verdict chip"))
+                            } else {
+                                VerdictBadge(verdict: verdict)
+                            }
+                        } else {
+                            OutcomeBadge(outcome: record.outcome)
+                        }
                     }
+
                     Group {
                         let printerName = record.printerName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                         if let finishedAt = record.finishedAt {
@@ -467,6 +501,7 @@ private struct HistoryRow: View {
                     }
                     .ncFont(size: 12.5, relativeTo: .caption)
                     .foregroundStyle(NCColor.textSecondary)
+
                     PrintFacts(duration: record.duration, grams: record.filamentGrams, type: record.filamentType, colorHex: record.filamentColorHex)
                     if let failureReason = record.failureReason, !failureReason.isEmpty {
                         Text(failureReason)
@@ -476,16 +511,18 @@ private struct HistoryRow: View {
                 }
             }
 
-            if record.acceptsVerdict && (record.verdict != nil || record.isAwaitingVerdict) {
+            // Show full verdict buttons only when unrated (triage) or when the user taps a chip to edit.
+            if record.acceptsVerdict && (record.isAwaitingVerdict || isEditingVerdict) {
                 VerdictPicker(record: record)
-            } else if let verdict = record.verdict {
-                // An older run of a reprinted file: shown, but Bambuddy keeps one verdict per file
-                // and it belongs to the newest run.
-                VerdictBadge(verdict: verdict)
+                    .onChange(of: record.verdict) { _, newVerdict in
+                        if newVerdict != nil {
+                            withAnimation(.snappy(duration: 0.22)) { isEditingVerdict = false }
+                        }
+                    }
             }
         }
-        .padding(12)
-        .glassCard()
+        .padding(13)
+        .glassCard(cornerRadius: 22, tint: needsTriage ? NCColor.accent : nil)
         .contextMenu {
             if record.acceptsVerdict {
                 Button { store.setVerdict(.good, forPrint: record.id) } label: {
@@ -537,9 +574,10 @@ struct VerdictPicker: View {
             Label(title, systemImage: systemImage)
                 .ncFont(size: 13, weight: .semibold, relativeTo: .footnote)
                 .foregroundStyle(isSelected ? .white : tint)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(Capsule().fill(isSelected ? tint : tint.opacity(0.14)))
+                .padding(.horizontal, 13)
+                .padding(.vertical, 8)
+                .background(Capsule().fill(isSelected ? tint : tint.opacity(0.15)))
+                .overlay(Capsule().strokeBorder(tint.opacity(isSelected ? 0 : 0.35), lineWidth: 0.75))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -551,10 +589,14 @@ private struct VerdictBadge: View {
 
     var body: some View {
         let isGood = verdict == .good
+        let tint = isGood ? NCColor.statusPrinting : NCColor.statusError
         Label(isGood ? String(localized: "Good", comment: "Print verdict") : String(localized: "Reject", comment: "Print verdict"),
-              systemImage: isGood ? "hand.thumbsup.fill" : "hand.thumbsdown.fill")
-            .ncFont(size: 12, weight: .semibold, relativeTo: .caption)
-            .foregroundStyle(isGood ? NCColor.statusPrinting : NCColor.statusError)
+              systemImage: isGood ? "checkmark" : "xmark")
+            .ncFont(size: 11.5, weight: .semibold, relativeTo: .caption2)
+            .foregroundStyle(tint)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(tint.opacity(0.14)))
     }
 }
 

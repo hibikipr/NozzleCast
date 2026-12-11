@@ -5,6 +5,7 @@ struct MonitorView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.openScanner) private var openScanner
     @State private var showNotifications = false
     @State private var unreadCount = 0
     @State private var unreadCountTask: Task<Void, Never>?
@@ -16,13 +17,15 @@ struct MonitorView: View {
     /// pane's back button toggles this instead of clearing `selectedPrinterID`, so bringing the
     /// list back up never blanks the detail the user was already looking at.
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
-    @AppStorage(PrinterCardLayout.storageKey) private var cardLayout: PrinterCardLayout = .classic
+    @AppStorage(PrinterCardLayout.storageKey) private var cardLayout: PrinterCardLayout = .studio
     @Binding var selectedTab: RootTab
 
     private struct ListSnapshot {
         var sortedPrinters: [Printer]
         var printingCount: Int
         var attentionCount: Int
+        var urgentPrinter: Printer?
+        var primaryHeroPrinterID: String?
         var latestPrintByPrinterID: [String: PrintRecord]
     }
 
@@ -34,7 +37,7 @@ struct MonitorView: View {
         var attentionCount = 0
         for printer in printers {
             if printer.state == .printing { printingCount += 1 }
-            if printer.needsAttention { attentionCount += 1 }
+            if printer.needsAttention || printer.state == .paused { attentionCount += 1 }
         }
         func rank(_ printer: Printer) -> Int {
             if printer.needsAttention { return 0 }
@@ -49,6 +52,10 @@ struct MonitorView: View {
             .sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }
             .map(\.element)
 
+        let urgentPrinter = sortedPrinters.first { $0.needsAttention || $0.state == .paused }
+        let primaryHeroPrinterID = sortedPrinters.first(where: { $0.state == .printing })?.id
+            ?? sortedPrinters.first(where: { $0.state == .paused })?.id
+
         var latestPrintByPrinterID: [String: PrintRecord] = [:]
         for record in store.printHistory {
             if let printerID = record.printerID, latestPrintByPrinterID[printerID] == nil {
@@ -60,8 +67,25 @@ struct MonitorView: View {
             sortedPrinters: sortedPrinters,
             printingCount: printingCount,
             attentionCount: attentionCount,
+            urgentPrinter: urgentPrinter,
+            primaryHeroPrinterID: primaryHeroPrinterID,
             latestPrintByPrinterID: latestPrintByPrinterID
         )
+    }
+
+    /// Dominant filament or alert color used to gently tint the ambient backdrop behind Liquid Glass.
+    private func ambientPrimaryTint(for snapshot: ListSnapshot) -> Color {
+        if let urgent = snapshot.urgentPrinter {
+            return urgent.state == .failed || urgent.alertLevel == .error ? NCColor.statusError : NCColor.statusWarning
+        }
+        if let heroID = snapshot.primaryHeroPrinterID,
+           let hero = snapshot.sortedPrinters.first(where: { $0.id == heroID }),
+           let activeTrayID = hero.activeTrayID,
+           let tray = hero.allTrays.first(where: { $0.globalID() == activeTrayID }),
+           let hex = store.spool(tray.spoolID)?.colorHex ?? tray.rawColorHex {
+            return Color(hex: hex)
+        }
+        return NCColor.accent
     }
 
     /// The printer's most recent print from the precomputed map, for its idle card.
@@ -72,6 +96,11 @@ struct MonitorView: View {
     }
 
     private var isConnecting: Bool { store.isLoadingPrinters }
+
+    private let bentoColumns = [
+        GridItem(.flexible(), spacing: 12),
+        GridItem(.flexible(), spacing: 12)
+    ]
 
     var body: some View {
         let snapshot = makeListSnapshot()
@@ -86,9 +115,7 @@ struct MonitorView: View {
             } else {
                 NavigationSplitView(columnVisibility: $columnVisibility) {
                     printerList(snapshot)
-                        // Cards need ~370pt to fit name, temperatures and progress footer on
-                        // one line; the default sidebar width (and the open-pose overlay) is narrower.
-                        .navigationSplitViewColumnWidth(min: 380, ideal: 400, max: 460)
+                        .navigationSplitViewColumnWidth(min: 380, ideal: 410, max: 460)
                 } detail: {
                     if let selectedPrinterID {
                         PrinterDetailView(printerID: selectedPrinterID, hidesTabBar: false, onBack: {
@@ -96,16 +123,13 @@ struct MonitorView: View {
                         }, backIcon: "sidebar.left")
                         .id(selectedPrinterID)
                     } else {
-                        // In portrait the list slides over the detail pane instead of sitting
-                        // beside it, and this centered placeholder pokes out past the overlay's
-                        // edge. Leave it blank while the list is up there; it returns once the
-                        // overlay is dismissed.
                         GeometryReader { proxy in
                             if columnVisibility == .all && proxy.size.width < proxy.size.height {
                                 Color.clear
                             } else {
                                 ContentUnavailableView(String(localized: "Select a Printer"), systemImage: "printer.fill")
                                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                    .background(AmbientCanvasBackdrop())
                             }
                         }
                     }
@@ -127,11 +151,7 @@ struct MonitorView: View {
         .onChange(of: store.lastSuccessfulRefreshAt) { refreshUnreadCount() }
         .onChange(of: store.pendingDeepLinkPrinterID) { _, id in
             guard let id else { return }
-            if horizontalSizeClass == .compact {
-                path = [id]
-            } else {
-                selectedPrinterID = id
-            }
+            openPrinter(id)
             store.pendingDeepLinkPrinterID = nil
         }
         .task(id: scenePhase) {
@@ -143,8 +163,6 @@ struct MonitorView: View {
                     AppLog.app.debug("poll: foreground refresh tick")
                     await store.refresh()
                 } else if case .failed = store.connectionStatus {
-                    // 421 / transient network errors drop connectionStatus to .failed;
-                    // rather than waiting for the next foreground event, reconnect here.
                     AppLog.app.error("poll: reconnect attempt after failed state")
                     await store.testConnectionAndRefresh()
                 }
@@ -161,134 +179,211 @@ struct MonitorView: View {
             }
             guard phase == .active else { return }
             refreshUnreadCount()
-            // ActivityKit only allows starting a *new* Live Activity while the app is
-            // foreground (Notification Service Extension attempts to do it while
-            // backgrounded/locked always throw `.visibility` — see
-            // NotificationService.updateLiveActivity). This is what actually catches up a
-            // print that started while the app was backgrounded: a cold launch already
-            // triggers AppStore.init()'s refresh, but resuming an app the system kept alive
-            // in memory doesn't re-run init, so without this a still-live process would sit
-            // there showing no Live Activity until manually pulled-to-refresh.
             if store.isLive {
                 Task { await store.refresh() }
             } else if case .failed = store.connectionStatus {
-                // A transient launch failure (e.g. network not yet routed) leaves
-                // connectionStatus as .failed, which makes isLive false and blocks
-                // the refresh above — so the app stays stuck on mock data forever
-                // without a pull-to-refresh. Retry the full connection here instead.
                 Task { await store.testConnectionAndRefresh() }
             }
         }
     }
 
-    /// Shared between both layouts: pushes to `PrinterDetailView` on compact width (unchanged
-    /// from before), and sets `selectedPrinterID` — which the split view's detail column reads —
-    /// on regular width (iPad, unfolded Duo), so the printer list stays visible alongside the
-    /// selected printer's detail instead of being replaced by it.
+    private func openPrinter(_ id: String) {
+        if horizontalSizeClass == .compact {
+            path = [id]
+        } else {
+            selectedPrinterID = id
+        }
+    }
+
+    /// Shared between compact push stack and regular split view.
     private func printerList(_ snapshot: ListSnapshot) -> some View {
         let isMonitorLive = (selectedTab == .monitor) && !showNotifications && (horizontalSizeClass == .regular || path.isEmpty)
-        return ScrollView {
-            LazyVStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("NozzleCast")
-                            .ncFont(size: 34, weight: .bold, relativeTo: .largeTitle)
-                        Group {
-                            if isConnecting {
-                                Text("Connecting to server…")
-                            } else {
-                                // Automatic grammar agreement: "1 printer", "2 printers".
-                                if snapshot.attentionCount == 1 {
-                                    Text("\(snapshot.printingCount) printing · 1 needs attention", comment: "Monitor header when one printer needs attention")
-                                } else if snapshot.attentionCount > 1 {
-                                    Text("\(snapshot.printingCount) printing · \(snapshot.attentionCount) need attention", comment: "Monitor header when several printers need attention")
-                                } else {
-                                    Text("\(snapshot.printingCount) printing · ^[\(snapshot.sortedPrinters.count) printer](inflect: true)")
-                                }
+        return ZStack(alignment: .bottomTrailing) {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 14) {
+                    header(snapshot)
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                        .padding(.bottom, 2)
+
+                    if store.showsDemoDataBanner {
+                        DemoDataBanner(connectionStatus: store.connectionStatus) { selectedTab = .settings }
+                            .padding(.horizontal, 16)
+                    } else if let message = store.serverUnreachableMessage {
+                        ServerUnreachableBanner(message: message) { selectedTab = .settings }
+                            .padding(.horizontal, 16)
+                    }
+
+                    if !isConnecting, let urgent = snapshot.urgentPrinter {
+                        AttentionPriorityBanner(
+                            printer: urgent,
+                            onInspect: { openPrinter(urgent.id) },
+                            onResume: urgent.state == .paused && !urgent.lacksDeveloperMode
+                                ? { store.togglePause(urgent.id) }
+                                : nil
+                        )
+                        .padding(.horizontal, 16)
+                    }
+
+                    if isConnecting {
+                        VStack(spacing: 14) {
+                            ProgressView().tint(NCColor.accentLight)
+                            Text("Loading your printers…")
+                                .ncFont(size: 13, relativeTo: .footnote)
+                                .foregroundStyle(NCColor.textTertiary)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 80)
+                    } else if cardLayout == .bento {
+                        LazyVGrid(columns: bentoColumns, spacing: 12) {
+                            ForEach(snapshot.sortedPrinters) { printer in
+                                bentoTileWrapper(
+                                    printer,
+                                    lastPrint: lastPrint(for: printer.id, in: snapshot.latestPrintByPrinterID),
+                                    isMonitorLive: isMonitorLive
+                                )
                             }
                         }
-                        .ncFont(size: 15, relativeTo: .subheadline)
-                        .foregroundStyle(NCColor.textSecondary)
+                        .padding(.horizontal, 16)
+                    } else {
+                        ForEach(snapshot.sortedPrinters) { printer in
+                            let isHero = printer.id == snapshot.primaryHeroPrinterID
+                            studioRowWrapper(
+                                printer,
+                                isHero: isHero,
+                                lastPrint: lastPrint(for: printer.id, in: snapshot.latestPrintByPrinterID),
+                                isMonitorLive: isMonitorLive
+                            )
+                            .padding(.horizontal, 16)
+                        }
                     }
-                    Spacer()
-                    Menu {
-                        Picker(selection: $cardLayout) {
-                            ForEach(PrinterCardLayout.allCases) { layout in
-                                Label(layout.title, systemImage: layout.systemImage).tag(layout)
-                            }
-                        } label: {
-                            Text("Card Layout", comment: "Monitor header menu: choose how printer cards look")
+                }
+                .padding(.bottom, 108)
+            }
+            .background(
+                AmbientCanvasBackdrop(
+                    primaryTint: ambientPrimaryTint(for: snapshot),
+                    secondaryTint: NCColor.statusPrinting
+                )
+            )
+            .navigationBarHidden(true)
+            .refreshable { await store.testConnectionAndRefresh() }
+
+            ScanOrbButton { openScanner() }
+                .padding(.trailing, 20)
+                .padding(.bottom, 16)
+        }
+    }
+
+    private func header(_ snapshot: ListSnapshot) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("NozzleCast")
+                    .ncFont(size: 34, weight: .bold, relativeTo: .largeTitle)
+                    .foregroundStyle(NCColor.textPrimary)
+
+                if isConnecting {
+                    Text("Connecting to server…")
+                        .ncFont(size: 14, relativeTo: .subheadline)
+                        .foregroundStyle(NCColor.textSecondary)
+                } else {
+                    HStack(spacing: 8) {
+                        if snapshot.printingCount > 0 {
+                            headerPill(
+                                text: String(localized: "\(snapshot.printingCount) Printing", comment: "Monitor header pill when printers are printing"),
+                                tint: NCColor.statusPrinting
+                            )
+                        }
+                        if snapshot.attentionCount > 0 {
+                            headerPill(
+                                text: String(localized: "\(snapshot.attentionCount) Attention", comment: "Monitor header pill when printers need attention"),
+                                tint: NCColor.statusWarning
+                            )
+                        }
+                        if snapshot.printingCount == 0 && snapshot.attentionCount == 0 {
+                            Text("^[\(snapshot.sortedPrinters.count) printer](inflect: true)")
+                                .ncFont(size: 14, relativeTo: .subheadline)
+                                .foregroundStyle(NCColor.textSecondary)
+                        } else {
+                            Text("^[\(snapshot.sortedPrinters.count) printer](inflect: true)")
+                                .ncFont(size: 13, weight: .medium, relativeTo: .footnote)
+                                .foregroundStyle(NCColor.textTertiary)
+                        }
+                    }
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            GlassEffectContainer(spacing: 10) {
+                HStack(spacing: 8) {
+                    Button {
+                        withAnimation(.snappy(duration: 0.25)) {
+                            cardLayout = cardLayout == .studio ? .bento : .studio
                         }
                     } label: {
-                        Image(systemName: cardLayout.systemImage)
+                        Image(systemName: cardLayout == .studio ? "square.grid.2x2" : "rectangle.grid.1x2")
                             .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 34, height: 34)
-                            .background(Circle().fill(NCColor.cardFill))
+                            .foregroundStyle(NCColor.textPrimary)
+                            .frame(width: 38, height: 38)
+                            .glassEffect(.regular.interactive(), in: .circle)
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
-                    .accessibilityLabel(Text("Card layout", comment: "Accessibility label for the Monitor header's card layout menu"))
-                    .padding(.top, 5)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(
+                        cardLayout == .studio
+                            ? Text("Switch to Bento Command grid", comment: "Accessibility label for Monitor layout toggle")
+                            : Text("Switch to Studio Lens cards", comment: "Accessibility label for Monitor layout toggle")
+                    )
+
                     Button {
                         showNotifications = true
                     } label: {
-                        Image(systemName: unreadCount > 0 ? "bell.badge.fill" : "bell")
-                            .font(.system(size: 17, weight: .semibold))
-                            .foregroundStyle(unreadCount > 0 ? NCColor.accentLight : .white)
-                            .frame(width: 34, height: 34)
-                            .background(Circle().fill(NCColor.cardFill))
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
+                        ZStack(alignment: .topTrailing) {
+                            Image(systemName: unreadCount > 0 ? "bell.badge.fill" : "bell")
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundStyle(unreadCount > 0 ? NCColor.accent : NCColor.textPrimary)
+                                .frame(width: 38, height: 38)
+                                .glassEffect(.regular.interactive(), in: .circle)
+                            if unreadCount > 0 {
+                                Circle()
+                                    .fill(NCColor.statusError)
+                                    .frame(width: 8, height: 8)
+                                    .offset(x: -4, y: 4)
+                            }
+                        }
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                     .accessibilityLabel(
                         unreadCount > 0
                             ? Text("Notifications, ^[\(unreadCount) unread](inflect: true)", comment: "Accessibility label for the Monitor header's notifications button when unread alerts exist")
                             : Text("Notifications", comment: "Accessibility label for the Monitor header's notifications button")
                     )
-                    .padding(.top, 5)
-                }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 4)
-
-                if store.showsDemoDataBanner {
-                    DemoDataBanner(connectionStatus: store.connectionStatus) { selectedTab = .settings }
-                        .padding(.horizontal, 16)
-                } else if let message = store.serverUnreachableMessage {
-                    ServerUnreachableBanner(message: message) { selectedTab = .settings }
-                        .padding(.horizontal, 16)
-                }
-
-                if isConnecting {
-                    VStack(spacing: 14) {
-                        ProgressView().tint(NCColor.accentLight)
-                        Text("Loading your printers…")
-                            .ncFont(size: 13, relativeTo: .footnote)
-                            .foregroundStyle(NCColor.textTertiary)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 80)
-                } else {
-                    ForEach(snapshot.sortedPrinters) { printer in
-                        printerRow(
-                            printer,
-                            lastPrint: lastPrint(for: printer.id, in: snapshot.latestPrintByPrinterID),
-                            isMonitorLive: isMonitorLive
-                        )
-                        .padding(.horizontal, 16)
-                    }
                 }
             }
-            .padding(.bottom, 100)
+            .padding(.top, 4)
         }
-        .background(NCColor.canvasBackground.ignoresSafeArea())
-        .navigationBarHidden(true)
-        .refreshable { await store.testConnectionAndRefresh() }
+    }
+
+    private func headerPill(text: String, tint: Color) -> some View {
+        HStack(spacing: 5) {
+            Circle()
+                .fill(tint)
+                .frame(width: 6, height: 6)
+            Text(text)
+                .ncFont(size: 12, weight: .semibold, relativeTo: .caption)
+                .foregroundStyle(tint)
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 4)
+        .background(Capsule().fill(tint.opacity(0.14)))
     }
 
     @ViewBuilder
-    private func printerRow(_ printer: Printer, lastPrint: LastPrintSummary?, isMonitorLive: Bool) -> some View {
+    private func studioRowWrapper(_ printer: Printer, isHero: Bool, lastPrint: LastPrintSummary?, isMonitorLive: Bool) -> some View {
         let card = PrinterCard(
             id: printer.id,
             name: printer.name,
@@ -305,21 +400,88 @@ struct MonitorView: View {
             nozzleTemp: printer.nozzle.current,
             bedTemp: printer.bed.current,
             chamberTemp: printer.chamber?.current,
+            lightOn: printer.lightOn,
+            lacksDeveloperMode: printer.lacksDeveloperMode,
             queuePreheat: printer.queuePreheat,
             awaitingPlateClear: printer.awaitingPlateClear,
             lastPrint: lastPrint,
             allTrays: printer.allTrays,
             imageAssetName: printer.imageAssetName,
-            layout: cardLayout,
+            isStudioHero: isHero,
             isCameraPaused: !isMonitorLive,
             isActive: isMonitorLive
         )
+        wrapNavigation(printer: printer) { card }
+            .contextMenu { printerContextMenu(printer) }
+    }
+
+    @ViewBuilder
+    private func bentoTileWrapper(_ printer: Printer, lastPrint: LastPrintSummary?, isMonitorLive: Bool) -> some View {
+        let tile = BentoPrinterTile(
+            id: printer.id,
+            name: printer.name,
+            state: printer.state,
+            jobFileName: printer.jobFileName,
+            progress: printer.progress,
+            etaDescription: printer.etaDescription,
+            alertCount: printer.hmsErrors.count,
+            alertLevel: printer.alertLevel,
+            nozzleTemp: printer.nozzle.current,
+            bedTemp: printer.bed.current,
+            awaitingPlateClear: printer.awaitingPlateClear,
+            lastPrint: lastPrint,
+            allTrays: printer.allTrays,
+            imageAssetName: printer.imageAssetName,
+            isCameraPaused: !isMonitorLive,
+            isActive: isMonitorLive
+        )
+        wrapNavigation(printer: printer) { tile }
+            .contextMenu { printerContextMenu(printer) }
+    }
+
+    @ViewBuilder
+    private func wrapNavigation<Content: View>(printer: Printer, @ViewBuilder content: () -> Content) -> some View {
         if horizontalSizeClass == .compact {
-            NavigationLink(value: printer.id) { card }
+            NavigationLink(value: printer.id) { content() }
                 .buttonStyle(.plain)
         } else {
-            Button { selectedPrinterID = printer.id } label: { card }
+            Button { selectedPrinterID = printer.id } label: { content() }
                 .buttonStyle(.plain)
+        }
+    }
+
+    @ViewBuilder
+    private func printerContextMenu(_ printer: Printer) -> some View {
+        if printer.state != .offline {
+            Button {
+                store.toggleLight(printer.id)
+            } label: {
+                Label(
+                    printer.lightOn
+                        ? String(localized: "Turn Light Off", comment: "Printer context menu")
+                        : String(localized: "Turn Light On", comment: "Printer context menu"),
+                    systemImage: printer.lightOn ? "lightbulb.slash" : "lightbulb.fill"
+                )
+            }
+        }
+        if (printer.state == .printing || printer.state == .paused) && !printer.lacksDeveloperMode {
+            Button {
+                store.togglePause(printer.id)
+            } label: {
+                Label(
+                    printer.state == .printing
+                        ? String(localized: "Pause Print", comment: "Printer context menu")
+                        : String(localized: "Resume Print", comment: "Printer context menu"),
+                    systemImage: printer.state == .printing ? "pause.fill" : "play.fill"
+                )
+            }
+        }
+        if printer.awaitingPlateClear {
+            Button {
+                store.clearPlate(printer.id)
+            } label: {
+                Label("Mark Plate Cleared", systemImage: "checkmark.square")
+            }
         }
     }
 
@@ -339,24 +501,96 @@ struct MonitorView: View {
     }
 }
 
+/// Top priority Liquid Glass banner surfacing the first paused or faulted printer with a direct action.
+private struct AttentionPriorityBanner: View {
+    var printer: Printer
+    var onInspect: () -> Void
+    var onResume: (() -> Void)?
+
+    private var isError: Bool {
+        printer.state == .failed || printer.alertLevel == .error
+    }
+
+    private var tint: Color { isError ? NCColor.statusError : NCColor.statusWarning }
+
+    private var subtitle: String {
+        if let firstError = printer.hmsErrors.first?.description, !firstError.isEmpty {
+            return firstError
+        }
+        if printer.state == .paused {
+            let job = printer.jobFileName?.humanizedJobTitle ?? String(localized: "Print", comment: "Generic print fallback")
+            if let pct = printer.progress {
+                return String(localized: "\(job) paused at \(Int((pct * 100).rounded()))%", comment: "Attention banner subtitle for paused print")
+            }
+            return String(localized: "\(job) is paused", comment: "Attention banner subtitle for paused print without progress")
+        }
+        if printer.state == .failed {
+            return String(localized: "Last print failed — tap to inspect", comment: "Attention banner subtitle for failed print")
+        }
+        return String(localized: "^[\(printer.hmsErrors.count) alert](inflect: true) active", comment: "Attention banner subtitle for active HMS warnings")
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: isError ? "exclamationmark.octagon.fill" : "exclamationmark.triangle.fill")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(tint)
+
+            Button(action: onInspect) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(printer.name) · \(printer.state.label)")
+                        .ncFont(size: 14, weight: .bold, relativeTo: .subheadline)
+                        .foregroundStyle(NCColor.textPrimary)
+                        .lineLimit(1)
+                    Text(subtitle)
+                        .ncFont(size: 12.5, relativeTo: .caption)
+                        .foregroundStyle(NCColor.textSecondary)
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if let onResume {
+                Button(action: onResume) {
+                    Text("Resume", comment: "Attention banner action to resume paused print")
+                        .ncFont(size: 12.5, weight: .semibold, relativeTo: .caption)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(Capsule().fill(tint))
+                }
+                .buttonStyle(.plain)
+            } else {
+                Button(action: onInspect) {
+                    Text("Inspect", comment: "Attention banner action to open printer detail")
+                        .ncFont(size: 12.5, weight: .semibold, relativeTo: .caption)
+                        .foregroundStyle(tint)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(tint.opacity(0.16)))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .glassCard(cornerRadius: 22, tint: tint, interactive: true)
+    }
+}
+
 /// The last finished print on a printer, as the idle card's one-line recap.
 struct LastPrintSummary: Equatable {
     var name: String
     var outcome: PrintRecord.Outcome
     var verdict: PrintVerdict?
     var finishedAt: Date?
-    /// For the print log's plate thumbnail, which the layouts with a picture tile show once the
-    /// printer's own cover is gone.
     var record: PrintRecord
 }
 
-/// One printer on the Monitor tab, laid out like Bambuddy's printer card: the printer's state on
-/// its own line and any HMS alert as a separate pill, never one in place of the other. Every card
-/// has the same minimum height whatever the state, so the list doesn't jump as prints start and
-/// finish.
-///
-/// Narrow, per-field inputs rather than the whole `Printer` struct, so the card doesn't re-render
-/// when a field it doesn't show (fans, Wi-Fi, maintenance, …) changes on a refresh.
+/// Studio Lens card: camera-first Liquid Glass hero for the primary active print, and sleek
+/// horizontal Liquid Glass cards with inline quick controls for the rest of the fleet.
 struct PrinterCard: View {
     var id: String
     var name: String
@@ -367,138 +601,271 @@ struct PrinterCard: View {
     var estimatedFinish: Date?
     var currentLayer: Int?
     var totalLayers: Int?
-    /// Extra detail beyond `state.label` — e.g. "Heatbed preheating", or "Purifying the chamber
-    /// air" after progress hits 100%. Nil most of the time.
     var stageDetail: String?
     var alertCount: Int
     var alertLevel: HMSError.Level?
     var nozzleTemp: Int?
     var bedTemp: Int?
     var chamberTemp: Int?
-    /// A queue job heating this printer before it is sent. Shown in place of the finished or idle
-    /// recap, which would otherwise make a printer that is working on its next job look stuck.
+    var lightOn: Bool = false
+    var lacksDeveloperMode: Bool = false
     var queuePreheat: QueuePreheat?
     var awaitingPlateClear: Bool
     var lastPrint: LastPrintSummary?
     var allTrays: [AMSTray]
     var imageAssetName: String?
-    var layout: PrinterCardLayout = .classic
+    var isStudioHero: Bool = false
     var isCameraPaused: Bool = false
     var isActive: Bool = true
     @Environment(AppStore.self) private var store
     @State private var isCameraLive = false
-    /// Picture in picture: whether a tap has brought the camera or cover up to the big tile.
-    @State private var isMediaSwapped = false
 
-    private static let thumbnailSize: CGFloat = 80
-    private static let twinTileHeight: CGFloat = 116
-    private static let heroHeight: CGFloat = 160
-    private static let pipSize: CGFloat = 88
-    private static let pipInsetSize: CGFloat = 42
-    /// How far the picture-in-picture inset hangs past the big tile's corner.
-    private static let pipOverhang: CGFloat = 10
+    private static let thumbnailSize: CGFloat = 76
+    private static let heroHeight: CGFloat = 236
 
     private var hasJob: Bool { state == .printing || state == .paused }
-    /// The camera frame on screen is live, not the cover standing in for it.
     private var showsLiveFrame: Bool { state == .printing && isCameraLive }
+    private var progressTint: Color { state == .paused ? NCColor.statusWarning : NCColor.accent }
+    private var heating: QueuePreheat? { hasJob ? nil : queuePreheat }
+    private var cardTint: Color? {
+        if state == .failed || alertLevel == .error { return NCColor.statusError }
+        if state == .paused || alertLevel == .warning { return NCColor.statusWarning }
+        return nil
+    }
 
     var body: some View {
-        Group {
-            switch layout {
-            case .classic:
-                rowCard(tileHeight: Self.thumbnailSize) { thumbnail }
-            case .pictureInPicture:
-                rowCard(tileHeight: Self.pipSize + Self.pipOverhang) { pictureInPicture }
-            case .twinTiles:
-                stackedCard { twinTiles }
-            case .hero:
-                stackedCard { hero }
-            }
-        }
-        .padding(14)
-        .glassCard()
-    }
-
-    /// A tile on the left, the details beside it and a chevron — the classic card's shape.
-    private func rowCard(tileHeight: CGFloat, @ViewBuilder tile: () -> some View) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            tile()
-            details(showsProgressBar: true)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(NCColor.textTertiary)
-                .frame(height: tileHeight)
-        }
-        .frame(minHeight: tileHeight, alignment: .top)
-    }
-
-    /// Pictures across the top, the details underneath. The hero draws progress along its
-    /// picture's bottom edge, so it drops the bar.
-    private func stackedCard(@ViewBuilder media: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            media()
-            details(showsProgressBar: layout != .hero)
+        if isStudioHero && hasJob {
+            studioHeroCard
+        } else {
+            compactGlassCard
         }
     }
 
-    private func details(showsProgressBar: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(name)
-                    .ncFont(size: 16, weight: .semibold, relativeTo: .headline)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                Spacer(minLength: 4)
-                if hasJob, let nozzleTemp, let bedTemp {
-                    temperatures(nozzle: nozzleTemp, bed: bedTemp)
-                }
-                if alertCount > 0, let alertLevel {
-                    InfoPill(icon: HMSError.Level.pillSymbol, text: "\(alertCount)", tint: alertLevel.color)
-                        .accessibilityLabel(Text("^[\(alertCount) alert](inflect: true)", comment: "Accessibility label for a printer card's alert pill"))
+    /// Full-bleed live chamber feed with top status/temp pills and a floating bottom Liquid Glass HUD.
+    private var studioHeroCard: some View {
+        ZStack(alignment: .bottom) {
+            ZStack {
+                NCColor.printerWell
+                if state == .printing {
+                    LiveCameraView(
+                        printerID: id,
+                        pollInterval: 5,
+                        maxPixelSize: 1000,
+                        coverFallbackJobIdentity: jobFileName ?? id,
+                        printerArtAssetName: imageAssetName,
+                        isShowingLiveFrame: $isCameraLive,
+                        isPaused: isCameraPaused
+                    )
+                } else {
+                    PrinterCoverImage(
+                        printerID: id,
+                        jobIdentity: jobFileName ?? id,
+                        maxPixelSize: 1000,
+                        printerArtAssetName: imageAssetName
+                    )
                 }
             }
-
-            statusLine
-
-            if let heating {
-                preheatDetail(heating)
-            } else if hasJob {
-                if let job = jobFileName {
-                    Text(job)
-                        .ncFont(size: 12.5, relativeTo: .caption)
-                        .foregroundStyle(NCColor.textSecondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                }
-                if showsProgressBar {
-                    ProgressBar(progress: progress ?? 0, tint: progressTint)
-                        .padding(.top, 2)
-                }
-                progressFooter
-            } else if state != .offline {
-                idleDetail
-            }
-
-            if !allTrays.isEmpty {
-                FlowLayout(spacing: 6, rowSpacing: 6) {
-                    ForEach(allTrays) { tray in
-                        let spool = store.spool(tray.spoolID)
-                        Group {
-                            if let spool { spool.swatch.clipShape(Circle()) }
-                            else { Circle().fill(Color.white.opacity(0.08)) }
+            .frame(maxWidth: .infinity)
+            .frame(height: Self.heroHeight)
+            .clipped()
+            .overlay(alignment: .topLeading) {
+                HStack(spacing: 6) {
+                    if showsLiveFrame {
+                        LiveBadge()
+                    } else {
+                        HStack(spacing: 5) {
+                            StatusDot(state: state, size: 6)
+                            Text(state.label.uppercased())
+                                .ncFont(size: 9, weight: .bold, relativeTo: .caption2)
+                                .foregroundStyle(.white)
                         }
-                        .frame(width: 13, height: 13)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(Color.black.opacity(0.45)))
+                        .glassEffect(.regular, in: .capsule)
+                    }
+                    if alertCount > 0, let alertLevel {
+                        InfoPill(icon: HMSError.Level.pillSymbol, text: "\(alertCount)", tint: alertLevel.color)
                     }
                 }
-                .padding(.top, 2)
+                .padding(12)
             }
+            .overlay(alignment: .topTrailing) {
+                if let nozzleTemp, let bedTemp {
+                    HStack(spacing: 6) {
+                        Label("\(nozzleTemp)°", systemImage: "flame.fill")
+                        Label("\(bedTemp)°", systemImage: "square.3.layers.3d.bottom.filled")
+                    }
+                    .labelStyle(CompactIconLabelStyle())
+                    .ncFont(size: 11.5, weight: .semibold, relativeTo: .caption2)
+                    .monospacedDigit()
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(Color.black.opacity(0.45)))
+                    .glassEffect(.regular, in: .capsule)
+                    .padding(12)
+                }
+            }
+
+            // Floating Liquid Glass HUD inside bottom edge of camera card
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .center, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(name)
+                            .ncFont(size: 16, weight: .bold, relativeTo: .headline)
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                        if let job = jobFileName {
+                            Text(job.humanizedJobTitle)
+                                .ncFont(size: 12.5, weight: .medium, relativeTo: .caption)
+                                .foregroundStyle(Color.white.opacity(0.78))
+                                .lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: 4)
+                    GlassEffectContainer(spacing: 8) {
+                        HStack(spacing: 8) {
+                            GlassIconButton(
+                                systemName: "lightbulb.fill",
+                                size: 34,
+                                tint: lightOn ? NCColor.accent : nil
+                            ) {
+                                store.toggleLight(id)
+                            }
+                            .accessibilityLabel(Text("Toggle chamber light", comment: "Hero card quick light button"))
+
+                            if !lacksDeveloperMode {
+                                GlassIconButton(
+                                    systemName: state == .printing ? "pause.fill" : "play.fill",
+                                    size: 34,
+                                    tint: state == .paused ? NCColor.statusWarning : nil
+                                ) {
+                                    store.togglePause(id)
+                                }
+                                .accessibilityLabel(
+                                    state == .printing
+                                        ? Text("Pause print", comment: "Hero card quick pause button")
+                                        : Text("Resume print", comment: "Hero card quick resume button")
+                                )
+                            }
+                        }
+                    }
+                }
+
+                ProgressBar(progress: progress ?? 0, height: 5, tint: progressTint)
+
+                HStack(spacing: 8) {
+                    HStack(spacing: 4) {
+                        Text(progress ?? 0, format: .percent.precision(.fractionLength(0)))
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.white)
+                        if let currentLayer, let totalLayers, totalLayers > 0 {
+                            Text("· \(currentLayer)/\(totalLayers)")
+                                .foregroundStyle(Color.white.opacity(0.72))
+                        }
+                    }
+                    .lineLimit(1)
+                    Spacer(minLength: 4)
+                    if let etaDescription {
+                        HStack(spacing: 4) {
+                            Text(etaDescription)
+                            if let estimatedFinish {
+                                Text("· \(estimatedFinish.formatted(date: .omitted, time: .shortened))")
+                            }
+                        }
+                        .foregroundStyle(Color.white.opacity(0.84))
+                        .fixedSize()
+                    }
+                }
+                .ncFont(size: 12, weight: .medium, relativeTo: .caption)
+                .monospacedDigit()
+            }
+            .padding(12)
+            .background(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(Color.black.opacity(0.46))
+            )
+            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.22), lineWidth: 0.75)
+                    .allowsHitTesting(false)
+            )
+            .padding(10)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .strokeBorder(NCColor.cardBorder, lineWidth: 0.9)
+                .allowsHitTesting(false)
+        )
+        .shadow(color: Color.black.opacity(0.32), radius: 20, y: 10)
     }
 
-    private var progressTint: Color { state == .paused ? NCColor.statusWarning : NCColor.accent }
+    private var compactGlassCard: some View {
+        HStack(alignment: .top, spacing: 14) {
+            thumbnail
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(name)
+                        .ncFont(size: 16, weight: .semibold, relativeTo: .headline)
+                        .foregroundStyle(NCColor.textPrimary)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    if hasJob, let nozzleTemp, let bedTemp {
+                        temperatures(nozzle: nozzleTemp, bed: bedTemp)
+                    }
+                    if alertCount > 0, let alertLevel {
+                        InfoPill(icon: HMSError.Level.pillSymbol, text: "\(alertCount)", tint: alertLevel.color)
+                            .accessibilityLabel(Text("^[\(alertCount) alert](inflect: true)", comment: "Accessibility label for a printer card's alert pill"))
+                    }
+                }
 
-    /// "● Printing · Heatbed preheating" — the phase in its own color.
+                statusLine
+
+                if let heating {
+                    preheatDetail(heating)
+                } else if hasJob {
+                    if let job = jobFileName {
+                        Text(job.humanizedJobTitle)
+                            .ncFont(size: 12.5, relativeTo: .caption)
+                            .foregroundStyle(NCColor.textSecondary)
+                            .lineLimit(1)
+                    }
+                    ProgressBar(progress: progress ?? 0, tint: progressTint)
+                        .padding(.top, 2)
+                    progressFooter
+                } else if state != .offline {
+                    idleDetail
+                }
+
+                if !allTrays.isEmpty {
+                    FlowLayout(spacing: 6, rowSpacing: 6) {
+                        ForEach(allTrays) { tray in
+                            let spool = store.spool(tray.spoolID)
+                            Group {
+                                if let spool { spool.swatch.clipShape(Circle()) }
+                                else { Circle().fill(NCColor.surfaceSubtle) }
+                            }
+                            .frame(width: 12, height: 12)
+                            .overlay(Circle().strokeBorder(NCColor.cardBorder.opacity(0.5), lineWidth: 0.5))
+                        }
+                    }
+                    .padding(.top, 2)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            Image(systemName: "chevron.right")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(NCColor.textTertiary)
+                .frame(height: Self.thumbnailSize)
+        }
+        .padding(14)
+        .glassCard(cornerRadius: 22, tint: cardTint, interactive: true)
+    }
+
     private var statusLine: some View {
         HStack(spacing: 6) {
             if let heating {
@@ -517,18 +884,13 @@ struct PrinterCard: View {
         }
     }
 
-    /// The queue job heating this printer, unless a print is already running on it.
-    private var heating: QueuePreheat? { hasJob ? nil : queuePreheat }
-
-    /// The job, the bed and chamber against their targets, the soak's time left, and Start now.
     private func preheatDetail(_ preheat: QueuePreheat) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             if let job = preheat.jobName {
-                Text(job)
+                Text(job.humanizedJobTitle)
                     .ncFont(size: 12.5, relativeTo: .caption)
                     .foregroundStyle(NCColor.textSecondary)
                     .lineLimit(1)
-                    .truncationMode(.middle)
             }
             HStack(spacing: 10) {
                 Text("\(Text("Bed"))\(Text(verbatim: " \(bedTemp ?? 0)° / \(preheat.bedTarget)°"))")
@@ -565,9 +927,6 @@ struct PrinterCard: View {
         }
     }
 
-    /// "62% · 140/226" on the left, "48m · 10:42" on the right — terse, as the card is narrow;
-    /// the printer screen's job card spells it out. The times never truncate; the layer count
-    /// gives way first.
     private var progressFooter: some View {
         HStack(spacing: 8) {
             HStack(spacing: 4) {
@@ -594,27 +953,41 @@ struct PrinterCard: View {
             }
         }
         .ncFont(size: 12, weight: .medium, relativeTo: .caption)
+        .monospacedDigit()
         .foregroundStyle(NCColor.textTertiary)
     }
 
-    /// What's worth knowing about a printer that isn't printing: whether the plate is clear for
-    /// the next job, and how the last print came out.
     @ViewBuilder
     private var idleDetail: some View {
-        Label(
-            awaitingPlateClear
-                ? String(localized: "Plate not clear", comment: "Printer card: parts still on the build plate")
-                : String(localized: "Plate clear", comment: "Printer card: build plate is empty"),
-            systemImage: awaitingPlateClear ? "square.dashed" : "checkmark.square"
-        )
-        .ncFont(size: 12.5, relativeTo: .caption)
-        .foregroundStyle(awaitingPlateClear ? NCColor.statusWarning : NCColor.textSecondary)
-        .labelStyle(.titleAndIcon)
+        HStack(spacing: 8) {
+            Label(
+                awaitingPlateClear
+                    ? String(localized: "Plate not clear", comment: "Printer card: parts still on the build plate")
+                    : String(localized: "Plate clear", comment: "Printer card: build plate is empty"),
+                systemImage: awaitingPlateClear ? "square.dashed" : "checkmark.square"
+            )
+            .ncFont(size: 12.5, weight: .medium, relativeTo: .caption)
+            .foregroundStyle(awaitingPlateClear ? NCColor.statusWarning : NCColor.textSecondary)
+            .labelStyle(.titleAndIcon)
+
+            if awaitingPlateClear {
+                Button {
+                    store.clearPlate(id)
+                } label: {
+                    Text("Clear", comment: "Quick button to mark build plate cleared on a printer card")
+                        .ncFont(size: 11.5, weight: .semibold, relativeTo: .caption2)
+                        .foregroundStyle(NCColor.statusWarning)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 3.5)
+                        .background(Capsule().fill(NCColor.statusWarning.opacity(0.16)))
+                }
+                .buttonStyle(.plain)
+            }
+        }
 
         if let lastPrint {
-            // Only the name gives way to a narrow card; the outcome and time always show.
             HStack(spacing: 4) {
-                Text("Last: \(lastPrint.name)", comment: "Printer card: the printer's most recent print")
+                Text("Last: \(lastPrint.name.humanizedJobTitle)", comment: "Printer card: the printer's most recent print")
                     .lineLimit(1)
                     .truncationMode(.tail)
                 let suffix = lastPrintSuffix(lastPrint)
@@ -629,7 +1002,6 @@ struct PrinterCard: View {
         }
     }
 
-    /// "Good · 19 hours ago", the part of the last-print line after its name.
     private func lastPrintSuffix(_ last: LastPrintSummary) -> String {
         var parts: [String] = []
         switch (last.outcome, last.verdict) {
@@ -652,13 +1024,15 @@ struct PrinterCard: View {
         }
         .labelStyle(CompactIconLabelStyle())
         .lineLimit(1)
-        // Never wrap digits vertically; the name truncates instead.
         .fixedSize()
         .ncFont(size: 11.5, weight: .medium, relativeTo: .caption2)
+        .monospacedDigit()
         .foregroundStyle(NCColor.textTertiary)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text("Nozzle \(nozzle) degrees, bed \(bed) degrees", comment: "Accessibility label for a printer card's temperatures"))
     }
+
+    private var printerBackdrop: Color { PrinterArtBackdrop.color(for: imageAssetName) }
 
     @ViewBuilder
     private var thumbnail: some View {
@@ -666,10 +1040,18 @@ struct PrinterCard: View {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .fill(printerBackdrop)
             if state == .printing {
-                LiveCameraView(printerID: id, pollInterval: 5, maxPixelSize: Self.thumbnailSize * 3, coverFallbackJobIdentity: jobFileName ?? id, printerArtAssetName: imageAssetName, isShowingLiveFrame: $isCameraLive, isPaused: isCameraPaused)
-                    .font(.system(size: 24))
-                    .foregroundStyle(.white.opacity(0.5))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                LiveCameraView(
+                    printerID: id,
+                    pollInterval: 5,
+                    maxPixelSize: Self.thumbnailSize * 3,
+                    coverFallbackJobIdentity: jobFileName ?? id,
+                    printerArtAssetName: imageAssetName,
+                    isShowingLiveFrame: $isCameraLive,
+                    isPaused: isCameraPaused
+                )
+                .font(.system(size: 22))
+                .foregroundStyle(.white.opacity(0.5))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let imageAssetName {
                 AnimatedPrinterImage(assetName: imageAssetName, state: state, isActive: isActive)
                     .padding(10)
@@ -686,171 +1068,200 @@ struct PrinterCard: View {
         )
         .overlay(alignment: .topLeading) {
             if showsLiveFrame {
-                LiveBadge().padding(5)
+                LiveBadge(dotSize: 4.5, fontSize: 7.5, horizontalPadding: 5, verticalPadding: 2.5)
+                    .padding(5)
             }
         }
-    }
-
-    // MARK: - Printer and picture layouts
-
-    /// Behind the printer art: light for a dark model, dark for a light one (see
-    /// `PrinterArtBackdrop`).
-    private var printerBackdrop: Color { PrinterArtBackdrop.color(for: imageAssetName) }
-
-    @ViewBuilder
-    private var printerArt: some View {
-        if let imageAssetName {
-            AnimatedPrinterImage(assetName: imageAssetName, state: state, isActive: isActive)
-        } else {
-            PrinterThumbnailImage(assetName: nil)
-        }
-    }
-
-    /// The camera while printing (the cover standing in when there's no frame), otherwise the
-    /// cover of the printer's job, or the last print's plate thumbnail from the print log once the
-    /// printer has none (an idle printer whose job was cleared). Never the printer art: in
-    /// these layouts the printer has a tile of its own.
-    @ViewBuilder
-    private func media(maxPixelSize: CGFloat) -> some View {
-        Group {
-            if state == .printing {
-                LiveCameraView(printerID: id, pollInterval: 5, maxPixelSize: maxPixelSize, coverFallbackJobIdentity: jobFileName ?? id, isShowingLiveFrame: $isCameraLive, isPaused: isCameraPaused)
-            } else {
-                PrinterCoverImage(printerID: id, jobIdentity: jobFileName ?? lastPrint?.name ?? id, maxPixelSize: maxPixelSize, fallbackRecord: hasJob ? nil : lastPrint?.record)
-            }
-        }
-        .font(.system(size: 22))
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(NCColor.printerWell)
-    }
-
-    @ViewBuilder
-    private var liveBadge: some View {
-        if showsLiveFrame {
-            LiveBadge().padding(6)
-        }
-    }
-
-    private var twinTiles: some View {
-        HStack(spacing: 10) {
-            printerArt
-                .padding(12)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(printerBackdrop)
-                .wellTile(cornerRadius: 14)
-            media(maxPixelSize: 500)
-                .wellTile(cornerRadius: 14)
-                .overlay(alignment: .topLeading) { liveBadge }
-        }
-        .frame(height: Self.twinTileHeight)
-    }
-
-    private var hero: some View {
-        media(maxPixelSize: 1000)
-            .frame(height: Self.heroHeight)
-            .overlay(alignment: .topLeading) { liveBadge }
-            .overlay(alignment: .topTrailing) {
-                if state == .printing, let etaDescription {
-                    Text("\(etaDescription) left", comment: "Remaining print time, e.g. '12m left'")
-                        .ncFont(size: 12, weight: .semibold, relativeTo: .caption)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(Capsule().fill(Color.black.opacity(0.55)))
-                        .padding(8)
-                }
-            }
-            .overlay(alignment: .bottomLeading) {
-                printerArt
-                    .padding(6)
-                    .frame(width: 86, height: 64)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(printerBackdrop.opacity(0.9)))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.white.opacity(0.18), lineWidth: 1))
-                    .padding(8)
-                    .padding(.bottom, hasJob ? 3 : 0)
-            }
-            .overlay(alignment: .bottom) {
-                if hasJob {
-                    ProgressBar(progress: progress ?? 0, height: 4, tint: progressTint)
-                }
-            }
-            .wellTile(cornerRadius: 14)
-    }
-
-    /// The big tile with a small one hanging off its corner; a tap swaps which is which. Both
-    /// layers keep their place in the stack, so swapping never restarts the camera or refetches
-    /// the cover.
-    private var pictureInPicture: some View {
-        Button {
-            withAnimation(.snappy) { isMediaSwapped.toggle() }
-        } label: {
-            ZStack(alignment: .topLeading) {
-                pipLayer(isBig: !isMediaSwapped) {
-                    printerArt
-                        .padding(isMediaSwapped ? 4 : 10)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(printerBackdrop)
-                }
-                pipLayer(isBig: isMediaSwapped) {
-                    media(maxPixelSize: Self.pipSize * 3)
-                        .overlay(alignment: .topLeading) {
-                            if showsLiveFrame {
-                                if isMediaSwapped {
-                                    LiveBadge().padding(5)
-                                } else {
-                                    Circle()
-                                        .fill(NCColor.statusPrinting)
-                                        .frame(width: 7, height: 7)
-                                        .padding(5)
-                                }
-                            }
-                        }
-                }
-            }
-            .frame(width: Self.pipSize + Self.pipOverhang, height: Self.pipSize + Self.pipOverhang, alignment: .topLeading)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Swap the printer and the picture", comment: "Accessibility label for the picture-in-picture tile on a printer card"))
-    }
-
-    private func pipLayer(isBig: Bool, @ViewBuilder content: () -> some View) -> some View {
-        let size = isBig ? Self.pipSize : Self.pipInsetSize
-        let radius: CGFloat = isBig ? 16 : 11
-        let inset = Self.pipSize + Self.pipOverhang - Self.pipInsetSize
-        return content()
-            .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .strokeBorder(isBig ? NCColor.printerWellBorder : .white.opacity(0.22), lineWidth: 1)
-            )
-            // A ring of the page colour lifts the inset off the tile underneath.
-            .background {
-                if !isBig {
-                    RoundedRectangle(cornerRadius: radius + 3, style: .continuous)
-                        .fill(NCColor.canvasBackground)
-                        .padding(-3)
-                }
-            }
-            .offset(x: isBig ? 0 : inset, y: isBig ? 0 : inset)
-            .zIndex(isBig ? 0 : 1)
     }
 }
 
-private extension View {
-    /// Clipped to a rounded tile with the printer well's hairline border.
-    func wellTile(cornerRadius: CGFloat) -> some View {
-        clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(NCColor.printerWellBorder, lineWidth: 1)
-            )
+/// Concept B Bento Command tile: 2-column modular Liquid Glass tile with a crisp circular progress
+/// ring, humanized job title, and zero text truncation for multi-printer farms.
+private struct BentoPrinterTile: View {
+    var id: String
+    var name: String
+    var state: PrinterState
+    var jobFileName: String?
+    var progress: Double?
+    var etaDescription: String?
+    var alertCount: Int
+    var alertLevel: HMSError.Level?
+    var nozzleTemp: Int?
+    var bedTemp: Int?
+    var awaitingPlateClear: Bool
+    var lastPrint: LastPrintSummary?
+    var allTrays: [AMSTray]
+    var imageAssetName: String?
+    var isCameraPaused: Bool
+    var isActive: Bool
+    @Environment(AppStore.self) private var store
+    @State private var isCameraLive = false
+
+    private var hasJob: Bool { state == .printing || state == .paused }
+    private var tileTint: Color? {
+        if state == .failed || alertLevel == .error { return NCColor.statusError }
+        if state == .paused || alertLevel == .warning { return NCColor.statusWarning }
+        return nil
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top) {
+                tileThumbnail
+                Spacer(minLength: 6)
+                if hasJob {
+                    let pct = Int(((progress ?? 0) * 100).rounded())
+                    RadialProgressRing(
+                        progress: progress ?? 0,
+                        tint: state == .paused ? NCColor.statusWarning : NCColor.accent,
+                        size: 46,
+                        lineWidth: 4.5,
+                        label: "\(pct)%"
+                    )
+                } else {
+                    statusChip
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(name)
+                    .ncFont(size: 15, weight: .bold, relativeTo: .headline)
+                    .foregroundStyle(NCColor.textPrimary)
+                    .lineLimit(1)
+                if hasJob, let job = jobFileName {
+                    Text(job.humanizedJobTitle)
+                        .ncFont(size: 12, relativeTo: .caption)
+                        .foregroundStyle(NCColor.textSecondary)
+                        .lineLimit(1)
+                } else if state == .offline {
+                    Text("Offline")
+                        .ncFont(size: 12, relativeTo: .caption)
+                        .foregroundStyle(NCColor.textTertiary)
+                        .lineLimit(1)
+                } else {
+                    Text(
+                        awaitingPlateClear
+                            ? String(localized: "Plate not clear", comment: "Bento tile plate status")
+                            : (lastPrint?.name.humanizedJobTitle ?? String(localized: "Plate clear", comment: "Bento tile plate status"))
+                    )
+                    .ncFont(size: 12, relativeTo: .caption)
+                    .foregroundStyle(awaitingPlateClear ? NCColor.statusWarning : NCColor.textSecondary)
+                    .lineLimit(1)
+                }
+            }
+
+            Divider()
+                .overlay(NCColor.cardBorder.opacity(0.5))
+
+            HStack(spacing: 6) {
+                if hasJob {
+                    Text(state == .paused ? String(localized: "Paused", comment: "Printer status") : (etaDescription ?? "—"))
+                        .ncFont(size: 11.5, weight: .medium, relativeTo: .caption2)
+                        .foregroundStyle(state == .paused ? NCColor.statusWarning : NCColor.textSecondary)
+                        .lineLimit(1)
+                    Spacer(minLength: 2)
+                    if let nozzleTemp {
+                        Text("\(nozzleTemp)°")
+                            .ncFont(size: 11.5, weight: .semibold, relativeTo: .caption2)
+                            .monospacedDigit()
+                            .foregroundStyle(NCColor.textPrimary)
+                    }
+                } else if !allTrays.isEmpty {
+                    HStack(spacing: 4) {
+                        ForEach(allTrays.prefix(4)) { tray in
+                            let spool = store.spool(tray.spoolID)
+                            Group {
+                                if let spool { spool.swatch.clipShape(Circle()) }
+                                else { Circle().fill(NCColor.surfaceSubtle) }
+                            }
+                            .frame(width: 11, height: 11)
+                        }
+                        if allTrays.count > 4 {
+                            Text("+\(allTrays.count - 4)")
+                                .ncFont(size: 10, weight: .semibold, relativeTo: .caption2)
+                                .foregroundStyle(NCColor.textTertiary)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                } else {
+                    Text(state.label)
+                        .ncFont(size: 11.5, weight: .medium, relativeTo: .caption2)
+                        .foregroundStyle(NCColor.textTertiary)
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard(cornerRadius: 22, tint: tileTint, interactive: true)
+    }
+
+    private var statusChip: some View {
+        let chipText: String
+        let chipColor: Color
+        if alertCount > 0, let alertLevel {
+            chipText = "\(alertCount)!"
+            chipColor = alertLevel.color
+        } else if awaitingPlateClear {
+            chipText = String(localized: "Plate", comment: "Bento tile short badge when plate needs clearing")
+            chipColor = NCColor.statusWarning
+        } else if state == .idle || state == .finished {
+            chipText = String(localized: "Ready", comment: "Bento tile short badge when printer is idle and clear")
+            chipColor = NCColor.statusPrinting
+        } else {
+            chipText = state.label
+            chipColor = state.color
+        }
+        return Text(chipText)
+            .ncFont(size: 11, weight: .semibold, relativeTo: .caption2)
+            .foregroundStyle(chipColor)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(chipColor.opacity(0.15)))
+    }
+
+    private var tileThumbnail: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(PrinterArtBackdrop.color(for: imageAssetName))
+            if state == .printing {
+                LiveCameraView(
+                    printerID: id,
+                    pollInterval: 6,
+                    maxPixelSize: 160,
+                    coverFallbackJobIdentity: jobFileName ?? id,
+                    printerArtAssetName: imageAssetName,
+                    isShowingLiveFrame: $isCameraLive,
+                    isPaused: isCameraPaused
+                )
+            } else if let imageAssetName {
+                AnimatedPrinterImage(assetName: imageAssetName, state: state, isActive: isActive)
+                    .padding(6)
+            } else {
+                PrinterThumbnailImage(assetName: nil)
+                    .padding(6)
+            }
+        }
+        .frame(width: 46, height: 46)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(NCColor.printerWellBorder, lineWidth: 0.75)
+        )
+        .overlay(alignment: .topLeading) {
+            if state == .printing && isCameraLive {
+                Circle()
+                    .fill(NCColor.statusPrinting)
+                    .frame(width: 7, height: 7)
+                    .padding(4)
+            }
+        }
     }
 }
 
 private struct CompactIconLabelStyle: LabelStyle {
     func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 2.5) {
             configuration.icon.font(.system(size: 10, weight: .semibold))
             configuration.title
         }
@@ -860,5 +1271,4 @@ private struct CompactIconLabelStyle: LabelStyle {
 #Preview {
     MonitorView(selectedTab: .constant(.monitor))
         .environment(AppStore(config: BambuddyConfig()))
-        .preferredColorScheme(.dark)
 }
