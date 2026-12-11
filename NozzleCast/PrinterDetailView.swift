@@ -124,6 +124,7 @@ struct PrinterDetailContent: View {
     @Binding var showLiveStream: Bool
     @Environment(AppStore.self) private var store
     @State private var topSafeAreaInset: CGFloat = 0
+    @State private var isScrolledPastHeader = false
 
     var body: some View {
         Group {
@@ -190,6 +191,25 @@ struct PrinterDetailContent: View {
             }
         }
         .ignoresSafeArea(edges: .top)
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y > 140 } action: { _, scrolled in
+            if scrolled != isScrolledPastHeader {
+                withAnimation(.easeInOut(duration: 0.18)) {
+                    isScrolledPastHeader = scrolled
+                }
+            }
+        }
+        .overlay(alignment: .top) {
+            if isScrolledPastHeader {
+                LinearGradient(
+                    colors: [NCColor.canvasBackground, NCColor.canvasBackground.opacity(0.84), .clear],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: max(topSafeAreaInset, 16) + 18)
+                .ignoresSafeArea(edges: .top)
+                .allowsHitTesting(false)
+            }
+        }
     }
 
     @ViewBuilder
@@ -368,12 +388,13 @@ struct PrinterMoreMenuItems: View {
         }
 
         if store.isLive {
-            Button {
-                store.homeAxes(printerID)
-            } label: {
-                Label("Home Axes", systemImage: "house")
+            if store.printer(printerID)?.lacksDeveloperMode != true {
+                Button {
+                    store.homeAxes(printerID)
+                } label: {
+                    Label("Home Axes", systemImage: "house")
+                }
             }
-            .disabled(store.printer(printerID)?.lacksDeveloperMode == true)
 
             // In-app, rather than Bambuddy's /camera/<id> page in Safari: that page only gets a
             // stream token in a browser logged in to Bambuddy, so opened from here it loaded with
@@ -849,16 +870,16 @@ struct PrinterControlsRow: View {
     private var controls: some View {
         GlassEffectContainer(spacing: 10) {
             HStack(spacing: 10) {
-                if hasJob {
+                if hasJob && !lacksDeveloperMode {
                     ControlButton(
                         systemName: state == .printing ? "pause.fill" : "play.fill",
                         label: state == .printing
                             ? String(localized: "Pause", comment: "Printer control button")
-                            : String(localized: "Resume", comment: "Printer control button")
+                            : String(localized: "Resume", comment: "Printer control button"),
+                        accentTint: state == .paused ? NCColor.statusWarning : nil
                     ) {
                         store.togglePause(printerID)
                     }
-                    .disabled(lacksDeveloperMode)
 
                     ControlButton(
                         systemName: "stop.fill",
@@ -867,7 +888,6 @@ struct PrinterControlsRow: View {
                     ) {
                         isConfirmingStop = true
                     }
-                    .disabled(lacksDeveloperMode)
                     .confirmationDialog(
                         Text("Stop this print?", comment: "Stop print confirmation title"),
                         isPresented: $isConfirmingStop,
@@ -901,14 +921,13 @@ struct PrinterControlsRow: View {
                     }
                 }
 
-                if !hasJob && store.isLive && state != .offline {
+                if !hasJob && store.isLive && state != .offline && !lacksDeveloperMode {
                     ControlButton(
                         systemName: "house.fill",
                         label: String(localized: "Home", comment: "Printer control button: homes the printer axes")
                     ) {
                         store.homeAxes(printerID)
                     }
-                    .disabled(lacksDeveloperMode)
                 }
             }
         }
@@ -1165,13 +1184,12 @@ struct PrinterAMSSection: View {
                             }
                             .buttonStyle(.plain)
                             .contextMenu {
-                                if store.printer(printerID)?.isBambuProvider != false {
+                                if store.printer(printerID)?.isBambuProvider != false && store.printer(printerID)?.lacksDeveloperMode != true {
                                     Button {
                                         store.rereadRFID(printerID: printerID, amsIndex: tray.amsIndex, trayIndex: tray.trayIndex)
                                     } label: {
                                         Label("Re-read RFID", systemImage: "wave.3.right")
                                     }
-                                    .disabled(store.printer(printerID)?.lacksDeveloperMode == true)
                                 }
                             }
                         }

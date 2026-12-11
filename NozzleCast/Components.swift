@@ -501,7 +501,7 @@ struct AMSSlotCard: View {
                 HStack(spacing: 4) {
                     ProgressBar(
                         progress: Double(pct) / 100.0,
-                        height: 3.5,
+                        height: 4,
                         tint: spool.isLowStock ? NCColor.statusWarning : Color(hex: spool.colorHex).contrastSafeBarTint(for: colorScheme)
                     )
                     Text("\(pct)%")
@@ -868,44 +868,60 @@ struct ControlButton: View {
     var label: String
     var isActive: Bool = false
     var isDestructiveHint: Bool = false
+    var accentTint: Color? = nil
     var action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
 
-    private var iconTint: Color {
+    private var effectiveTint: Color? {
         if isDestructiveHint { return NCColor.destructive }
+        if let accentTint { return accentTint }
         if isActive { return NCColor.accent }
-        return NCColor.textPrimary
+        return nil
+    }
+
+    private var iconTint: Color {
+        effectiveTint ?? NCColor.textPrimary
+    }
+
+    private var labelColor: Color {
+        if isDestructiveHint { return NCColor.destructive }
+        if let accentTint { return accentTint }
+        if isActive { return NCColor.accentLight }
+        return NCColor.textSecondary
     }
 
     var body: some View {
         Button(action: action) {
             VStack(spacing: 9) {
+                let baseGlass: Glass = if let effectiveTint {
+                    .regular.tint(effectiveTint.opacity(isDestructiveHint ? 0.18 : 0.28))
+                } else {
+                    .regular
+                }
                 Image(systemName: systemName)
                     .font(.system(size: 19, weight: .semibold))
                     .foregroundStyle(iconTint)
+                    .opacity(isEnabled ? 1 : 0.35)
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
                     .glassEffect(
-                        isActive
-                            ? .regular.tint(NCColor.accent.opacity(0.28)).interactive()
-                            : (isDestructiveHint ? .regular.tint(NCColor.destructive.opacity(0.16)).interactive() : .regular.interactive()),
+                        isEnabled ? baseGlass.interactive() : baseGlass,
                         in: RoundedRectangle(cornerRadius: 18, style: .continuous)
                     )
                     .overlay(
                         RoundedRectangle(cornerRadius: 18, style: .continuous)
                             .strokeBorder(
-                                isActive ? NCColor.accent.opacity(0.6) : NCColor.cardBorder.opacity(0.6),
-                                lineWidth: isActive ? 1.25 : 0.75
+                                effectiveTint?.opacity(isDestructiveHint ? 0.45 : 0.6) ?? NCColor.cardBorder.opacity(0.6),
+                                lineWidth: effectiveTint != nil ? 1.15 : 0.75
                             )
                             .allowsHitTesting(false)
                     )
                 Text(label)
                     .ncFont(size: 11.5, weight: .medium, relativeTo: .caption2)
-                    .foregroundStyle(isDestructiveHint ? NCColor.destructive : (isActive ? NCColor.accentLight : NCColor.textSecondary))
+                    .foregroundStyle(labelColor)
                     .lineLimit(1)
+                    .opacity(isEnabled ? 1 : 0.35)
             }
-            // `.plain` buttons don't dim themselves when disabled.
-            .opacity(isEnabled ? 1 : 0.35)
         }
         .buttonStyle(.plain)
     }
@@ -934,20 +950,31 @@ struct ProgressBar: View {
     var progress: Double
     var height: CGFloat = 5
     var tint: Color = NCColor.accent
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        let clamped = max(0, min(1, progress))
+        let outlineColor = tint.barOutlineColor(for: colorScheme)
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(NCColor.surfaceSubtle)
                 Capsule()
-                    .fill(
-                        LinearGradient(
-                            colors: [tint, tint.opacity(0.82)],
-                            startPoint: .leading,
-                            endPoint: .trailing
+                    .fill(outlineColor != nil && colorScheme == .dark ? Color.white.opacity(0.14) : NCColor.surfaceSubtle)
+                if clamped > 0 {
+                    Capsule()
+                        .fill(
+                            LinearGradient(
+                                colors: [tint, tint.opacity(outlineColor != nil ? 0.96 : 0.82)],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
                         )
-                    )
-                    .frame(width: geo.size.width * max(0, min(1, progress)))
+                        .overlay {
+                            if let outlineColor {
+                                Capsule().strokeBorder(outlineColor, lineWidth: 0.75)
+                            }
+                        }
+                        .frame(width: geo.size.width * clamped)
+                }
             }
         }
         .frame(height: height)
