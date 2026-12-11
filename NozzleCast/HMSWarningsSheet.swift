@@ -5,11 +5,12 @@ struct HMSWarningsSheet: View {
     var errors: [HMSError]
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @AppStorage(NCAppearance.storageKey) private var appearance: NCAppearance = .system
 
     var body: some View {
         VStack(spacing: 0) {
             Capsule()
-                .fill(Color.white.opacity(0.2))
+                .fill(NCColor.textTertiary.opacity(0.35))
                 .frame(width: 36, height: 5)
                 .padding(.top, 10)
                 .padding(.bottom, 16)
@@ -19,22 +20,23 @@ struct HMSWarningsSheet: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 12)
 
-            Divider().overlay(Color.white.opacity(0.08))
+            Divider().overlay(NCColor.settingsSeparator)
 
             ScrollView {
                 LazyVStack(spacing: 0) {
                     // Most severe first: what stopped the print, then what paused it, then notices.
                     ForEach(errors.sorted { $0.level < $1.level }) { hms in
                         HMSWarningRow(hms: hms) { openURL($0) }
-                        Divider().overlay(Color.white.opacity(0.06)).padding(.leading, 20)
+                        Divider().overlay(NCColor.settingsSeparator.opacity(0.65)).padding(.leading, 20)
                     }
                 }
             }
         }
-        .background(Color(hex: "#212121").ignoresSafeArea())
+        .background(NCColor.canvasBackground.ignoresSafeArea())
         .presentationDetents([.medium, .large])
         .presentationCornerRadius(24)
         .presentationDragIndicator(.hidden)
+        .preferredColorScheme(appearance.colorScheme)
     }
 }
 
@@ -101,7 +103,7 @@ private struct HMSWarningRow: View {
                         .foregroundStyle(hms.level.color)
                     Text(displayText)
                         .ncFont(size: 14, relativeTo: .subheadline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(NCColor.textPrimary)
                     Text(hms.displayCode)
                         .ncFont(size: 11, relativeTo: .caption)
                         .foregroundStyle(NCColor.textTertiary)

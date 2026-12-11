@@ -6,6 +6,7 @@ struct MaintenanceSheet: View {
     var printerID: String
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(NCAppearance.storageKey) private var appearance: NCAppearance = .system
     @State private var pendingDone: MaintenanceTask?
 
     private var printer: Printer? { store.printer(printerID) }
@@ -35,7 +36,7 @@ struct MaintenanceSheet: View {
                 }
                 .padding(16)
             }
-            .background(Color(hex: "#212121").ignoresSafeArea())
+            .background(NCColor.canvasBackground.ignoresSafeArea())
             .navigationTitle(
                 (printer?.name).flatMap { $0.isEmpty ? nil : $0 }.map {
                     Text("\($0) · Maintenance", comment: "Maintenance sheet title, e.g. 'Sam P1S · Maintenance'")
@@ -61,7 +62,7 @@ struct MaintenanceSheet: View {
                 Text("Your server records it as done now and restarts its interval.", comment: "Explains marking a maintenance task done")
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(appearance.colorScheme)
     }
 }
 
@@ -84,7 +85,7 @@ private struct MaintenanceTaskRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(task.name)
                         .ncFont(size: 15, weight: .semibold, relativeTo: .subheadline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(NCColor.textPrimary)
                     Text(statusText)
                         .ncFont(size: 12.5, weight: .medium, relativeTo: .caption)
                         .foregroundStyle(task.isDue || task.isWarning ? tint : NCColor.textSecondary)
@@ -113,8 +114,8 @@ private struct MaintenanceTaskRow: View {
                         .ncFont(size: 13, weight: .semibold, relativeTo: .footnote)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .background(Capsule().fill(task.isDue || task.isWarning ? NCColor.accent : Color.white.opacity(0.08)))
-                        .foregroundStyle(task.isDue || task.isWarning ? NCColor.onAccent : .white)
+                        .background(Capsule().fill(task.isDue || task.isWarning ? NCColor.accent : NCColor.surfaceSubtle))
+                        .foregroundStyle(task.isDue || task.isWarning ? NCColor.onAccent : NCColor.textPrimary)
                 }
                 .buttonStyle(.plain)
             }

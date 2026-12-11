@@ -3,6 +3,7 @@ import SwiftUI
 struct BambuddyConnectionSheet: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(NCAppearance.storageKey) private var appearance: NCAppearance = .system
 
     @State private var serverURLString: String
     @State private var apiKey: String
@@ -113,7 +114,7 @@ struct BambuddyConnectionSheet: View {
                 testTask?.cancel()
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(appearance.colorScheme)
     }
 
     private func testAndSave() async {

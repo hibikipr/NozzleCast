@@ -33,6 +33,7 @@ enum InventoryLayout {
 
 struct InventoryView: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.openScanner) private var openScanner
     @State private var filter: InventoryFilter = .all
     @State private var searchText = ""
     @State private var layout: InventoryLayout = .grid
@@ -131,11 +132,6 @@ struct InventoryView: View {
         recomputeLocationCaptions()
     }
 
-    /// Whether a spool's free-form material belongs to a filter's material family: its first
-    /// word, split on spaces and hyphens, must be the family name. Bambuddy stores variants as
-    /// their own material strings — "TPU for AMS", "PLA-CF", "PETG-HF" — and the filters used to
-    /// require an exact "TPU", silently leaving those out. Matching the first word rather than
-    /// "contains" keeps "Support for PLA" (a support material) out of the PLA filter.
     static func material(_ material: String, isIn family: FilamentMaterial) -> Bool {
         MaterialFamily.same(material, family.rawValue)
     }
@@ -144,10 +140,6 @@ struct InventoryView: View {
         spools.reduce(0) { $0 + Int(Double($1.netWeightGrams) * Double($1.remainingPercent) / 100) }
     }
 
-    /// The line under "Filament", describing what's actually on screen rather than the whole
-    /// inventory: it used to say "59 spools" even while showing the Archived filter or a search.
-    /// When only part of a list is shown it says so ("12 of 59 spools"), and grams only apply to
-    /// active spools — archived ones aren't on hand. Inflection handles "1 spool" vs "2 spools".
     @ViewBuilder
     private var headerSummary: some View {
         let grams = Self.gramsOnHand(filtered)
@@ -177,11 +169,12 @@ struct InventoryView: View {
         NavigationStack {
             ZStack(alignment: .bottomTrailing) {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 14) {
                         HStack(alignment: .top) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Filament")
                                     .ncFont(size: 34, weight: .bold, relativeTo: .largeTitle)
+                                    .foregroundStyle(NCColor.textPrimary)
                                 Group {
                                     if isConnecting {
                                         Text("Connecting to server…")
@@ -193,8 +186,13 @@ struct InventoryView: View {
                                 .foregroundStyle(NCColor.textSecondary)
                             }
                             Spacer()
-                            shoppingListButton
-                                .padding(.top, 10)
+                            GlassEffectContainer(spacing: 8) {
+                                HStack(spacing: 8) {
+                                    layoutToggle
+                                    shoppingListButton
+                                }
+                            }
+                            .padding(.top, 6)
                         }
                         .padding(.horizontal, 16)
 
@@ -219,17 +217,16 @@ struct InventoryView: View {
                             searchField
                                 .padding(.horizontal, 16)
 
-                            HStack(spacing: 8) {
-                                ScrollView(.horizontal, showsIndicators: false) {
-                                    HStack(spacing: 8) {
-                                        ForEach(InventoryFilter.allCases, id: \.self) { f in
-                                            FilterChip(title: f.title, isActive: filter == f) { filter = f }
-                                        }
+                            // Full-width horizontal filter strip (layout toggle now lives cleanly in the header)
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    ForEach(InventoryFilter.allCases, id: \.self) { f in
+                                        FilterChip(title: f.title, isActive: filter == f) { filter = f }
                                     }
                                 }
-                                layoutToggle
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 2)
                             }
-                            .padding(.horizontal, 16)
 
                             if filter == .archived && !filtered.isEmpty {
                                 Text("Long-press a spool to restore it or delete it for good.", comment: "Hint above the archived spools list")
@@ -265,7 +262,7 @@ struct InventoryView: View {
                                     }
                                 }
                                 .padding(.horizontal, 16)
-                                .padding(.bottom, 100)
+                                .padding(.bottom, 108)
                             } else {
                                 LazyVStack(spacing: 8) {
                                     ForEach(filtered) { spool in
@@ -277,35 +274,25 @@ struct InventoryView: View {
                                     }
                                 }
                                 .padding(.horizontal, 16)
-                                .padding(.bottom, 100)
+                                .padding(.bottom, 108)
                             }
                         }
                     }
                     .padding(.top, 8)
                 }
-                .background(NCColor.canvasBackground.ignoresSafeArea())
+                .background(AmbientCanvasBackdrop(primaryTint: Color(hex: "#F97316"), secondaryTint: NCColor.accent))
                 .navigationBarHidden(true)
                 .refreshable { await store.testConnectionAndRefresh() }
 
-                Button {
-                    selectedTab = .scan
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(NCColor.onAccent)
-                        .frame(width: 52, height: 52)
-                        .background(Circle().fill(NCColor.accent))
-                        .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
-                }
-                .accessibilityLabel(Text("Add spool", comment: "Accessibility label for the floating add spool button"))
-                .padding(.trailing, 20)
-                .padding(.bottom, 16) // this ZStack already sits above the tab bar, wherever it is
+                ScanOrbButton { openScanner() }
+                    .padding(.trailing, 20)
+                    .padding(.bottom, 16)
             }
             .overlay(alignment: .bottomLeading) {
                 if let archived = store.recentlyArchivedSpool {
                     ArchivedSpoolUndoBar(spool: archived) { store.restoreArchivedSpool() }
                         .padding(.leading, 16)
-                        .padding(.trailing, 88) // clear of the floating add button
+                        .padding(.trailing, 88)
                         .padding(.bottom, 20)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
@@ -416,9 +403,9 @@ struct InventoryView: View {
         } label: {
             Image(systemName: "cart")
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 34, height: 34)
-                .background(Circle().fill(NCColor.cardFill))
+                .foregroundStyle(NCColor.textPrimary)
+                .frame(width: 38, height: 38)
+                .glassEffect(.regular.interactive(), in: .circle)
                 .overlay(alignment: .topTrailing) {
                     if openCount > 0 {
                         Text("\(openCount)")
@@ -442,13 +429,15 @@ struct InventoryView: View {
 
     private var layoutToggle: some View {
         Button {
-            layout = layout == .grid ? .list : .grid
+            withAnimation(.snappy(duration: 0.22)) {
+                layout = layout == .grid ? .list : .grid
+            }
         } label: {
             Image(systemName: layout == .grid ? "list.bullet" : "square.grid.2x2")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(NCColor.textSecondary)
-                .frame(width: 34, height: 34)
-                .background(Circle().fill(Color.white.opacity(0.07)))
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(NCColor.textPrimary)
+                .frame(width: 38, height: 38)
+                .glassEffect(.regular.interactive(), in: .circle)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(layout == .grid ? Text("Switch to list view") : Text("Switch to grid view"))
@@ -461,7 +450,7 @@ struct InventoryView: View {
                 .foregroundStyle(NCColor.textTertiary)
             TextField("Search filament", text: $searchText)
                 .ncFont(size: 15, relativeTo: .subheadline)
-                .foregroundStyle(.white)
+                .foregroundStyle(NCColor.textPrimary)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
             if !searchText.isEmpty {
@@ -476,121 +465,145 @@ struct InventoryView: View {
                 .accessibilityLabel(Text("Clear search", comment: "Accessibility label for clearing the search field"))
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .glassEffect(.regular, in: .capsule)
+        .overlay(Capsule().strokeBorder(NCColor.cardBorder.opacity(0.55), lineWidth: 0.75))
     }
 }
 
 struct SpoolCard: View {
     var spool: Spool
     var locationCaption: String
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var spoolColor: Color { Color(hex: spool.colorHex) }
+
+    private var remainingGrams: Int {
+        Int((Double(spool.netWeightGrams) * Double(min(100, max(0, spool.remainingPercent))) / 100.0).rounded())
+    }
 
     var body: some View {
         let clampedFraction = Double(min(100, max(0, spool.remainingPercent))) / 100
-        VStack(alignment: .leading, spacing: 8) {
-            colorNamePill
-                .padding(8)
-                .frame(maxWidth: .infinity, minHeight: 60, alignment: .top)
-                .background { spool.swatch }
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .opacity(dimming)
-                .overlay(alignment: .bottomTrailing) {
-                    if spool.isArchived { ArchivedBadge().padding(6) }
+        VStack(alignment: .leading, spacing: 10) {
+            // Glossy swatch header with direct contrast-safe typography (replaces flat white sticker)
+            ZStack(alignment: .topTrailing) {
+                spool.swatch
+                    .overlay(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.22), .clear, Color.black.opacity(0.18)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                    .overlay(alignment: .bottomLeading) {
+                        Text(spool.colorName)
+                            .ncFont(size: 13, weight: .bold, relativeTo: .caption)
+                            .foregroundStyle(spoolColor.isLight ? Color.black.opacity(0.84) : .white)
+                            .lineLimit(1)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 62)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(spoolColor.isLight ? Color.black.opacity(0.14) : Color.white.opacity(0.20), lineWidth: 0.75)
+                    )
+                    .opacity(dimming)
+
+                if spool.isArchived {
+                    ArchivedBadge().padding(6)
+                } else if spool.isLowStock {
+                    Text("Low", comment: "Short low-stock badge on a filament spool card")
+                        .ncFont(size: 10, weight: .bold, relativeTo: .caption2)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(NCColor.statusWarning))
+                        .padding(6)
                 }
+            }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(spool.materialWithSubtype)
-                    .ncFont(size: 12.5, weight: .semibold, relativeTo: .caption)
-                    .foregroundStyle(.white)
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(spool.materialWithSubtype)
+                        .ncFont(size: 13.5, weight: .bold, relativeTo: .caption)
+                        .foregroundStyle(NCColor.textPrimary)
+                        .lineLimit(1)
+                    Spacer(minLength: 2)
+                    Text("\(remainingGrams)g")
+                        .ncFont(size: 11, weight: .medium, relativeTo: .caption2)
+                        .monospacedDigit()
+                        .foregroundStyle(NCColor.textTertiary)
+                        .fixedSize()
+                }
                 Text(spool.brand)
-                    .ncFont(size: 10.5, relativeTo: .caption2)
-                    .foregroundStyle(NCColor.textTertiary)
+                    .ncFont(size: 11, relativeTo: .caption2)
+                    .foregroundStyle(NCColor.textSecondary)
+                    .lineLimit(1)
 
                 HStack(spacing: 6) {
-                    Capsule()
-                        .fill(Color.white.opacity(0.12))
-                        .frame(height: 3)
-                        .overlay(alignment: .leading) {
-                            GeometryReader { geo in
-                                Capsule()
-                                    .fill(Color(hex: spool.colorHex))
-                                    .frame(width: geo.size.width * clampedFraction)
-                            }
-                        }
-                    RemainingLabel(spool: spool, size: 9.5)
+                    ProgressBar(
+                        progress: clampedFraction,
+                        height: 4,
+                        tint: spool.isLowStock ? NCColor.statusWarning : spoolColor.contrastSafeBarTint(for: colorScheme)
+                    )
+                    RemainingLabel(spool: spool, size: 10)
                 }
                 .padding(.top, 2)
 
                 Text(locationCaption)
                     .ncFont(size: 10.5, relativeTo: .caption2)
                     .foregroundStyle(NCColor.textTertiary)
+                    .lineLimit(1)
                     .padding(.top, 2)
             }
             .opacity(dimming)
         }
         .padding(10)
-        .glassCard(cornerRadius: 16)
+        .glassCard(cornerRadius: 20, tint: (spool.isArchived || spoolColor.relativeLuminance > 0.88) ? nil : spoolColor, interactive: true)
     }
 
-    /// An archived spool's swatch and text are dimmed so it reads as inactive, while the card
-    /// outline and the archived badge stay at full strength.
     private var dimming: Double { spool.isArchived ? ArchivedBadge.contentOpacity : 1 }
-
-    /// Bambuddy's own spool cards put the color name in a pill on the swatch itself, with
-    /// material/subtype as the headline below — matching that here so the color's identity
-    /// stays with its swatch instead of competing with material/subtype for the headline spot.
-    private var colorNamePill: some View {
-        Text(spool.colorName)
-            .ncFont(size: 10.5, weight: .semibold, relativeTo: .caption2)
-            .foregroundStyle(.black.opacity(0.75))
-            .lineLimit(1)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(Capsule().fill(.white.opacity(0.92)))
-            // Without this, a near-white spool (e.g. "Pure White") leaves the pill nearly
-            // invisible against a same-toned swatch — this keeps it legible on every color.
-            .overlay(Capsule().strokeBorder(Color.black.opacity(0.12), lineWidth: 1))
-    }
 }
 
 struct SpoolListRow: View {
     var spool: Spool
     var locationCaption: String? = nil
     @Environment(AppStore.self) private var store
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let resolvedCaption = locationCaption ?? spool.locationCaption(printerName: store.printerName, amsUnitName: store.amsUnitName)
         let clampedFraction = Double(min(100, max(0, spool.remainingPercent))) / 100
+        let spoolColor = Color(hex: spool.colorHex)
         HStack(spacing: 12) {
             spool.swatch
-                .frame(width: 44, height: 44)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .frame(width: 46, height: 46)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(spoolColor.isLight ? Color.black.opacity(0.14) : Color.white.opacity(0.18), lineWidth: 0.75))
                 .opacity(dimming)
                 .overlay(alignment: .bottomTrailing) {
                     if spool.isArchived { ArchivedBadge(size: 16).offset(x: 4, y: 4) }
                 }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(spool.materialWithSubtype)
+                Text("\(spool.colorName) · \(spool.materialWithSubtype)")
                     .ncFont(size: 14, weight: .semibold, relativeTo: .subheadline)
-                    .foregroundStyle(.white)
-                Text("\(spool.colorName) · \(spool.brand) · \(resolvedCaption)")
+                    .foregroundStyle(NCColor.textPrimary)
+                    .lineLimit(1)
+                Text("\(spool.brand) · \(resolvedCaption)")
                     .ncFont(size: 11.5, relativeTo: .caption)
                     .foregroundStyle(NCColor.textTertiary)
                     .lineLimit(1)
 
                 HStack(spacing: 6) {
-                    Capsule()
-                        .fill(Color.white.opacity(0.12))
-                        .frame(height: 3)
-                        .overlay(alignment: .leading) {
-                            GeometryReader { geo in
-                                Capsule()
-                                    .fill(Color(hex: spool.colorHex))
-                                    .frame(width: geo.size.width * clampedFraction)
-                            }
-                        }
+                    ProgressBar(
+                        progress: clampedFraction,
+                        height: 3.5,
+                        tint: spool.isLowStock ? NCColor.statusWarning : spoolColor.contrastSafeBarTint(for: colorScheme)
+                    )
                     RemainingLabel(spool: spool, size: 10.5)
                 }
                 .padding(.top, 2)
@@ -599,8 +612,8 @@ struct SpoolListRow: View {
 
             Spacer()
         }
-        .padding(10)
-        .glassCard(cornerRadius: 14)
+        .padding(11)
+        .glassCard(cornerRadius: 18, tint: (spool.isArchived || spoolColor.relativeLuminance > 0.88) ? nil : spoolColor, interactive: true)
     }
 
     private var dimming: Double { spool.isArchived ? ArchivedBadge.contentOpacity : 1 }
@@ -619,6 +632,7 @@ struct RemainingLabel: View {
             }
             Text(Double(spool.remainingPercent) / 100, format: .percent.precision(.fractionLength(0)))
                 .ncFont(size: size, weight: .semibold, relativeTo: .caption2)
+                .monospacedDigit()
         }
         .foregroundStyle(spool.isLowStock ? NCColor.statusWarning : NCColor.textSecondary)
         .fixedSize()
@@ -649,7 +663,6 @@ private struct ArchivedBadge: View {
 #Preview {
     InventoryView(selectedTab: .constant(.inventory))
         .environment(AppStore(config: BambuddyConfig()))
-        .preferredColorScheme(.dark)
 }
 
 /// Brief confirmation after archiving a spool, with the only way back: archived spools are hidden
@@ -664,21 +677,21 @@ private struct ArchivedSpoolUndoBar: View {
                 .foregroundStyle(NCColor.textSecondary)
             Text("Archived \(spool.colorName) \(spool.material)", comment: "Undo bar after archiving a spool, e.g. 'Archived Jade White PLA'")
                 .ncFont(size: 14, weight: .medium, relativeTo: .subheadline)
-                .foregroundStyle(.white)
+                .foregroundStyle(NCColor.textPrimary)
                 .lineLimit(1)
             Spacer(minLength: 8)
             Button(action: undo) {
                 Text("Undo", comment: "Undo archiving a spool")
                     .ncFont(size: 14, weight: .semibold, relativeTo: .subheadline)
-                    .foregroundStyle(NCColor.accentLight)
+                    .foregroundStyle(NCColor.accent)
             }
             .buttonStyle(.plain)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(Capsule().fill(Color(hex: "#2C2C2E")))
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
-        .shadow(color: .black.opacity(0.35), radius: 10, y: 4)
+        .glassEffect(.regular, in: .capsule)
+        .overlay(Capsule().strokeBorder(NCColor.cardBorder, lineWidth: 0.75))
+        .shadow(color: .black.opacity(0.25), radius: 12, y: 4)
         .accessibilityElement(children: .combine)
         .accessibilityAction(named: Text("Undo")) { undo() }
     }

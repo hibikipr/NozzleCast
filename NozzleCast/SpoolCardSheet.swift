@@ -13,6 +13,7 @@ struct SpoolCardSheet: View {
 
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(NCAppearance.storageKey) private var appearance: NCAppearance = .system
 
     @State private var isEditing = false
     @State private var isPickingSlot = false
@@ -48,7 +49,7 @@ struct SpoolCardSheet: View {
                 .padding(16)
                 .padding(.bottom, 40)
             }
-            .background(Color(hex: "#212121").ignoresSafeArea())
+            .background(NCColor.canvasBackground.ignoresSafeArea())
             .navigationTitle(Text("Spool", comment: "Title of the read-only spool card a scanned label opens"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -70,7 +71,7 @@ struct SpoolCardSheet: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(appearance.colorScheme)
         .sheet(isPresented: $isEditing) {
             EditSpoolSheet(spool: current)
         }
@@ -114,12 +115,12 @@ struct SpoolCardSheet: View {
                 current.swatch
                     .frame(width: 64, height: 64)
                     .clipShape(Circle())
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.12), lineWidth: 1))
+                    .overlay(Circle().strokeBorder(NCColor.printerWellBorder, lineWidth: 1))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(verbatim: "\(current.materialWithSubtype) · \(current.colorName)")
                         .ncFont(size: 22, weight: .bold, relativeTo: .title2)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(NCColor.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(subtitle)
                         .ncFont(size: 14, relativeTo: .subheadline)
@@ -166,7 +167,7 @@ struct SpoolCardSheet: View {
             .foregroundStyle(tint ?? NCColor.textSecondary)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill((tint ?? Color.white).opacity(tint == nil ? 0.08 : 0.18)))
+            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(tint.map { $0.opacity(0.18) } ?? NCColor.surfaceSubtle))
             .textSelection(.enabled)
     }
 
@@ -179,7 +180,7 @@ struct SpoolCardSheet: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text("\(current.remainingGrams) g left", comment: "Grams of filament remaining on a spool")
                         .ncFont(size: 20, weight: .semibold, relativeTo: .title3)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(NCColor.textPrimary)
                     Text("of \(current.netWeightGrams) g", comment: "Spool label weight, after the grams remaining")
                         .ncFont(size: 14, relativeTo: .subheadline)
                         .foregroundStyle(NCColor.textTertiary)
@@ -219,7 +220,7 @@ struct SpoolCardSheet: View {
                             .ncFont(size: 14, weight: .semibold, relativeTo: .subheadline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
-                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.surfaceSubtle))
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(NCColor.accentLight)
@@ -229,7 +230,7 @@ struct SpoolCardSheet: View {
             .padding(14)
             .background(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(isEmpty ? NCColor.statusError.opacity(0.10) : Color.white.opacity(0.04))
+                    .fill(isEmpty ? NCColor.statusError.opacity(0.10) : NCColor.cardFill)
             )
             .overlay {
                 if isEmpty {
@@ -285,7 +286,7 @@ struct SpoolCardSheet: View {
                 Label {
                     Text(current.locationCaption(printerName: store.printerName, amsUnitName: store.amsUnitName))
                         .ncFont(size: 15, weight: .semibold, relativeTo: .subheadline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(NCColor.textPrimary)
                 } icon: {
                     Image(systemName: current.isArchived ? "archivebox" : (amsLocation != nil ? "tray.full" : "shippingbox"))
                         .foregroundStyle(NCColor.textSecondary)
@@ -319,7 +320,7 @@ struct SpoolCardSheet: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.04)))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(NCColor.cardFill))
         }
     }
 
@@ -327,7 +328,7 @@ struct SpoolCardSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(verbatim: store.slotTitle(candidate))
                 .ncFont(size: 15, weight: .semibold, relativeTo: .subheadline)
-                .foregroundStyle(.white)
+                .foregroundStyle(NCColor.textPrimary)
             Text("Loaded, with no spool assigned, and the printer reports a matching filament.", comment: "Spool card: why an AMS slot is suggested for the scanned spool")
                 .ncFont(size: 12.5, relativeTo: .caption)
                 .foregroundStyle(NCColor.textSecondary)
@@ -349,7 +350,7 @@ struct SpoolCardSheet: View {
                 .padding(.vertical, 10)
                 .background(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(prominent ? NCColor.accent : (tint ?? Color.white).opacity(tint == nil ? 0.06 : 0.15))
+                        .fill(prominent ? NCColor.accent : (tint.map { $0.opacity(0.15) } ?? NCColor.surfaceSubtle))
                 )
         }
         .buttonStyle(.plain)

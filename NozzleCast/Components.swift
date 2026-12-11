@@ -427,7 +427,7 @@ struct ZoomableImageViewer: View {
     }
 }
 
-/// The 60px-swatch / caption card used for AMS slots on Detail, the AMS sheet, and the post-scan slot picker.
+/// The filament slot tile used for AMS slots on Detail, the AMS sheet, and the post-scan slot picker.
 struct AMSSlotCard: View {
     var spool: Spool?
     var slotIndex: Int
@@ -440,6 +440,7 @@ struct AMSSlotCard: View {
     /// of the compact fixed width — at larger text sizes the fixed width broke colour names
     /// mid-word ("Turquois / e") while the row left empty space beside it.
     var fillsWidth: Bool = false
+    @Environment(\.colorScheme) private var colorScheme
 
     private var needsAssignment: Bool { spool == nil && (tray?.needsAssignment ?? false) }
 
@@ -466,10 +467,15 @@ struct AMSSlotCard: View {
                     .foregroundStyle((tray?.rawColorHex.map { Color(hex: $0).isLight } ?? false) ? .black : .white)
                     .padding(4)
                 } else {
-                    Text("Empty")
-                        .ncFont(size: 10, weight: .semibold, relativeTo: .caption2)
-                        .foregroundStyle(NCColor.textTertiary)
-                        .padding(4)
+                    VStack(spacing: 2) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(NCColor.textTertiary)
+                        Text("Empty")
+                            .ncFont(size: 9.5, weight: .semibold, relativeTo: .caption2)
+                            .foregroundStyle(NCColor.textTertiary)
+                    }
+                    .padding(4)
                 }
             }
             .frame(width: fillsWidth ? nil : 62)
@@ -485,6 +491,28 @@ struct AMSSlotCard: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(NCColor.printerWellBorder, lineWidth: 0.75)
+            }
+
+            if let spool {
+                let pct = min(100, max(0, spool.remainingPercent))
+                HStack(spacing: 4) {
+                    ProgressBar(
+                        progress: Double(pct) / 100.0,
+                        height: 3.5,
+                        tint: spool.isLowStock ? NCColor.statusWarning : Color(hex: spool.colorHex).contrastSafeBarTint(for: colorScheme)
+                    )
+                    Text("\(pct)%")
+                        .ncFont(size: 9, weight: .semibold, relativeTo: .caption2)
+                        .monospacedDigit()
+                        .foregroundStyle(spool.isLowStock ? NCColor.statusWarning : NCColor.textTertiary)
+                        .fixedSize()
+                }
+                .frame(width: fillsWidth ? nil : 62)
+                .frame(maxWidth: fillsWidth ? .infinity : nil)
+            }
 
             Text(
                 spool?.colorName
@@ -492,7 +520,7 @@ struct AMSSlotCard: View {
                         ? String(localized: "Unassigned", comment: "AMS slot: printer reports a spool loaded but it isn't matched to inventory")
                         : String(localized: "Slot \(slotIndex + 1)", comment: "Fallback label for an empty AMS slot"))
             )
-            .ncFont(size: 9, weight: .semibold, relativeTo: .caption2)
+            .ncFont(size: 9.5, weight: .semibold, relativeTo: .caption2)
             .foregroundStyle(needsAssignment ? NCColor.statusWarning : NCColor.textSecondary)
             .multilineTextAlignment(.center)
             // In the grid every card keeps room for two lines, so a row of one- and two-line
@@ -502,28 +530,32 @@ struct AMSSlotCard: View {
             .frame(width: fillsWidth ? nil : 62)
             .frame(maxWidth: fillsWidth ? .infinity : nil)
         }
-        .padding(6)
+        .padding(7)
         .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(NCColor.well)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(isActive ? NCColor.accent.opacity(0.12) : NCColor.surfaceSubtle)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(
-                    isActive ? NCColor.accent : (needsAssignment ? NCColor.statusWarning : Color.white.opacity(0.1)),
-                    lineWidth: isActive || needsAssignment ? 2 : 1
+                    isActive ? NCColor.accent : (needsAssignment ? NCColor.statusWarning : NCColor.cardBorder.opacity(0.55)),
+                    lineWidth: isActive || needsAssignment ? 2 : 0.75
                 )
         )
+        .shadow(color: isActive ? NCColor.accent.opacity(0.24) : .clear, radius: 8, y: 2)
     }
 }
 
-/// 45°-stripe fill for empty AMS slot wells.
+/// 45°-stripe fill for empty AMS slot wells, adapting cleanly to Obsidian and Daylight modes.
 struct StripePattern: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
+        let baseColor = colorScheme == .dark ? Color(hex: "#1E2433") : Color(hex: "#E2E8F0")
+        let stripeColor = colorScheme == .dark ? Color(hex: "#141925") : Color(hex: "#D5DFEC")
         Canvas { context, size in
-            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(hex: "#2a2a2a")))
+            context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(baseColor))
             let stripeWidth: CGFloat = 8
-            let stripeColor = Color(hex: "#1c1c1c")
             var x: CGFloat = -size.height
             while x < size.width {
                 var path = Path()
@@ -580,10 +612,10 @@ struct PulseEffect: ViewModifier {
 }
 
 struct LiveBadge: View {
-    var dotSize: CGFloat = 5
-    var fontSize: CGFloat = 7
-    var horizontalPadding: CGFloat = 6
-    var verticalPadding: CGFloat = 3
+    var dotSize: CGFloat = 5.5
+    var fontSize: CGFloat = 8.5
+    var horizontalPadding: CGFloat = 7
+    var verticalPadding: CGFloat = 3.5
 
     var body: some View {
         HStack(spacing: 4) {
@@ -597,7 +629,8 @@ struct LiveBadge: View {
         }
         .padding(.horizontal, horizontalPadding)
         .padding(.vertical, verticalPadding)
-        .background(Capsule().fill(Color.black.opacity(0.55)))
+        .background(Capsule().fill(Color.black.opacity(0.45)))
+        .glassEffect(.regular, in: .capsule)
     }
 }
 
@@ -625,7 +658,7 @@ struct DemoDataBanner: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Demo Data", comment: "Demo data banner title")
                         .ncFont(size: 15, weight: .semibold, relativeTo: .subheadline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(NCColor.textPrimary)
                     Text(message)
                         .ncFont(size: 13, relativeTo: .footnote)
                         .foregroundStyle(NCColor.textSecondary)
@@ -639,14 +672,7 @@ struct DemoDataBanner: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(NCColor.statusWarning.opacity(0.12))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(NCColor.statusWarning.opacity(0.35), lineWidth: 1)
-            )
+            .glassCard(cornerRadius: 20, tint: NCColor.statusWarning, interactive: true)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -675,14 +701,7 @@ struct ServerUnreachableBanner: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(NCColor.statusWarning.opacity(0.12))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(NCColor.statusWarning.opacity(0.35), lineWidth: 1)
-            )
+            .glassCard(cornerRadius: 20, tint: NCColor.statusWarning, interactive: true)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -699,14 +718,15 @@ struct InfoPill: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: icon)
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: 10.5, weight: .semibold))
             Text(text)
                 .ncFont(size: 11.5, weight: .medium, relativeTo: .caption)
         }
         .foregroundStyle(tint)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 5)
-        .background(Capsule().fill(Color.white.opacity(0.08)))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5.5)
+        .background(Capsule().fill(NCColor.surfaceSubtle))
+        .overlay(Capsule().strokeBorder(NCColor.cardBorder.opacity(0.45), lineWidth: 0.75))
     }
 }
 
@@ -734,6 +754,7 @@ struct NozzleRackChip: View {
                 }
             }
             .frame(width: 40, height: 40)
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(NCColor.cardBorder.opacity(0.4), lineWidth: 0.75))
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
@@ -756,9 +777,12 @@ struct FilterChip: View {
                 .foregroundStyle(isActive ? NCColor.onAccent : NCColor.textSecondary)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .background(
-                    Capsule().fill(isActive ? NCColor.accent : Color.white.opacity(0.07))
-                )
+                .background {
+                    if isActive {
+                        Capsule().fill(NCColor.accent)
+                    }
+                }
+                .glassEffect(isActive ? .regular.tint(NCColor.accent).interactive() : .regular.interactive(), in: .capsule)
         }
         .buttonStyle(.plain)
     }
@@ -766,7 +790,8 @@ struct FilterChip: View {
 
 struct GlassIconButton: View {
     var systemName: String
-    var size: CGFloat = 36
+    var size: CGFloat = 38
+    var tint: Color? = nil
     var action: () -> Void
 
     var body: some View {
@@ -775,10 +800,66 @@ struct GlassIconButton: View {
                 .font(.system(size: size * 0.42, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: size, height: size)
-                .background(Circle().fill(.black.opacity(0.45)))
-                .background(Circle().fill(.ultraThinMaterial).environment(\.colorScheme, .dark))
+                .background(Circle().fill(Color.black.opacity(0.32)))
+                .glassEffect(
+                    tint.map { .regular.tint($0.opacity(0.35)).interactive() } ?? .regular.interactive(),
+                    in: .circle
+                )
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Detached floating Liquid Glass Scan orb placed in the thumb zone across Monitor, Prints,
+/// and Filament so spool scanning is one tap away without occupying a 5th navigation tab.
+struct ScanOrbButton: View {
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "camera.viewfinder")
+                .font(.system(size: 21, weight: .semibold))
+                .foregroundStyle(NCColor.accent)
+                .frame(width: 54, height: 54)
+                .glassEffect(.regular.tint(NCColor.accent.opacity(0.18)).interactive(), in: .circle)
+                .overlay(
+                    Circle()
+                        .strokeBorder(NCColor.accent.opacity(0.35), lineWidth: 0.75)
+                        .allowsHitTesting(false)
+                )
+                .shadow(color: Color.black.opacity(0.24), radius: 14, y: 6)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Scan filament", comment: "Accessibility label for the floating Scan orb"))
+        .accessibilityHint(Text("Opens the filament barcode, label, and SpoolBuddy scanner", comment: "Accessibility hint for the floating Scan orb"))
+    }
+}
+
+/// Crisp circular progress or thermal ring used in Bento printer tiles and thermal telemetry cards.
+struct RadialProgressRing: View {
+    var progress: Double
+    var tint: Color
+    var size: CGFloat = 46
+    var lineWidth: CGFloat = 4.5
+    var label: String
+
+    var body: some View {
+        let clamped = max(0, min(1, progress))
+        ZStack {
+            Circle()
+                .stroke(NCColor.surfaceSubtle, lineWidth: lineWidth)
+            Circle()
+                .trim(from: 0, to: clamped)
+                .stroke(tint, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Text(label)
+                .ncFont(size: size * 0.25, weight: .bold, relativeTo: .caption2)
+                .monospacedDigit()
+                .foregroundStyle(NCColor.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+        }
+        .frame(width: size, height: size)
     }
 }
 
@@ -790,22 +871,38 @@ struct ControlButton: View {
     var action: () -> Void
     @Environment(\.isEnabled) private var isEnabled
 
+    private var iconTint: Color {
+        if isDestructiveHint { return NCColor.destructive }
+        if isActive { return NCColor.accent }
+        return NCColor.textPrimary
+    }
+
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 6) {
+            VStack(spacing: 9) {
                 Image(systemName: systemName)
-                    .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(isActive ? NCColor.accentLight : .white)
-                    .frame(width: 52, height: 52)
-                    .background(
-                        Circle().fill(isActive ? NCColor.accent.opacity(0.22) : Color.white.opacity(0.08))
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(iconTint)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+                    .glassEffect(
+                        isActive
+                            ? .regular.tint(NCColor.accent.opacity(0.28)).interactive()
+                            : (isDestructiveHint ? .regular.tint(NCColor.destructive.opacity(0.16)).interactive() : .regular.interactive()),
+                        in: RoundedRectangle(cornerRadius: 18, style: .continuous)
                     )
                     .overlay(
-                        Circle().strokeBorder(isActive ? NCColor.accent : Color.white.opacity(0.1), lineWidth: 1)
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .strokeBorder(
+                                isActive ? NCColor.accent.opacity(0.6) : NCColor.cardBorder.opacity(0.6),
+                                lineWidth: isActive ? 1.25 : 0.75
+                            )
+                            .allowsHitTesting(false)
                     )
                 Text(label)
-                    .ncFont(size: 11, weight: .medium, relativeTo: .caption2)
-                    .foregroundStyle(NCColor.textSecondary)
+                    .ncFont(size: 11.5, weight: .medium, relativeTo: .caption2)
+                    .foregroundStyle(isDestructiveHint ? NCColor.destructive : (isActive ? NCColor.accentLight : NCColor.textSecondary))
+                    .lineLimit(1)
             }
             // `.plain` buttons don't dim themselves when disabled.
             .opacity(isEnabled ? 1 : 0.35)
@@ -841,8 +938,15 @@ struct ProgressBar: View {
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.12))
-                Capsule().fill(tint)
+                Capsule().fill(NCColor.surfaceSubtle)
+                Capsule()
+                    .fill(
+                        LinearGradient(
+                            colors: [tint, tint.opacity(0.82)],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
                     .frame(width: geo.size.width * max(0, min(1, progress)))
             }
         }

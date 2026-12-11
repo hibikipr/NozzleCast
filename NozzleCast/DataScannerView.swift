@@ -94,10 +94,10 @@ struct ScannerCameraGate: View {
         VStack(spacing: 10) {
             Image(systemName: icon)
                 .font(.system(size: 32))
-                .foregroundStyle(.white.opacity(0.3))
+                .foregroundStyle(.white.opacity(0.42))
             Text(message)
                 .ncFont(size: 12.5, relativeTo: .caption)
-                .foregroundStyle(NCColor.textTertiary)
+                .foregroundStyle(.white.opacity(0.72))
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 30)
             if let actionTitle, let action {

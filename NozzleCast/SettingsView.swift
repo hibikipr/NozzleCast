@@ -64,7 +64,8 @@ struct SettingsView: View {
     @State private var relayAlertsActive = PushSharedStore.relayAlertsActive
     @State private var firebaseConfigured = FirebaseConfigStore.isConfigured
     @State private var confirmRemoveFirebase = false
-    @AppStorage(PrinterCardLayout.storageKey) private var cardLayout: PrinterCardLayout = .classic
+    @AppStorage(PrinterCardLayout.storageKey) private var cardLayout: PrinterCardLayout = .studio
+    @AppStorage(NCAppearance.storageKey) private var appearance: NCAppearance = .system
 
     var body: some View {
         NavigationStack {
@@ -80,7 +81,7 @@ struct SettingsView: View {
                         NotificationsView()
                     } label: {
                         Text("Notification History")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(NCColor.textPrimary)
                     }
                     Button {
                         showRelaySheet = true
@@ -158,7 +159,7 @@ struct SettingsView: View {
                         }
                         HStack {
                             Text("Status")
-                                .foregroundStyle(.white)
+                                .foregroundStyle(NCColor.textPrimary)
                             Spacer()
                             statusIndicator
                         }
@@ -189,7 +190,7 @@ struct SettingsView: View {
                                     .background(RoundedRectangle(cornerRadius: 8).fill(NCColor.printerWell))
                                     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(NCColor.printerWellBorder, lineWidth: 1))
                                 Text(printer.name)
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(NCColor.textPrimary)
                                 Spacer()
                                 Text(printer.model)
                                     .foregroundStyle(NCColor.textTertiary)
@@ -199,23 +200,34 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Picker(selection: $appearance) {
+                        ForEach(NCAppearance.allCases) { mode in
+                            Label(mode.title, systemImage: mode.systemImage).tag(mode)
+                        }
+                    } label: {
+                        Text("Appearance", comment: "Settings: System, Obsidian Dark, or Daylight Light Liquid Glass theme")
+                            .foregroundStyle(NCColor.textPrimary)
+                    }
+                    .tint(NCColor.accentLight)
+
                     Picker(selection: $cardLayout) {
                         ForEach(PrinterCardLayout.allCases) { layout in
                             Label(layout.title, systemImage: layout.systemImage).tag(layout)
                         }
                     } label: {
-                        Text("Card Layout", comment: "Settings: how printer cards on the Monitor tab look").foregroundStyle(.white)
+                        Text("Card Layout", comment: "Settings: how printer cards on the Monitor tab look")
+                            .foregroundStyle(NCColor.textPrimary)
                     }
                     .tint(NCColor.accentLight)
                 } header: {
-                    Text("Monitor", comment: "Settings section header for Monitor tab options")
+                    Text("Appearance & Monitor", comment: "Settings section header for theme and Monitor tab options")
                 } footer: {
-                    Text("How each printer card pairs the animated printer with the camera or cover. Also in the Monitor tab's header.", comment: "Settings footer for the card layout picker")
+                    Text("Choose Obsidian or Daylight Liquid Glass and switch between Studio Lens and Bento Command fleet layouts.", comment: "Settings footer for appearance and card layout pickers")
                 }
 
                 Section {
                     HStack {
-                        Text("Live Activities").foregroundStyle(.white)
+                        Text("Live Activities").foregroundStyle(NCColor.textPrimary)
                         Spacer()
                         Toggle("Live Activities", isOn: $liveActivitiesEnabled)
                             .labelsHidden()
@@ -296,7 +308,7 @@ struct SettingsView: View {
                         // From the bundle, not typed in: this said 1.0.0 long after 1.0.0.
                         Text("NozzleCast \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")", comment: "App name and version in Settings")
                             .ncFont(size: 13, weight: .semibold, relativeTo: .footnote)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(NCColor.textPrimary)
                         Text("Local-first control for your farm.")
                             .ncFont(size: 12, relativeTo: .caption)
                             .foregroundStyle(NCColor.textTertiary)
@@ -308,7 +320,7 @@ struct SettingsView: View {
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
-            .background(NCColor.canvasBackground.ignoresSafeArea())
+            .background(AmbientCanvasBackdrop())
             .navigationTitle("Settings")
             .navigationDestination(for: String.self) { id in
                 PrinterDetailView(printerID: id)
@@ -511,7 +523,7 @@ struct SettingsView: View {
 
     private func settingsRow(title: String, value: String) -> some View {
         HStack {
-            Text(title).foregroundStyle(.white)
+            Text(title).foregroundStyle(NCColor.textPrimary)
             Spacer()
             Text(value).foregroundStyle(NCColor.textSecondary)
         }

@@ -4,6 +4,7 @@ import SwiftUI
 struct ShoppingListSheet: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(NCAppearance.storageKey) private var appearance: NCAppearance = .system
 
     /// Low-stock spools whose filament isn't on the list yet, one per filament — three
     /// near-empty spools of the same PLA are one thing to buy.
@@ -74,7 +75,7 @@ struct ShoppingListSheet: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(Color(hex: "#212121").ignoresSafeArea())
+            .background(NCColor.canvasBackground.ignoresSafeArea())
             .navigationTitle(Text("Shopping List", comment: "Shopping list sheet title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -85,7 +86,7 @@ struct ShoppingListSheet: View {
             .refreshable { await store.loadShoppingList() }
             .task { await store.loadShoppingList() }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(appearance.colorScheme)
     }
 }
 
@@ -125,7 +126,7 @@ private struct ShoppingListRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.title)
                     .ncFont(size: 15, weight: .medium, relativeTo: .subheadline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NCColor.textPrimary)
                 Group {
                     if let addedAt = item.addedAt {
                         Text("Added \(addedAt.formatted(.relative(presentation: .named)))", comment: "When a shopping list item was added")
@@ -164,7 +165,7 @@ private struct ShoppingListRow: View {
             }
             .accessibilityLabel(Text("Change status", comment: "Shopping list item actions menu"))
         }
-        .listRowBackground(Color.white.opacity(0.05))
+        .listRowBackground(NCColor.cardFill)
     }
 }
 
@@ -180,7 +181,7 @@ private struct LowStockSuggestionRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(spool.brand) \(spool.materialWithSubtype)")
                     .ncFont(size: 14, weight: .medium, relativeTo: .subheadline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NCColor.textPrimary)
                 Text("\(spool.colorName) · \(spool.remainingGrams) g left", comment: "Low-stock spool: color and grams remaining")
                     .ncFont(size: 12, relativeTo: .caption)
                     .foregroundStyle(NCColor.statusWarning)
@@ -196,6 +197,6 @@ private struct LowStockSuggestionRow: View {
             }
             .buttonStyle(.plain)
         }
-        .listRowBackground(Color.white.opacity(0.05))
+        .listRowBackground(NCColor.cardFill)
     }
 }

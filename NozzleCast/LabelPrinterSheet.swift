@@ -7,6 +7,7 @@ import UIKit
 struct LabelPrinterSheet: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(NCAppearance.storageKey) private var appearance: NCAppearance = .system
 
     var body: some View {
         @Bindable var model = store.labelPrinter
@@ -30,7 +31,7 @@ struct LabelPrinterSheet: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(appearance.colorScheme)
     }
 
     // MARK: - Printer
@@ -38,7 +39,7 @@ struct LabelPrinterSheet: View {
     private func printerSection(_ model: LabelPrinterModel) -> some View {
         Section {
             HStack {
-                Text("Printer").foregroundStyle(.white)
+                Text("Printer").foregroundStyle(NCColor.textPrimary)
                 Spacer()
                 Text(model.printerName ?? String(localized: "None", comment: "Label printer setting value: no printer chosen"))
                     .foregroundStyle(NCColor.textSecondary)
@@ -62,7 +63,7 @@ struct LabelPrinterSheet: View {
                     model.choose(printer)
                 } label: {
                     HStack {
-                        Text(printer.name).foregroundStyle(.white)
+                        Text(printer.name).foregroundStyle(NCColor.textPrimary)
                         Spacer()
                         if NiimbotPrinterPreference.savedID == printer.id {
                             Image(systemName: "checkmark").foregroundStyle(NCColor.accentLight)
@@ -98,21 +99,21 @@ struct LabelPrinterSheet: View {
                     Text(size.displayName).tag(size)
                 }
             } label: {
-                Text("Label Size", comment: "Label printer setting").foregroundStyle(.white)
+                Text("Label Size", comment: "Label printer setting").foregroundStyle(NCColor.textPrimary)
             }
             .tint(NCColor.accentLight)
 
             Toggle(isOn: $model.includeQR) {
-                Text("QR Code", comment: "Label printer setting").foregroundStyle(.white)
+                Text("QR Code", comment: "Label printer setting").foregroundStyle(NCColor.textPrimary)
             }
             .tint(NCColor.accent)
             Toggle(isOn: $model.showSpoolID) {
-                Text("Spool Number", comment: "Label printer setting: print #id on the label").foregroundStyle(.white)
+                Text("Spool Number", comment: "Label printer setting: print #id on the label").foregroundStyle(NCColor.textPrimary)
             }
             .tint(NCColor.accent)
             Stepper(value: $model.density, in: 1...5) {
                 HStack {
-                    Text("Print Density", comment: "Label printer setting").foregroundStyle(.white)
+                    Text("Print Density", comment: "Label printer setting").foregroundStyle(NCColor.textPrimary)
                     Spacer()
                     Text("\(model.density)").foregroundStyle(NCColor.textSecondary)
                 }
@@ -139,7 +140,7 @@ struct LabelPrinterSheet: View {
                             .padding(4)
                             .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.white))
                     }
-                    Text(entry.value).foregroundStyle(.white)
+                    Text(entry.value).foregroundStyle(NCColor.textPrimary)
                 }
             }
             .onDelete { offsets in
@@ -176,13 +177,13 @@ struct LabelPrinterSheet: View {
                     Text(Self.title(for: variant)).tag(NiimbotPrintVariant?.some(variant))
                 }
             } label: {
-                Text("Print Flow", comment: "Label printer setting: which command sequence to use").foregroundStyle(.white)
+                Text("Print Flow", comment: "Label printer setting: which command sequence to use").foregroundStyle(NCColor.textPrimary)
             }
             .tint(NCColor.accentLight)
 
             if let report = model.lastReport {
                 HStack {
-                    Text("Last Print Used", comment: "Label printer: the print flow the last print used").foregroundStyle(.white)
+                    Text("Last Print Used", comment: "Label printer: the print flow the last print used").foregroundStyle(NCColor.textPrimary)
                     Spacer()
                     Text(Self.title(for: report.variant) + (report.variantOverridden ? " ✎" : ""))
                         .foregroundStyle(NCColor.textSecondary)
@@ -192,7 +193,7 @@ struct LabelPrinterSheet: View {
                 NavigationLink {
                     LabelPrinterLogView(lines: model.traceLines)
                 } label: {
-                    Text("Print Log", comment: "Label printer: the log of the last print").foregroundStyle(.white)
+                    Text("Print Log", comment: "Label printer: the log of the last print").foregroundStyle(NCColor.textPrimary)
                 }
             }
         } header: {

@@ -297,7 +297,7 @@ struct SpoolBuddyScanPanel: View {
         }
         .frame(maxWidth: .infinity, minHeight: 300)
         .padding(20)
-        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color(hex: "#141414")))
+        .glassCard(cornerRadius: 24)
     }
 
     private var waitingContent: some View {
@@ -317,7 +317,7 @@ struct SpoolBuddyScanPanel: View {
                 .symbolEffect(.pulse, isActive: session.scan == .waiting)
             Text(title)
                 .ncFont(size: 17, weight: .semibold, relativeTo: .headline)
-                .foregroundStyle(.white)
+                .foregroundStyle(NCColor.textPrimary)
                 .multilineTextAlignment(.center)
             Text(message)
                 .ncFont(size: 13, relativeTo: .footnote)
@@ -343,7 +343,7 @@ struct SpoolBuddyScanPanel: View {
             VStack(spacing: 4) {
                 Text(spool.map { "\($0.materialWithSubtype) · \($0.colorName)" } ?? [dto.material, dto.colorName].compactMap { $0 }.joined(separator: " · "))
                     .ncFont(size: 18, weight: .bold, relativeTo: .headline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NCColor.textPrimary)
                     .multilineTextAlignment(.center)
                 Text(spool?.brand ?? dto.brand ?? "")
                     .ncFont(size: 13, relativeTo: .footnote)
@@ -401,11 +401,11 @@ struct SpoolBuddyScanPanel: View {
             Circle()
                 .fill(Color(hex: tagData.colorHex ?? "#808080"))
                 .frame(width: 18, height: 18)
-                .overlay(Circle().stroke(Color.white.opacity(0.2), lineWidth: 1))
+                .overlay(Circle().stroke(NCColor.printerWellBorder, lineWidth: 1))
             VStack(alignment: .leading, spacing: 2) {
                 Text(tagData.slicerFilamentName ?? [tagData.brand, tagData.material, tagData.subtype].compactMap { $0 }.joined(separator: " "))
                     .ncFont(size: 14, weight: .semibold, relativeTo: .subheadline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NCColor.textPrimary)
                 Text(String(localized: "From the tag: \(tagData.colorName ?? tagData.colorHex ?? "") · \(tagData.labelWeight ?? 1000) g", comment: "SpoolBuddy scan: an unknown Bambu tag's colour and net weight, as decoded from the tag"))
                     .ncFont(size: 12, relativeTo: .caption)
                     .foregroundStyle(NCColor.textSecondary)
@@ -413,7 +413,7 @@ struct SpoolBuddyScanPanel: View {
             Spacer()
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.06)))
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(NCColor.surfaceSubtle))
         .accessibilityElement(children: .combine)
     }
 
@@ -421,12 +421,12 @@ struct SpoolBuddyScanPanel: View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
                 .ncFont(size: 15, weight: .semibold, relativeTo: .body)
-                .foregroundStyle(prominent ? NCColor.onAccent : .white)
+                .foregroundStyle(prominent ? NCColor.onAccent : NCColor.textPrimary)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
                 .background(
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(prominent ? NCColor.accent : Color.white.opacity(0.1))
+                        .fill(prominent ? NCColor.accent : NCColor.surfaceSubtle)
                 )
         }
         .buttonStyle(.plain)
@@ -440,7 +440,7 @@ struct SpoolBuddyScanPanel: View {
                     .foregroundStyle(NCColor.textSecondary)
                 Text("On scale: \(Int(weight.grams.rounded())) g", comment: "SpoolBuddy scale's live gross weight")
                     .ncFont(size: 14, weight: .semibold, relativeTo: .subheadline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NCColor.textPrimary)
                     .monospacedDigit()
                 if let filament = filamentGrams(weight) {
                     Text("≈ \(filament) g of filament", comment: "Scale weight minus the empty spool's weight")
@@ -474,7 +474,7 @@ struct SpoolBuddyScanPanel: View {
         )
         .frame(maxWidth: .infinity, minHeight: 300)
         .padding(20)
-        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color(hex: "#141414")))
+        .glassCard(cornerRadius: 24)
     }
 }
 
@@ -486,6 +486,7 @@ struct LinkTagSpoolPicker: View {
 
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(NCAppearance.storageKey) private var appearance: NCAppearance = .system
     @State private var searchText = ""
     @State private var pendingSpool: Spool?
 
@@ -525,7 +526,7 @@ struct LinkTagSpoolPicker: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
-            .background(Color(hex: "#212121").ignoresSafeArea())
+            .background(NCColor.canvasBackground.ignoresSafeArea())
             .searchable(text: $searchText, prompt: Text("Search spools", comment: "Link tag picker search field"))
             .navigationTitle(String(localized: "Link Tag to a Spool", comment: "Link tag picker title"))
             .navigationBarTitleDisplayMode(.inline)
@@ -549,5 +550,6 @@ struct LinkTagSpoolPicker: View {
             }
         }
         .presentationDetents([.medium, .large])
+        .preferredColorScheme(appearance.colorScheme)
     }
 }

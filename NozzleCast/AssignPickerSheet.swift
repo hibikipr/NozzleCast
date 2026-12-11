@@ -6,6 +6,7 @@ struct AssignPickerSheet: View {
     var onFinished: () -> Void
 
     @Environment(AppStore.self) private var store
+    @AppStorage(NCAppearance.storageKey) private var appearance: NCAppearance = .system
     @State private var selectedPrinterID: String?
     @State private var pendingAssignment: PendingAssignment?
     @State private var showMismatchWarning = false
@@ -27,7 +28,7 @@ struct AssignPickerSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             Capsule()
-                .fill(Color.white.opacity(0.2))
+                .fill(NCColor.textTertiary.opacity(0.35))
                 .frame(width: 36, height: 5)
                 .padding(.top, 10)
                 .padding(.bottom, 16)
@@ -38,10 +39,11 @@ struct AssignPickerSheet: View {
                 printerStep
             }
         }
-        .background(Color(hex: "#212121").ignoresSafeArea())
+        .background(NCColor.canvasBackground.ignoresSafeArea())
         .presentationDetents([.medium, .large])
         .presentationCornerRadius(24)
         .presentationDragIndicator(.hidden)
+        .preferredColorScheme(appearance.colorScheme)
         .alert("Material Mismatch", isPresented: $showMismatchWarning, presenting: pendingAssignment) { pending in
             Button("Cancel", role: .cancel) {}
             Button("Assign Anyway") {
@@ -121,7 +123,7 @@ struct AssignPickerSheet: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(printer.name)
                                         .ncFont(size: 15, weight: .semibold, relativeTo: .subheadline)
-                                        .foregroundStyle(.white)
+                                        .foregroundStyle(NCColor.textPrimary)
                                     Text(printer.model)
                                         .ncFont(size: 12, relativeTo: .caption)
                                         .foregroundStyle(NCColor.textTertiary)
@@ -135,7 +137,7 @@ struct AssignPickerSheet: View {
                             .padding(.vertical, 12)
                         }
                         .buttonStyle(.plain)
-                        Divider().overlay(Color.white.opacity(0.06)).padding(.leading, 20)
+                        Divider().overlay(NCColor.settingsSeparator.opacity(0.65)).padding(.leading, 20)
                     }
                 }
             }

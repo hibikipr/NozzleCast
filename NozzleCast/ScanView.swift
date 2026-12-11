@@ -56,11 +56,13 @@ struct ScanView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.dismiss) private var dismiss
 
     /// A landscape phone is ~440pt tall, so the capture screen drops its title and trims the
     /// clearance for the floating tab bar to fit.
     private var isShort: Bool { verticalSizeClass == .compact }
     @Binding var selectedTab: RootTab
+    var isPresentedAsSheet: Bool = false
 
     @State private var mode: ScanMode = .barcode
     @State private var step: ScanStep = .capture
@@ -130,9 +132,9 @@ struct ScanView: View {
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.top, 8)
+            .padding(.top, isPresentedAsSheet ? 16 : 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .background(NCColor.canvasBackground.ignoresSafeArea())
+            .background(AmbientCanvasBackdrop(primaryTint: NCColor.accent, secondaryTint: NCColor.statusPrinting))
             .navigationBarHidden(true)
             .onAppear { isVisible = true }
             .onDisappear {
@@ -227,6 +229,7 @@ struct ScanView: View {
                         showAssignPicker = false
                         reset()
                         selectedTab = .inventory
+                        if isPresentedAsSheet { dismiss() }
                     }
                 }
             }
@@ -251,24 +254,41 @@ struct ScanView: View {
     }
 
     private var captureHeader: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             if !isShort {
-                Text("Scan Filament")
-                    .ncFont(size: 24, weight: .bold, relativeTo: .title)
+                HStack(alignment: .center) {
+                    Text("Scan Filament")
+                        .ncFont(size: 26, weight: .bold, relativeTo: .title)
+                        .foregroundStyle(NCColor.textPrimary)
+                    Spacer()
+                    if isPresentedAsSheet {
+                        Button {
+                            dismiss()
+                        } label: {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(NCColor.textPrimary)
+                                .frame(width: 36, height: 36)
+                                .glassEffect(.regular.interactive(), in: .circle)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Close scanner", comment: "Accessibility label for closing the Scan sheet"))
+                    }
+                }
             }
 
             HStack(spacing: 2) {
                 ForEach(ScanMode.allCases.filter { $0 != .spoolBuddy || store.serverFlavor != .printbuddy }, id: \.self) { m in
                     Button {
-                        mode = m
+                        withAnimation(.snappy(duration: 0.2)) { mode = m }
                     } label: {
                         Text(m.label)
                             .ncFont(size: 13, weight: .semibold, relativeTo: .footnote)
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
-                            .foregroundStyle(mode == m ? .white : NCColor.textSecondary)
+                            .foregroundStyle(mode == m ? NCColor.textPrimary : NCColor.textSecondary)
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 7)
+                            .padding(.vertical, 8)
                             .background(
                                 Capsule().fill(mode == m ? NCColor.segmentThumb : .clear)
                             )
@@ -277,8 +297,9 @@ struct ScanView: View {
                     .accessibilityAddTraits(mode == m ? .isSelected : [])
                 }
             }
-            .padding(2)
-            .background(Capsule().fill(NCColor.segmentTrack))
+            .padding(3)
+            .glassEffect(.regular, in: .capsule)
+            .overlay(Capsule().strokeBorder(NCColor.cardBorder.opacity(0.5), lineWidth: 0.75))
         }
     }
 
@@ -294,9 +315,6 @@ struct ScanView: View {
                 onAssign: { assigningSpool = $0 },
                 onLinkUnknown: { tagUID, trayUUID in linkingTag = UnknownTag(uid: tagUID, trayUUID: trayUUID) },
                 onAddUnknown: { tagUID, trayUUID, tagData in
-                    // Without decoded tag data (an older Bambuddy or SpoolBuddy daemon, or a
-                    // non-Bambu tag) the form starts blank; a tray UUID still says it's a genuine
-                    // Bambu Lab spool.
                     applyResult(
                         tagData?.scannedResult
                             ?? ScannedResult(material: "PLA", colorName: "", colorHex: "#808080", brand: trayUUID != nil ? "Bambu Lab" : "", netWeightGrams: 1000, barcode: nil, alsoMatches: nil)
@@ -314,7 +332,6 @@ struct ScanView: View {
     @ViewBuilder
     private var scannerBody: some View {
         if isShort {
-            // Landscape: the camera takes the height, the caption and buttons sit beside it.
             HStack(spacing: 16) {
                 scannerCamera
                 VStack(spacing: 12) {
@@ -324,16 +341,15 @@ struct ScanView: View {
                 }
                 .frame(width: 220)
             }
-            .padding(.bottom, 72)
+            .padding(.bottom, isPresentedAsSheet ? 20 : 72)
         } else {
             VStack(spacing: 20) {
-                // Up to 360pt tall, but gives way on screens that can't fit it (the unfolded Duo).
                 scannerCamera
                     .frame(maxWidth: .infinity, minHeight: 120, maxHeight: 360)
                 scannerCaption
                 Spacer()
                 scannerControls
-                    .padding(.bottom, 100)
+                    .padding(.bottom, isPresentedAsSheet ? 24 : 100)
             }
         }
     }
@@ -346,7 +362,7 @@ struct ScanView: View {
             ScannerCameraGate(
                 mode: mode == .barcode ? .barcode : .text,
                 bridge: scannerBridge,
-                isActive: isVisible && selectedTab == .scan && scenePhase == .active
+                isActive: isVisible && scenePhase == .active
             )
                 .id(mode)
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -393,8 +409,8 @@ struct ScanView: View {
                     runLabelRead(FilamentLabelReader.Reading(text: scannerBridge.liveText, barcodes: scannerBridge.liveBarcodes))
                 } label: {
                     ZStack {
-                        Circle().stroke(Color.white, lineWidth: 3).frame(width: 72, height: 72)
-                        Circle().fill(Color.white).frame(width: 58, height: 58)
+                        Circle().stroke(NCColor.textPrimary, lineWidth: 3).frame(width: 72, height: 72)
+                        Circle().fill(NCColor.textPrimary).frame(width: 58, height: 58)
                     }
                 }
                 .buttonStyle(.plain)
@@ -426,9 +442,9 @@ struct ScanView: View {
 
             ZStack {
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(Color(hex: "#141414"))
+                    .fill(NCColor.well)
                     .frame(height: 360)
-                    .opacity(0.5)
+                    .opacity(0.65)
 
                 VStack(spacing: 14) {
                     ProgressView()
@@ -437,7 +453,7 @@ struct ScanView: View {
                         .scaleEffect(1.3)
                     Text("Looking up filament…")
                         .ncFont(size: 13, weight: .medium, relativeTo: .footnote)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(NCColor.textPrimary)
                 }
                 .padding(24)
                 .glassCard()
@@ -452,9 +468,9 @@ struct ScanView: View {
             } label: {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NCColor.textPrimary)
                     .frame(width: 36, height: 36)
-                    .background(Circle().fill(Color.white.opacity(0.08)))
+                    .glassEffect(.regular.interactive(), in: .circle)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Cancel", comment: "Accessibility label for cancelling scan lookup or review"))
@@ -528,12 +544,12 @@ struct ScanView: View {
                     HStack(spacing: 8) {
                         if isAddingSpool {
                             ProgressView()
-                                .tint(canSubmitReview ? NCColor.onAccent : .white.opacity(0.6))
+                                .tint(NCColor.onAccent.opacity(canSubmitReview ? 1 : 0.75))
                         }
                         Text("Add to Inventory")
                     }
                     .ncFont(size: 16, weight: .semibold, relativeTo: .body)
-                    .foregroundStyle(canSubmitReview ? NCColor.onAccent : .white.opacity(0.6))
+                    .foregroundStyle(NCColor.onAccent.opacity(canSubmitReview ? 1 : 0.75))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
                     .background(
@@ -563,11 +579,11 @@ struct ScanView: View {
                 }
             }
             .pickerStyle(.menu)
-            .tint(.white)
+            .tint(NCColor.textPrimary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
             .padding(.vertical, 4)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.surfaceSubtle))
         }
     }
 
@@ -578,9 +594,9 @@ struct ScanView: View {
                 .foregroundStyle(NCColor.textSecondary)
             TextField("", text: text)
                 .ncFont(size: 15, relativeTo: .subheadline)
-                .foregroundStyle(.white)
+                .foregroundStyle(NCColor.textPrimary)
                 .padding(12)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.surfaceSubtle))
         }
     }
 
@@ -606,12 +622,12 @@ struct ScanView: View {
                     HStack(spacing: 8) {
                         if isAddingSpool {
                             ProgressView()
-                                .tint(canSubmitManual ? NCColor.onAccent : .white.opacity(0.6))
+                                .tint(NCColor.onAccent.opacity(canSubmitManual ? 1 : 0.75))
                         }
                         Text("Add to Inventory")
                     }
                     .ncFont(size: 16, weight: .semibold, relativeTo: .body)
-                    .foregroundStyle(canSubmitManual ? NCColor.onAccent : .white.opacity(0.6))
+                    .foregroundStyle(NCColor.onAccent.opacity(canSubmitManual ? 1 : 0.75))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
                     .background(
@@ -636,7 +652,7 @@ struct ScanView: View {
             HStack(spacing: 8) {
                 TextField("", text: $result.material)
                     .ncFont(size: 15, relativeTo: .subheadline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NCColor.textPrimary)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.characters)
                 Menu {
@@ -650,7 +666,7 @@ struct ScanView: View {
                 }
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.surfaceSubtle))
         }
     }
 
@@ -664,11 +680,11 @@ struct ScanView: View {
                     .labelsHidden()
                 Text(result.colorHex.uppercased())
                     .ncFont(size: 14, relativeTo: .subheadline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NCColor.textPrimary)
                 Spacer()
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.surfaceSubtle))
         }
     }
 
@@ -691,10 +707,10 @@ struct ScanView: View {
             Stepper(value: $quantity, in: 1...Self.maxQuantity) {
                 Text(verbatim: "\(quantity)")
                     .ncFont(size: 15, relativeTo: .subheadline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NCColor.textPrimary)
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.surfaceSubtle))
         }
     }
 
@@ -734,7 +750,7 @@ struct ScanView: View {
                     addedSpool.swatch.frame(width: 24, height: 24).clipShape(Circle())
                     Text("\(addedSpool.materialWithSubtype) · \(addedSpool.colorName)")
                         .ncFont(size: 15, weight: .medium, relativeTo: .subheadline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(NCColor.textPrimary)
                     if addedCount > 1 {
                         Text(verbatim: "× \(addedCount)")
                             .ncFont(size: 15, weight: .semibold, relativeTo: .subheadline)
@@ -759,21 +775,22 @@ struct ScanView: View {
                         .foregroundStyle(NCColor.onAccent)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(NCColor.accent))
+                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(NCColor.accent))
                 }
                 Button {
                     reset()
                     selectedTab = .inventory
+                    if isPresentedAsSheet { dismiss() }
                 } label: {
                     Text("Done")
                         .ncFont(size: 16, weight: .semibold, relativeTo: .body)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(NCColor.textPrimary)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
-                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.1)))
+                        .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
             }
-            .padding(.bottom, 100)
+            .padding(.bottom, isPresentedAsSheet ? 24 : 100)
         }
     }
 

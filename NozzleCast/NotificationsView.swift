@@ -11,6 +11,7 @@ import UserNotifications
 struct NotificationsView: View {
     var showsDoneButton = false
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(NCAppearance.storageKey) private var appearance: NCAppearance = .system
     @State private var entries: [PushSharedStore.HistoryEntry] = []
     @State private var mutedAlerts: [PushSharedStore.MutedAlert] = []
     @State private var viewingImage: ViewingImage?
@@ -23,7 +24,7 @@ struct NotificationsView: View {
                 } label: {
                     Label {
                         Text("Muted Alerts", comment: "Row opening the list of muted alerts")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(NCColor.textPrimary)
                     } icon: {
                         Image(systemName: "bell.slash").foregroundStyle(NCColor.textTertiary)
                     }
@@ -44,7 +45,7 @@ struct NotificationsView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(entry.title)
                             .ncFont(size: 14, weight: .semibold, relativeTo: .subheadline)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(NCColor.textPrimary)
                         Text(entry.body)
                             .ncFont(size: 13, relativeTo: .footnote)
                             .foregroundStyle(NCColor.textSecondary)
@@ -107,6 +108,7 @@ struct NotificationsView: View {
             await PushSharedStore.markAllRead()
             try? await UNUserNotificationCenter.current().setBadgeCount(0)
         }
+        .preferredColorScheme(appearance.colorScheme)
     }
 
     private func mute(_ entry: PushSharedStore.HistoryEntry) {
@@ -141,7 +143,7 @@ private struct MutedAlertsView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(alert.title)
                                 .ncFont(size: 14, weight: .semibold, relativeTo: .subheadline)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(NCColor.textPrimary)
                             Text(alert.body)
                                 .ncFont(size: 13, relativeTo: .footnote)
                                 .foregroundStyle(NCColor.textSecondary)
