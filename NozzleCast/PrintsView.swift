@@ -247,7 +247,7 @@ struct PrintsView: View {
                             .foregroundStyle(NCColor.accentLight)
                             .padding(.vertical, 10)
                             .padding(.horizontal, 16)
-                            .background(Capsule().fill(Color.white.opacity(0.07)))
+                            .background(Capsule().fill(NCColor.surfaceSubtle))
                         }
                         .buttonStyle(.plain)
                     } else {
@@ -643,7 +643,7 @@ private struct PrintFacts: View {
             }
             if let colorHex, !colorHex.isEmpty, hasFilamentFacts {
                 Circle().fill(Color(hex: colorHex)).frame(width: 9, height: 9)
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.2), lineWidth: 0.5))
+                    .overlay(Circle().strokeBorder(NCColor.printerWellBorder, lineWidth: 0.5))
             }
             if let trimmedType {
                 Text(trimmedType)
@@ -685,7 +685,7 @@ struct PrintThumbnailView: View {
             } else {
                 Image(systemName: "cube.transparent")
                     .font(.system(size: size * 0.36))
-                    .foregroundStyle(.white.opacity(0.25))
+                    .foregroundStyle(NCColor.textTertiary.opacity(0.55))
             }
         }
         .frame(width: size, height: size)

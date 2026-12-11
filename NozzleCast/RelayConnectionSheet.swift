@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RelayConnectionSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(NCAppearance.storageKey) private var appearance: NCAppearance = .system
     @State private var pushManager = PushNotificationManager.shared
 
     @State private var urlString: String
@@ -81,7 +82,7 @@ struct RelayConnectionSheet: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(appearance.colorScheme)
     }
 
     private func save() {

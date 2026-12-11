@@ -475,6 +475,7 @@ struct InventoryView: View {
 struct SpoolCard: View {
     var spool: Spool
     var locationCaption: String
+    @Environment(\.colorScheme) private var colorScheme
 
     private var spoolColor: Color { Color(hex: spool.colorHex) }
 
@@ -507,7 +508,7 @@ struct SpoolCard: View {
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.20), lineWidth: 0.75)
+                            .strokeBorder(spoolColor.isLight ? Color.black.opacity(0.14) : Color.white.opacity(0.20), lineWidth: 0.75)
                     )
                     .opacity(dimming)
 
@@ -546,7 +547,7 @@ struct SpoolCard: View {
                     ProgressBar(
                         progress: clampedFraction,
                         height: 4,
-                        tint: spool.isLowStock ? NCColor.statusWarning : spoolColor
+                        tint: spool.isLowStock ? NCColor.statusWarning : spoolColor.contrastSafeBarTint(for: colorScheme)
                     )
                     RemainingLabel(spool: spool, size: 10)
                 }
@@ -561,7 +562,7 @@ struct SpoolCard: View {
             .opacity(dimming)
         }
         .padding(10)
-        .glassCard(cornerRadius: 20, tint: spool.isArchived ? nil : spoolColor, interactive: true)
+        .glassCard(cornerRadius: 20, tint: (spool.isArchived || spoolColor.relativeLuminance > 0.88) ? nil : spoolColor, interactive: true)
     }
 
     private var dimming: Double { spool.isArchived ? ArchivedBadge.contentOpacity : 1 }
@@ -571,6 +572,7 @@ struct SpoolListRow: View {
     var spool: Spool
     var locationCaption: String? = nil
     @Environment(AppStore.self) private var store
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         let resolvedCaption = locationCaption ?? spool.locationCaption(printerName: store.printerName, amsUnitName: store.amsUnitName)
@@ -580,7 +582,7 @@ struct SpoolListRow: View {
             spool.swatch
                 .frame(width: 46, height: 46)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.white.opacity(0.18), lineWidth: 0.75))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(spoolColor.isLight ? Color.black.opacity(0.14) : Color.white.opacity(0.18), lineWidth: 0.75))
                 .opacity(dimming)
                 .overlay(alignment: .bottomTrailing) {
                     if spool.isArchived { ArchivedBadge(size: 16).offset(x: 4, y: 4) }
@@ -600,7 +602,7 @@ struct SpoolListRow: View {
                     ProgressBar(
                         progress: clampedFraction,
                         height: 3.5,
-                        tint: spool.isLowStock ? NCColor.statusWarning : spoolColor
+                        tint: spool.isLowStock ? NCColor.statusWarning : spoolColor.contrastSafeBarTint(for: colorScheme)
                     )
                     RemainingLabel(spool: spool, size: 10.5)
                 }
@@ -611,7 +613,7 @@ struct SpoolListRow: View {
             Spacer()
         }
         .padding(11)
-        .glassCard(cornerRadius: 18, tint: spool.isArchived ? nil : spoolColor, interactive: true)
+        .glassCard(cornerRadius: 18, tint: (spool.isArchived || spoolColor.relativeLuminance > 0.88) ? nil : spoolColor, interactive: true)
     }
 
     private var dimming: Double { spool.isArchived ? ArchivedBadge.contentOpacity : 1 }

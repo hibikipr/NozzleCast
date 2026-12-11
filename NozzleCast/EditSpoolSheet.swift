@@ -10,6 +10,7 @@ struct EditSpoolSheet: View {
     var spool: Spool
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(NCAppearance.storageKey) private var appearance: NCAppearance = .system
 
     @State private var material: String
     @State private var colorName: String
@@ -94,7 +95,7 @@ struct EditSpoolSheet: View {
                 .padding(16)
                 .padding(.bottom, 40)
             }
-            .background(Color(hex: "#212121").ignoresSafeArea())
+            .background(NCColor.canvasBackground.ignoresSafeArea())
             .navigationTitle("Edit Spool")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -107,7 +108,7 @@ struct EditSpoolSheet: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(appearance.colorScheme)
         .onAppear { rebuildSuggestions() }
         .task(id: store.spools.count) { rebuildSuggestions() }
         .userActivity("com.victormanuel.NozzleCast.viewSpool", element: current) { value, activity in
@@ -148,7 +149,7 @@ struct EditSpoolSheet: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text("\(current.remainingGrams) g left", comment: "Grams of filament remaining on a spool")
                         .ncFont(size: 20, weight: .semibold, relativeTo: .title3)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(NCColor.textPrimary)
                     Text("of \(current.netWeightGrams) g", comment: "Spool label weight, after the grams remaining")
                         .ncFont(size: 14, relativeTo: .subheadline)
                         .foregroundStyle(NCColor.textTertiary)
@@ -178,7 +179,7 @@ struct EditSpoolSheet: View {
                             .ncFont(size: 14, weight: .semibold, relativeTo: .subheadline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
-                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.surfaceSubtle))
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(NCColor.accentLight)
@@ -186,7 +187,7 @@ struct EditSpoolSheet: View {
                 }
             }
             .padding(14)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.04)))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(NCColor.cardFill))
         }
     }
 
@@ -213,7 +214,7 @@ struct EditSpoolSheet: View {
                 PrintLabelButton(spool: current)
             }
             .padding(14)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.04)))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(NCColor.cardFill))
         }
     }
 
@@ -231,7 +232,7 @@ struct EditSpoolSheet: View {
                         HStack(spacing: 6) {
                             Text(supplier.name)
                                 .ncFont(size: 14, weight: .medium, relativeTo: .subheadline)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(NCColor.textPrimary)
                             if supplier.isPurchaseSource {
                                 Text("Bought here", comment: "Badge on the supplier a spool was bought from")
                                     .ncFont(size: 10.5, weight: .semibold, relativeTo: .caption2)
@@ -255,7 +256,7 @@ struct EditSpoolSheet: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.04)))
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(NCColor.cardFill))
         }
     }
 
@@ -265,7 +266,7 @@ struct EditSpoolSheet: View {
                 .foregroundStyle(NCColor.textSecondary)
             Spacer()
             Text(value)
-                .foregroundStyle(.white)
+                .foregroundStyle(NCColor.textPrimary)
                 .textSelection(.enabled)
         }
         .ncFont(size: 14, relativeTo: .subheadline)
@@ -282,10 +283,10 @@ struct EditSpoolSheet: View {
                 Label("Archive Spool", systemImage: "archivebox")
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.surfaceSubtle))
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.white)
+            .foregroundStyle(NCColor.textPrimary)
 
             Button(role: .destructive) {
                 isConfirmingDelete = true
@@ -310,11 +311,11 @@ struct EditSpoolSheet: View {
                     .labelsHidden()
                 Text(colorHex.uppercased())
                     .ncFont(size: 14, relativeTo: .subheadline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NCColor.textPrimary)
                 Spacer()
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.surfaceSubtle))
 
             labeledField("Color name", text: $colorName)
 
@@ -325,11 +326,11 @@ struct EditSpoolSheet: View {
                     .foregroundStyle(NCColor.textSecondary)
                 TextField("Comma-separated hex stops, e.g. EC984C,6CD4BC", text: $extraColorsText)
                     .ncFont(size: 14, relativeTo: .subheadline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NCColor.textPrimary)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.characters)
                     .padding(12)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.surfaceSubtle))
 
                 Text("For a dual/multi-color or gradient-effect spool. Leave blank for a plain single color.")
                     .ncFont(size: 11, relativeTo: .caption2)
@@ -361,7 +362,7 @@ struct EditSpoolSheet: View {
                     }
                 }
                 .pickerStyle(.menu)
-                .tint(.white)
+                .tint(NCColor.textPrimary)
                 Spacer()
                 FilamentSwatchView(
                     colorHex: colorHex,
@@ -375,7 +376,7 @@ struct EditSpoolSheet: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.surfaceSubtle))
         }
     }
 
@@ -425,10 +426,10 @@ struct EditSpoolSheet: View {
             Text("Notes").sectionEyebrow()
             TextField("Any additional notes about this spool…", text: $note, axis: .vertical)
                 .ncFont(size: 14, relativeTo: .subheadline)
-                .foregroundStyle(.white)
+                .foregroundStyle(NCColor.textPrimary)
                 .lineLimit(3...6)
                 .padding(12)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.surfaceSubtle))
         }
     }
 
@@ -443,7 +444,7 @@ struct EditSpoolSheet: View {
             HStack(spacing: 8) {
                 TextField("", text: text)
                     .ncFont(size: 15, relativeTo: .subheadline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NCColor.textPrimary)
                     .autocorrectionDisabled()
 
                 if !suggestions.isEmpty {
@@ -459,7 +460,7 @@ struct EditSpoolSheet: View {
                 }
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.surfaceSubtle))
         }
     }
 
@@ -471,9 +472,9 @@ struct EditSpoolSheet: View {
             TextField("", text: text)
                 .keyboardType(keyboardType)
                 .ncFont(size: 15, relativeTo: .subheadline)
-                .foregroundStyle(.white)
+                .foregroundStyle(NCColor.textPrimary)
                 .padding(12)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.surfaceSubtle))
         }
     }
 
@@ -552,12 +553,12 @@ struct SpoolUsageSection: View {
                             ForEach(usage) { record in
                                 usageRow(record)
                                 if record.id != usage.last?.id {
-                                    Divider().overlay(Color.white.opacity(0.06))
+                                    Divider().overlay(NCColor.settingsSeparator.opacity(0.65))
                                 }
                             }
                         }
                         .padding(.horizontal, 14)
-                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.04)))
+                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(NCColor.cardFill))
                     }
                 }
             } else if !usageLoaded {
@@ -575,7 +576,7 @@ struct SpoolUsageSection: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(record.printName)
                     .ncFont(size: 14, relativeTo: .subheadline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NCColor.textPrimary)
                     .lineLimit(1)
                 let when = record.date?.formatted(date: .abbreviated, time: .omitted)
                 let parts = [when, record.printerName, record.outcome == .completed ? nil : String(localized: "not completed", comment: "Spool usage row: the print failed or was cancelled")].compactMap { $0 }

@@ -18,6 +18,7 @@ struct MonitorView: View {
     /// list back up never blanks the detail the user was already looking at.
     @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @AppStorage(PrinterCardLayout.storageKey) private var cardLayout: PrinterCardLayout = .studio
+    @AppStorage(NCAppearance.storageKey) private var appearance: NCAppearance = .system
     @Binding var selectedTab: RootTab
 
     private struct ListSnapshot {
@@ -141,6 +142,7 @@ struct MonitorView: View {
             NavigationStack {
                 NotificationsView(showsDoneButton: true)
             }
+            .preferredColorScheme(appearance.colorScheme)
         }
         .task { await loadUnreadCount() }
         // Idle cards recap each printer's last print from the print history; a print that just
@@ -287,7 +289,7 @@ struct MonitorView: View {
                         .ncFont(size: 14, relativeTo: .subheadline)
                         .foregroundStyle(NCColor.textSecondary)
                 } else {
-                    HStack(spacing: 8) {
+                    FlowLayout(spacing: 6, rowSpacing: 6) {
                         if snapshot.printingCount > 0 {
                             headerPill(
                                 text: String(localized: "\(snapshot.printingCount) Printing", comment: "Monitor header pill when printers are printing"),
@@ -380,6 +382,8 @@ struct MonitorView: View {
         .padding(.horizontal, 9)
         .padding(.vertical, 4)
         .background(Capsule().fill(tint.opacity(0.14)))
+        .lineLimit(1)
+        .fixedSize()
     }
 
     @ViewBuilder
@@ -409,9 +413,10 @@ struct MonitorView: View {
             imageAssetName: printer.imageAssetName,
             isStudioHero: isHero,
             isCameraPaused: !isMonitorLive,
-            isActive: isMonitorLive
+            isActive: isMonitorLive,
+            onSelect: { openPrinter(printer.id) }
         )
-        wrapNavigation(printer: printer) { card }
+        card
             .contextMenu { printerContextMenu(printer) }
     }
 
@@ -547,7 +552,7 @@ private struct AttentionPriorityBanner: View {
                         .foregroundStyle(NCColor.textSecondary)
                         .lineLimit(1)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -617,6 +622,7 @@ struct PrinterCard: View {
     var isStudioHero: Bool = false
     var isCameraPaused: Bool = false
     var isActive: Bool = true
+    var onSelect: () -> Void = {}
     @Environment(AppStore.self) private var store
     @State private var isCameraLive = false
 
@@ -668,6 +674,8 @@ struct PrinterCard: View {
             .frame(maxWidth: .infinity)
             .frame(height: Self.heroHeight)
             .clipped()
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onSelect)
             .overlay(alignment: .topLeading) {
                 HStack(spacing: 6) {
                     if showsLiveFrame {
@@ -723,7 +731,10 @@ struct PrinterCard: View {
                                 .lineLimit(1)
                         }
                     }
-                    Spacer(minLength: 4)
+                    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: onSelect)
+
                     GlassEffectContainer(spacing: 8) {
                         HStack(spacing: 8) {
                             GlassIconButton(
@@ -753,33 +764,37 @@ struct PrinterCard: View {
                     }
                 }
 
-                ProgressBar(progress: progress ?? 0, height: 5, tint: progressTint)
+                VStack(alignment: .leading, spacing: 8) {
+                    ProgressBar(progress: progress ?? 0, height: 5, tint: progressTint)
 
-                HStack(spacing: 8) {
-                    HStack(spacing: 4) {
-                        Text(progress ?? 0, format: .percent.precision(.fractionLength(0)))
-                            .fontWeight(.semibold)
-                            .foregroundStyle(.white)
-                        if let currentLayer, let totalLayers, totalLayers > 0 {
-                            Text("· \(currentLayer)/\(totalLayers)")
-                                .foregroundStyle(Color.white.opacity(0.72))
-                        }
-                    }
-                    .lineLimit(1)
-                    Spacer(minLength: 4)
-                    if let etaDescription {
+                    HStack(spacing: 8) {
                         HStack(spacing: 4) {
-                            Text(etaDescription)
-                            if let estimatedFinish {
-                                Text("· \(estimatedFinish.formatted(date: .omitted, time: .shortened))")
+                            Text(progress ?? 0, format: .percent.precision(.fractionLength(0)))
+                                .fontWeight(.semibold)
+                                .foregroundStyle(.white)
+                            if let currentLayer, let totalLayers, totalLayers > 0 {
+                                Text("· \(currentLayer)/\(totalLayers)")
+                                    .foregroundStyle(Color.white.opacity(0.72))
                             }
                         }
-                        .foregroundStyle(Color.white.opacity(0.84))
-                        .fixedSize()
+                        .lineLimit(1)
+                        Spacer(minLength: 4)
+                        if let etaDescription {
+                            HStack(spacing: 4) {
+                                Text(etaDescription)
+                                if let estimatedFinish {
+                                    Text("· \(estimatedFinish.formatted(date: .omitted, time: .shortened))")
+                                }
+                            }
+                            .foregroundStyle(Color.white.opacity(0.84))
+                            .fixedSize()
+                        }
                     }
+                    .ncFont(size: 12, weight: .medium, relativeTo: .caption)
+                    .monospacedDigit()
                 }
-                .ncFont(size: 12, weight: .medium, relativeTo: .caption)
-                .monospacedDigit()
+                .contentShape(Rectangle())
+                .onTapGesture(perform: onSelect)
             }
             .padding(12)
             .background(
@@ -855,7 +870,7 @@ struct PrinterCard: View {
                     .padding(.top, 2)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
 
             Image(systemName: "chevron.right")
                 .font(.system(size: 12, weight: .semibold))
@@ -864,6 +879,8 @@ struct PrinterCard: View {
         }
         .padding(14)
         .glassCard(cornerRadius: 22, tint: cardTint, interactive: true)
+        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .onTapGesture(perform: onSelect)
     }
 
     private var statusLine: some View {
@@ -931,13 +948,13 @@ struct PrinterCard: View {
         HStack(spacing: 8) {
             HStack(spacing: 4) {
                 Text(progress ?? 0, format: .percent.precision(.fractionLength(0)))
-                    .fixedSize()
                 if let currentLayer, let totalLayers, totalLayers > 0 {
                     Text("· \(currentLayer)/\(totalLayers)", comment: "Print progress in layers on a printer card, e.g. '· 140/226'")
                         .accessibilityLabel(Text("layer \(currentLayer) of \(totalLayers)", comment: "Accessibility label for the layer count on a printer card"))
                 }
             }
             .lineLimit(1)
+            .minimumScaleFactor(0.85)
             Spacer(minLength: 4)
             if let etaDescription {
                 HStack(spacing: 4) {
@@ -948,8 +965,7 @@ struct PrinterCard: View {
                     }
                 }
                 .lineLimit(1)
-                .fixedSize()
-                .layoutPriority(1)
+                .minimumScaleFactor(0.82)
             }
         }
         .ncFont(size: 12, weight: .medium, relativeTo: .caption)

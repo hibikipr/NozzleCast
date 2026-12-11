@@ -6,6 +6,7 @@ struct AMSAssignSheet: View {
     var trayIndex: Int
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(NCAppearance.storageKey) private var appearance: NCAppearance = .system
     @State private var searchText = ""
     @State private var pendingSpool: Spool?
     @State private var showMismatchWarning = false
@@ -70,7 +71,7 @@ struct AMSAssignSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             Capsule()
-                .fill(Color.white.opacity(0.2))
+                .fill(NCColor.textTertiary.opacity(0.35))
                 .frame(width: 36, height: 5)
                 .padding(.top, 10)
                 .padding(.bottom, 16)
@@ -132,7 +133,7 @@ struct AMSAssignSheet: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 12)
 
-            Divider().overlay(Color.white.opacity(0.08))
+            Divider().overlay(NCColor.settingsSeparator)
 
             ScrollView {
                 LazyVStack(spacing: 0) {
@@ -143,7 +144,7 @@ struct AMSAssignSheet: View {
                             SpoolRow(spool: spool)
                         }
                         .buttonStyle(.plain)
-                        Divider().overlay(Color.white.opacity(0.06)).padding(.leading, 20)
+                        Divider().overlay(NCColor.settingsSeparator.opacity(0.65)).padding(.leading, 20)
                     }
 
                     if filteredSpools.isEmpty {
@@ -156,10 +157,11 @@ struct AMSAssignSheet: View {
                 }
             }
         }
-        .background(Color(hex: "#212121").ignoresSafeArea())
+        .background(NCColor.canvasBackground.ignoresSafeArea())
         .presentationDetents([.medium, .large])
         .presentationCornerRadius(24)
         .presentationDragIndicator(.hidden)
+        .preferredColorScheme(appearance.colorScheme)
         .alert("Material Mismatch", isPresented: $showMismatchWarning, presenting: pendingSpool) { spool in
             Button("Cancel", role: .cancel) {}
             Button("Assign Anyway") { performAssign(spool) }
@@ -181,7 +183,7 @@ struct AMSAssignSheet: View {
                 .foregroundStyle(NCColor.textTertiary)
             TextField("Search filament", text: $searchText)
                 .ncFont(size: 15, relativeTo: .subheadline)
-                .foregroundStyle(.white)
+                .foregroundStyle(NCColor.textPrimary)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
             if !searchText.isEmpty {
@@ -198,7 +200,7 @@ struct AMSAssignSheet: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.surfaceSubtle))
     }
 }
 
@@ -211,11 +213,15 @@ private struct SpoolRow: View {
             spool.swatch
                 .frame(width: 34, height: 34)
                 .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(NCColor.printerWellBorder, lineWidth: 0.75)
+                )
 
             VStack(alignment: .leading, spacing: 3) {
                 Text("\(spool.materialWithSubtype) · \(spool.colorName)")
                     .ncFont(size: 14, weight: .semibold, relativeTo: .subheadline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NCColor.textPrimary)
                 Text("\(spool.brand) · \(spool.locationCaption(printerName: store.printerName, amsUnitName: store.amsUnitName))")
                     .ncFont(size: 11.5, relativeTo: .caption)
                     .foregroundStyle(NCColor.textTertiary)

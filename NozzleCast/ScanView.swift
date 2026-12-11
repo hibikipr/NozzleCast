@@ -409,8 +409,8 @@ struct ScanView: View {
                     runLabelRead(FilamentLabelReader.Reading(text: scannerBridge.liveText, barcodes: scannerBridge.liveBarcodes))
                 } label: {
                     ZStack {
-                        Circle().stroke(Color.white, lineWidth: 3).frame(width: 72, height: 72)
-                        Circle().fill(Color.white).frame(width: 58, height: 58)
+                        Circle().stroke(NCColor.textPrimary, lineWidth: 3).frame(width: 72, height: 72)
+                        Circle().fill(NCColor.textPrimary).frame(width: 58, height: 58)
                     }
                 }
                 .buttonStyle(.plain)
@@ -442,9 +442,9 @@ struct ScanView: View {
 
             ZStack {
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .fill(Color(hex: "#141414"))
+                    .fill(NCColor.well)
                     .frame(height: 360)
-                    .opacity(0.5)
+                    .opacity(0.65)
 
                 VStack(spacing: 14) {
                     ProgressView()
@@ -453,7 +453,7 @@ struct ScanView: View {
                         .scaleEffect(1.3)
                     Text("Looking up filament…")
                         .ncFont(size: 13, weight: .medium, relativeTo: .footnote)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(NCColor.textPrimary)
                 }
                 .padding(24)
                 .glassCard()
@@ -468,9 +468,9 @@ struct ScanView: View {
             } label: {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NCColor.textPrimary)
                     .frame(width: 36, height: 36)
-                    .background(Circle().fill(Color.white.opacity(0.08)))
+                    .glassEffect(.regular.interactive(), in: .circle)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Cancel", comment: "Accessibility label for cancelling scan lookup or review"))
@@ -544,12 +544,12 @@ struct ScanView: View {
                     HStack(spacing: 8) {
                         if isAddingSpool {
                             ProgressView()
-                                .tint(canSubmitReview ? NCColor.onAccent : .white.opacity(0.6))
+                                .tint(NCColor.onAccent.opacity(canSubmitReview ? 1 : 0.75))
                         }
                         Text("Add to Inventory")
                     }
                     .ncFont(size: 16, weight: .semibold, relativeTo: .body)
-                    .foregroundStyle(canSubmitReview ? NCColor.onAccent : .white.opacity(0.6))
+                    .foregroundStyle(NCColor.onAccent.opacity(canSubmitReview ? 1 : 0.75))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
                     .background(
@@ -579,11 +579,11 @@ struct ScanView: View {
                 }
             }
             .pickerStyle(.menu)
-            .tint(.white)
+            .tint(NCColor.textPrimary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)
             .padding(.vertical, 4)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.surfaceSubtle))
         }
     }
 
@@ -594,9 +594,9 @@ struct ScanView: View {
                 .foregroundStyle(NCColor.textSecondary)
             TextField("", text: text)
                 .ncFont(size: 15, relativeTo: .subheadline)
-                .foregroundStyle(.white)
+                .foregroundStyle(NCColor.textPrimary)
                 .padding(12)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.surfaceSubtle))
         }
     }
 
@@ -622,12 +622,12 @@ struct ScanView: View {
                     HStack(spacing: 8) {
                         if isAddingSpool {
                             ProgressView()
-                                .tint(canSubmitManual ? NCColor.onAccent : .white.opacity(0.6))
+                                .tint(NCColor.onAccent.opacity(canSubmitManual ? 1 : 0.75))
                         }
                         Text("Add to Inventory")
                     }
                     .ncFont(size: 16, weight: .semibold, relativeTo: .body)
-                    .foregroundStyle(canSubmitManual ? NCColor.onAccent : .white.opacity(0.6))
+                    .foregroundStyle(NCColor.onAccent.opacity(canSubmitManual ? 1 : 0.75))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
                     .background(
@@ -652,7 +652,7 @@ struct ScanView: View {
             HStack(spacing: 8) {
                 TextField("", text: $result.material)
                     .ncFont(size: 15, relativeTo: .subheadline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NCColor.textPrimary)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.characters)
                 Menu {
@@ -666,7 +666,7 @@ struct ScanView: View {
                 }
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.surfaceSubtle))
         }
     }
 
@@ -680,11 +680,11 @@ struct ScanView: View {
                     .labelsHidden()
                 Text(result.colorHex.uppercased())
                     .ncFont(size: 14, relativeTo: .subheadline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NCColor.textPrimary)
                 Spacer()
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.surfaceSubtle))
         }
     }
 
@@ -707,10 +707,10 @@ struct ScanView: View {
             Stepper(value: $quantity, in: 1...Self.maxQuantity) {
                 Text(verbatim: "\(quantity)")
                     .ncFont(size: 15, relativeTo: .subheadline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(NCColor.textPrimary)
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(NCColor.surfaceSubtle))
         }
     }
 

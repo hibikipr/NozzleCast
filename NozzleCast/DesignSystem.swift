@@ -24,15 +24,32 @@ extension Color {
         self.init(.sRGB, red: r, green: g, blue: b, opacity: a)
     }
 
-    /// True if this color reads as light enough that black foreground text has better contrast than white.
-    var isLight: Bool {
+    /// Relative sRGB luminance in `0...1` (`0` black, `1` white).
+    var relativeLuminance: CGFloat {
         var r: CGFloat = 0
         var g: CGFloat = 0
         var b: CGFloat = 0
         var a: CGFloat = 0
-        guard UIColor(self).getRed(&r, green: &g, blue: &b, alpha: &a) else { return false }
-        let luminance = 0.299 * r + 0.587 * g + 0.114 * b
-        return luminance > 0.6
+        guard UIColor(self).getRed(&r, green: &g, blue: &b, alpha: &a) else { return 0.5 }
+        return 0.299 * r + 0.587 * g + 0.114 * b
+    }
+
+    /// True if this color reads as light enough that black foreground text has better contrast than white.
+    var isLight: Bool {
+        relativeLuminance > 0.6
+    }
+
+    /// Ensures very bright spools (e.g. Pure White `#FFFFFF`) remain visible on light tracks and very
+    /// dark spools remain legible on Obsidian dark tracks.
+    func contrastSafeBarTint(for colorScheme: ColorScheme) -> Color {
+        let luminance = relativeLuminance
+        if colorScheme == .light && luminance > 0.82 {
+            return NCColor.accent
+        }
+        if colorScheme == .dark && luminance < 0.14 {
+            return Color(hex: "#94A3B8")
+        }
+        return self
     }
 
     /// "#RRGGBB" for this color, in the sRGB space used everywhere else in the app.
@@ -76,6 +93,26 @@ enum NCAppearance: String, CaseIterable, Identifiable {
         case .system: nil
         case .dark: .dark
         case .light: .light
+        }
+    }
+
+    var userInterfaceStyle: UIUserInterfaceStyle {
+        switch self {
+        case .system: .unspecified
+        case .dark: .dark
+        case .light: .light
+        }
+    }
+
+    /// Ensures UIKit-hosted sheets, alerts, and trait-dependent `UIColor`s match Obsidian or Daylight
+    /// regardless of the device's system-wide Light/Dark setting.
+    @MainActor
+    func applyToConnectedWindows() {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            for window in windowScene.windows {
+                window.overrideUserInterfaceStyle = userInterfaceStyle
+            }
         }
     }
 }

@@ -123,6 +123,7 @@ struct PrinterDetailContent: View {
     @Binding var showCoverFullscreen: Bool
     @Binding var showLiveStream: Bool
     @Environment(AppStore.self) private var store
+    @State private var topSafeAreaInset: CGFloat = 0
 
     var body: some View {
         Group {
@@ -154,6 +155,11 @@ struct PrinterDetailContent: View {
                 plainScrollingContent
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { inset in
+            if abs(inset - topSafeAreaInset) > 0.5 {
+                topSafeAreaInset = inset
+            }
+        }
         .background(
             AmbientCanvasBackdrop(
                 primaryTint: ambientPrimaryTint,
@@ -179,7 +185,7 @@ struct PrinterDetailContent: View {
     private var plainScrollingContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                PrinterVideoHeader(printerID: printer.id, state: printer.state, jobFileName: printer.jobFileName, printerArtAssetName: printer.imageAssetName, isCameraLive: $isCameraLive, showLiveStream: $showLiveStream, onBack: onBack, backIcon: backIcon)
+                PrinterVideoHeader(printerID: printer.id, state: printer.state, jobFileName: printer.jobFileName, printerArtAssetName: printer.imageAssetName, isCameraLive: $isCameraLive, showLiveStream: $showLiveStream, onBack: onBack, backIcon: backIcon, topSafeAreaInset: topSafeAreaInset)
                 controlsAndInfo
             }
         }
@@ -399,6 +405,7 @@ struct PrinterVideoHeader: View {
     /// rather than a fixed card height, so the video should fill whatever space it's given
     /// instead of the fixed height used everywhere else this view appears.
     var fillsAvailableHeight: Bool = false
+    var topSafeAreaInset: CGFloat = 0
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -458,7 +465,7 @@ struct PrinterVideoHeader: View {
                 }
             }
             .padding(.horizontal, 16)
-            .padding(.top, 56)
+            .padding(.top, fillsAvailableHeight ? 14 : (topSafeAreaInset > 0 ? topSafeAreaInset + 6 : 16))
         }
         .overlay(alignment: .bottomLeading) {
             Group {

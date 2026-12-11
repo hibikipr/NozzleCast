@@ -31,6 +31,9 @@ struct RootView: View {
         .tabBarMinimizeBehavior(.onScrollDown)
         .tint(NCColor.accent)
         .preferredColorScheme(appearance.colorScheme)
+        .onChange(of: appearance, initial: true) { _, next in
+            next.applyToConnectedWindows()
+        }
         .environment(\.openScanner, OpenScannerAction { showScanner = true })
         .sheet(isPresented: $showScanner) {
             ScanView(selectedTab: $selectedTab, isPresentedAsSheet: true)

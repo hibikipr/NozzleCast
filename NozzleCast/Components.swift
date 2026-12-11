@@ -440,6 +440,7 @@ struct AMSSlotCard: View {
     /// of the compact fixed width — at larger text sizes the fixed width broke colour names
     /// mid-word ("Turquois / e") while the row left empty space beside it.
     var fillsWidth: Bool = false
+    @Environment(\.colorScheme) private var colorScheme
 
     private var needsAssignment: Bool { spool == nil && (tray?.needsAssignment ?? false) }
 
@@ -492,7 +493,7 @@ struct AMSSlotCard: View {
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.75)
+                    .strokeBorder(NCColor.printerWellBorder, lineWidth: 0.75)
             }
 
             if let spool {
@@ -501,7 +502,7 @@ struct AMSSlotCard: View {
                     ProgressBar(
                         progress: Double(pct) / 100.0,
                         height: 3.5,
-                        tint: spool.isLowStock ? NCColor.statusWarning : Color(hex: spool.colorHex)
+                        tint: spool.isLowStock ? NCColor.statusWarning : Color(hex: spool.colorHex).contrastSafeBarTint(for: colorScheme)
                     )
                     Text("\(pct)%")
                         .ncFont(size: 9, weight: .semibold, relativeTo: .caption2)
@@ -878,7 +879,7 @@ struct ControlButton: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 6) {
+            VStack(spacing: 9) {
                 Image(systemName: systemName)
                     .font(.system(size: 19, weight: .semibold))
                     .foregroundStyle(iconTint)

@@ -8,11 +8,12 @@ struct AIDetectionSheet: View {
     var isMonitoring: Bool
     var lastError: String?
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(NCAppearance.storageKey) private var appearance: NCAppearance = .system
 
     var body: some View {
         VStack(spacing: 0) {
             Capsule()
-                .fill(Color.white.opacity(0.2))
+                .fill(NCColor.textTertiary.opacity(0.35))
                 .frame(width: 36, height: 5)
                 .padding(.top, 10)
                 .padding(.bottom, 16)
@@ -28,7 +29,7 @@ struct AIDetectionSheet: View {
                     Spacer()
                     Text(isMonitoring ? String(localized: "Monitoring", comment: "AI failure detection status") : String(localized: "Idle", comment: "AI failure detection status"))
                         .ncFont(size: 14, weight: .semibold, relativeTo: .subheadline)
-                        .foregroundStyle(isMonitoring ? NCColor.statusPrinting : .white)
+                        .foregroundStyle(isMonitoring ? NCColor.statusPrinting : NCColor.textPrimary)
                 }
 
                 Text(
@@ -60,10 +61,11 @@ struct AIDetectionSheet: View {
             }
             .padding(20)
         }
-        .background(Color(hex: "#212121").ignoresSafeArea())
+        .background(NCColor.canvasBackground.ignoresSafeArea())
         .presentationDetents([.medium])
         .presentationCornerRadius(24)
         .presentationDragIndicator(.hidden)
+        .preferredColorScheme(appearance.colorScheme)
     }
 }
 
