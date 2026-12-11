@@ -196,7 +196,7 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
     /// outright; an empty, silent, passive one is as close as it gets. (Through the relay, a muted
     /// alert isn't pushed at all; this covers ntfy, and a mute that hasn't reached the relay yet.)
     private func silenceIfMuted(_ content: UNMutableNotificationContent) -> Bool {
-        guard PushSharedStore.isMuted(title: content.title, body: content.body) else { return false }
+        guard PushSharedStore.shouldSuppressAlert(title: content.title, body: content.body) else { return false }
         content.title = ""
         content.body = ""
         content.sound = nil

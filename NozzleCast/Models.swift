@@ -234,6 +234,31 @@ struct HMSError: Identifiable, Equatable {
     var displayCode: String {
         dashedCode.map { "HMS " + $0 } ?? fullCode
     }
+
+    /// HMS code emitted by Bambu printers when LAN-only MQTT commands are rejected because
+    /// Developer LAN mode is disabled (`HMS_0500-0500-0001-0007`).
+    static let mqttCommandVerificationHexCode = "0500050000010007"
+
+    static func isMQTTCommandVerificationText(_ text: String?) -> Bool {
+        guard let text, !text.isEmpty else { return false }
+        let normalized = text.lowercased()
+        return normalized.contains("mqtt command verification failed")
+            || normalized.contains("0500-0500-0001-0007")
+            || normalized.contains(mqttCommandVerificationHexCode)
+    }
+
+    /// True when this HMS entry represents the MQTT command verification warning raised when
+    /// Developer LAN mode is turned off on the printer.
+    var isMQTTCommandVerificationFailure: Bool {
+        let normalizedCode = fullCode
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "-", with: "")
+            .lowercased()
+        if normalizedCode == Self.mqttCommandVerificationHexCode {
+            return true
+        }
+        return Self.isMQTTCommandVerificationText(description)
+    }
 }
 
 struct FanSpeeds: Equatable {

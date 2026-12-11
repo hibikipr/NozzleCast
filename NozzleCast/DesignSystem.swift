@@ -12,7 +12,7 @@ extension Bundle {
 }
 
 extension Color {
-    init(hex: String) {
+    nonisolated init(hex: String) {
         var s = hex.trimmingCharacters(in: .alphanumerics.inverted)
         if s.count == 6 { s = "FF" + s }
         var value: UInt64 = 0
@@ -119,13 +119,15 @@ enum NCAppearance: String, CaseIterable, Identifiable {
 
 private extension Color {
     /// Dynamic color that adapts automatically between Obsidian Dark and Daylight Frost modes.
-    static func adaptive(dark: UIColor, light: UIColor) -> Color {
+    /// Marked `nonisolated` because SwiftUI/QuartzCore may evaluate dynamic `UIColor` trait closures
+    /// off the main actor when resolving CALayer fills during rendering or animations.
+    nonisolated static func adaptive(dark: UIColor, light: UIColor) -> Color {
         Color(uiColor: UIColor { traits in
             traits.userInterfaceStyle == .dark ? dark : light
         })
     }
 
-    static func adaptiveHex(dark: String, darkAlpha: CGFloat = 1, light: String, lightAlpha: CGFloat = 1) -> Color {
+    nonisolated static func adaptiveHex(dark: String, darkAlpha: CGFloat = 1, light: String, lightAlpha: CGFloat = 1) -> Color {
         adaptive(
             dark: UIColor(Color(hex: dark)).withAlphaComponent(darkAlpha),
             light: UIColor(Color(hex: light)).withAlphaComponent(lightAlpha)
@@ -133,7 +135,7 @@ private extension Color {
     }
 }
 
-enum NCColor {
+nonisolated enum NCColor {
     static let canvasBackground = Color.adaptiveHex(dark: "#0B0D12", light: "#EEF2F8")
     static let cardFill = Color.adaptiveHex(dark: "#1A1F2B", darkAlpha: 0.56, light: "#FFFFFF", lightAlpha: 0.72)
     static let cardBorder = Color.adaptive(

@@ -85,7 +85,7 @@ enum RelayAlertFeed {
         // The relay already left out this device's mutes; this catches one muted since it last
         // heard from the app.
         let fresh = feed.items
-            .filter { $0.id > saved && !PushSharedStore.isMuted(title: $0.title, body: $0.body) }
+            .filter { $0.id > saved && !PushSharedStore.shouldSuppressAlert(title: $0.title, body: $0.body) }
             .sorted { $0.id < $1.id }
         guard !fresh.isEmpty else {
             cursor = advanced

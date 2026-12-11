@@ -789,6 +789,22 @@ final class AppStore: @unchecked Sendable {
             lowStockThreshold = resolvedThreshold
             if let resolvedShoppingList { shoppingList = resolvedShoppingList }
             printers = mappedPrinters
+            var nonDeveloperNames: [String] = []
+            var developerNames: [String] = []
+            for (dto, printer) in zip(printerList, mappedPrinters) {
+                switch printerOutputs[dto.id]?.statusToUse?.developerMode {
+                case false:
+                    nonDeveloperNames.append(printer.name)
+                case true:
+                    developerNames.append(printer.name)
+                case nil:
+                    break
+                }
+            }
+            PushSharedStore.updateDeveloperModePrinters(
+                nonDeveloperNames: nonDeveloperNames,
+                developerNames: developerNames
+            )
             spools = mappedSpools
             if let mappedArchivedSpools { archivedSpools = mappedArchivedSpools }
             isShowingDemoData = false
@@ -1094,9 +1110,12 @@ final class AppStore: @unchecked Sendable {
     private static func mapPrinter(_ dto: BambuddyPrinterDTO, extras: PrinterExtras, obico: BambuddyObicoStatusDTO?, assignmentsByPrinterSlot: [String: BambuddyAssignmentDTO]) -> Printer {
         let id = "bb-\(dto.id)"
         let status = extras.status
-        let hmsErrors: [HMSError] = (status?.hmsErrors ?? []).map { hms in
-            HMSError(fullCode: hms.fullCode, severity: hms.severity, description: hms.description)
-        }
+        let lacksDeveloperMode = status?.developerMode == false
+        let hmsErrors: [HMSError] = (status?.hmsErrors ?? [])
+            .map { hms in
+                HMSError(fullCode: hms.fullCode, severity: hms.severity, description: hms.description)
+            }
+            .filter { !lacksDeveloperMode || !$0.isMQTTCommandVerificationFailure }
         let state = mapState(status)
         let temps = status?.temperatures
 
@@ -1222,7 +1241,7 @@ final class AppStore: @unchecked Sendable {
             awaitingPlateClear: status?.awaitingPlateClear ?? false,
             queuePreheat: Self.mapQueuePreheat(status?.queuePreheat),
             activeTrayID: (state == .printing || state == .paused) ? status?.trayNow.flatMap { $0 == 255 ? nil : $0 } : nil,
-            lacksDeveloperMode: status?.developerMode == false,
+            lacksDeveloperMode: lacksDeveloperMode,
             isBambuProvider: dto.provider == nil || dto.provider?.lowercased() == "bambu",
             nozzles: nozzles,
             nozzleRack: nozzleRack,
