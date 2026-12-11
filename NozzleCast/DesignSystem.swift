@@ -25,7 +25,7 @@ extension Color {
     }
 
     /// Relative sRGB luminance in `0...1` (`0` black, `1` white).
-    var relativeLuminance: CGFloat {
+    nonisolated var relativeLuminance: CGFloat {
         var r: CGFloat = 0
         var g: CGFloat = 0
         var b: CGFloat = 0
@@ -35,21 +35,28 @@ extension Color {
     }
 
     /// True if this color reads as light enough that black foreground text has better contrast than white.
-    var isLight: Bool {
+    nonisolated var isLight: Bool {
         relativeLuminance > 0.6
     }
 
-    /// Ensures very bright spools (e.g. Pure White `#FFFFFF`) remain visible on light tracks and very
-    /// dark spools remain legible on Obsidian dark tracks.
-    func contrastSafeBarTint(for colorScheme: ColorScheme) -> Color {
+    /// Preserves the filament's true color for remaining-percentage bars; low-contrast extremes
+    /// (black/charcoal in Obsidian Dark, pure white in Daylight Frost) rely on
+    /// `barOutlineColor(for:)` so the bar never changes to a different color.
+    nonisolated func contrastSafeBarTint(for colorScheme: ColorScheme) -> Color {
+        self
+    }
+
+    /// Crisp hairline stroke for remaining-percentage bars whose fill sits very close to the track
+    /// brightness (dark charcoal/black in dark mode or near-white in light mode).
+    nonisolated func barOutlineColor(for colorScheme: ColorScheme) -> Color? {
         let luminance = relativeLuminance
-        if colorScheme == .light && luminance > 0.82 {
-            return NCColor.accent
+        if colorScheme == .dark && luminance < 0.16 {
+            return Color.white.opacity(0.38)
         }
-        if colorScheme == .dark && luminance < 0.14 {
-            return Color(hex: "#94A3B8")
+        if colorScheme == .light && luminance > 0.80 {
+            return Color(hex: "#0F172A").opacity(0.24)
         }
-        return self
+        return nil
     }
 
     /// "#RRGGBB" for this color, in the sRGB space used everywhere else in the app.
