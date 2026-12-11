@@ -342,21 +342,13 @@ struct MonitorView: View {
                     Button {
                         showNotifications = true
                     } label: {
-                        ZStack(alignment: .topTrailing) {
-                            Image(systemName: unreadCount > 0 ? "bell.badge.fill" : "bell")
-                                .font(.system(size: 16, weight: .semibold))
-                                .foregroundStyle(unreadCount > 0 ? NCColor.accent : NCColor.textPrimary)
-                                .frame(width: 38, height: 38)
-                                .glassEffect(.regular.interactive(), in: .circle)
-                            if unreadCount > 0 {
-                                Circle()
-                                    .fill(NCColor.statusError)
-                                    .frame(width: 8, height: 8)
-                                    .offset(x: -4, y: 4)
-                            }
-                        }
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
+                        Image(systemName: unreadCount > 0 ? "bell.badge.fill" : "bell")
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(unreadCount > 0 ? NCColor.accent : NCColor.textPrimary)
+                            .frame(width: 38, height: 38)
+                            .glassEffect(.regular.interactive(), in: .circle)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(
@@ -364,6 +356,15 @@ struct MonitorView: View {
                             ? Text("Notifications, ^[\(unreadCount) unread](inflect: true)", comment: "Accessibility label for the Monitor header's notifications button when unread alerts exist")
                             : Text("Notifications", comment: "Accessibility label for the Monitor header's notifications button")
                     )
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if unreadCount > 0 {
+                    Circle()
+                        .fill(NCColor.statusError)
+                        .frame(width: 8, height: 8)
+                        .offset(x: -4, y: 4)
+                        .allowsHitTesting(false)
                 }
             }
             .padding(.top, 4)
@@ -532,7 +533,7 @@ private struct AttentionPriorityBanner: View {
         if printer.state == .failed {
             return String(localized: "Last print failed — tap to inspect", comment: "Attention banner subtitle for failed print")
         }
-        return String(localized: "^[\(printer.hmsErrors.count) alert](inflect: true) active", comment: "Attention banner subtitle for active HMS warnings")
+        return String(AttributedString(localized: "^[\(printer.hmsErrors.count) alert](inflect: true) active", comment: "Attention banner subtitle for active HMS warnings").inflected().characters)
     }
 
     var body: some View {

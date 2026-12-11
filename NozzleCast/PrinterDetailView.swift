@@ -527,7 +527,7 @@ struct PrinterInfoPillRow: View {
                     Button {
                         showWarnings = true
                     } label: {
-                        InfoPill(icon: HMSError.Level.pillSymbol, text: String(localized: "^[\(hmsErrorCount) Warning](inflect: true)", comment: "Printer detail HMS warning badge"), tint: (hmsWorstLevel ?? .warning).color)
+                        InfoPill(icon: HMSError.Level.pillSymbol, text: String(AttributedString(localized: "^[\(hmsErrorCount) Warning](inflect: true)", comment: "Printer detail HMS warning badge").inflected().characters), tint: (hmsWorstLevel ?? .warning).color)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text("^[\(hmsErrorCount) warning](inflect: true)", comment: "Accessibility label for the HMS warnings pill"))

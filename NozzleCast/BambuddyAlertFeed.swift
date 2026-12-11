@@ -98,7 +98,7 @@ enum BambuddyAlertFeed {
             // First check against this server: what's already in the log is history, not news.
             // It still fills the in-app list (already read), so it isn't empty on day one.
             let historyEntries = deduplicated(entries)
-                .filter { !PushSharedStore.isMuted(title: $0.title, body: $0.message) }
+                .filter { !PushSharedStore.shouldSuppressAlert(title: $0.title, body: $0.message) }
                 .prefix(20)
                 .reversed()
                 .map { historyEntry(for: $0, isRead: true) }
@@ -121,7 +121,7 @@ enum BambuddyAlertFeed {
         // Oldest first, so the history and the notifications come out in the order they happened.
         let fresh = deduplicated(unviewed)
             .reversed()
-            .filter { !PushSharedStore.isMuted(title: $0.title, body: $0.message) }
+            .filter { !PushSharedStore.shouldSuppressAlert(title: $0.title, body: $0.message) }
         guard !fresh.isEmpty else {
             Self.cursor = advanced
             return 0

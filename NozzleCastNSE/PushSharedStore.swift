@@ -349,4 +349,65 @@ enum PushSharedStore {
     static func isMuted(title: String, body: String) -> Bool {
         mutedAlerts.contains(MutedAlert(title: title, body: body))
     }
+
+    // MARK: - Non-Developer-LAN MQTT verification alert suppression
+
+    static var nonDeveloperModePrinters: [String] {
+        sharedDefaults?.stringArray(forKey: "nonDeveloperModePrinters") ?? []
+    }
+
+    static var developerModePrinters: [String] {
+        sharedDefaults?.stringArray(forKey: "developerModePrinters") ?? []
+    }
+
+    /// Suppresses repeating "MQTT Command verification failed" (`HMS_0500-0500-0001-0007`)
+    /// alerts when the named printer is known to have Developer LAN mode disabled.
+    static func isSuppressedNonLANMQTTAlert(title: String, body: String) -> Bool {
+        let combined = (title + "\n" + body).lowercased()
+        let isMQTTVerification = combined.contains("mqtt command verification failed")
+            || combined.contains("0500-0500-0001-0007")
+            || combined.contains("0500050000010007")
+        guard isMQTTVerification else { return false }
+
+        let nonDev = nonDeveloperModePrinters
+        guard !nonDev.isEmpty else { return false }
+        let dev = developerModePrinters
+
+        let candidates: [(name: String, isNonDev: Bool)] = (
+            nonDev.map { ($0, true) } + dev.map { ($0, false) }
+        ).sorted { $0.name.count > $1.name.count }
+
+        for candidate in candidates {
+            if text(combined, mentionsPrinterNamed: candidate.name.lowercased()) {
+                return candidate.isNonDev
+            }
+        }
+
+        return dev.isEmpty
+    }
+
+    static func shouldSuppressAlert(title: String, body: String) -> Bool {
+        isMuted(title: title, body: body) || isSuppressedNonLANMQTTAlert(title: title, body: body)
+    }
+
+    private static func text(_ haystack: String, mentionsPrinterNamed needle: String) -> Bool {
+        let trimmed = needle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        var searchStart = haystack.startIndex
+        while let range = haystack.range(of: trimmed, range: searchStart..<haystack.endIndex) {
+            let validBefore = range.lowerBound == haystack.startIndex || {
+                let prev = haystack[haystack.index(before: range.lowerBound)]
+                return !prev.isLetter && !prev.isNumber
+            }()
+            let validAfter = range.upperBound == haystack.endIndex || {
+                let next = haystack[range.upperBound]
+                return !next.isLetter && !next.isNumber
+            }()
+            if validBefore && validAfter {
+                return true
+            }
+            searchStart = range.upperBound
+        }
+        return false
+    }
 }

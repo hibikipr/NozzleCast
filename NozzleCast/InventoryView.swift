@@ -192,6 +192,18 @@ struct InventoryView: View {
                                     shoppingListButton
                                 }
                             }
+                            .overlay(alignment: .topTrailing) {
+                                if store.openShoppingListCount > 0 {
+                                    Text("\(store.openShoppingListCount)")
+                                        .ncFont(size: 10, weight: .bold, relativeTo: .caption2)
+                                        .foregroundStyle(NCColor.onAccent)
+                                        .padding(.horizontal, 4)
+                                        .frame(minWidth: 16, minHeight: 16)
+                                        .background(Capsule().fill(NCColor.accent))
+                                        .offset(x: 4, y: -4)
+                                        .allowsHitTesting(false)
+                                }
+                            }
                             .padding(.top, 6)
                         }
                         .padding(.horizontal, 16)
@@ -406,17 +418,6 @@ struct InventoryView: View {
                 .foregroundStyle(NCColor.textPrimary)
                 .frame(width: 38, height: 38)
                 .glassEffect(.regular.interactive(), in: .circle)
-                .overlay(alignment: .topTrailing) {
-                    if openCount > 0 {
-                        Text("\(openCount)")
-                            .ncFont(size: 10, weight: .bold, relativeTo: .caption2)
-                            .foregroundStyle(NCColor.onAccent)
-                            .padding(.horizontal, 4)
-                            .frame(minWidth: 16, minHeight: 16)
-                            .background(Capsule().fill(NCColor.accent))
-                            .offset(x: 4, y: -4)
-                    }
-                }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Shopping List", comment: "Opens the filament shopping list"))
