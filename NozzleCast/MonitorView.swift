@@ -342,7 +342,7 @@ struct MonitorView: View {
                     Button {
                         showNotifications = true
                     } label: {
-                        Image(systemName: unreadCount > 0 ? "bell.badge.fill" : "bell")
+                        Image(systemName: unreadCount > 0 ? "bell.fill" : "bell")
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(unreadCount > 0 ? NCColor.accent : NCColor.textPrimary)
                             .frame(width: 38, height: 38)
