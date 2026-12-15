@@ -1,9 +1,10 @@
+import KatasymbolLabel
 import NiimbotLabel
 import SwiftUI
 import UIKit
 
-/// Pick the NIIMBOT printer and label size, and troubleshoot: a test label, which print flow to
-/// use, and the log of the last print.
+/// Pick the label printer (NIIMBOT or KATASYMBOL) and label size, and troubleshoot: a test label,
+/// which print flow to use, and the debug log.
 struct LabelPrinterSheet: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -13,6 +14,7 @@ struct LabelPrinterSheet: View {
         @Bindable var model = store.labelPrinter
         NavigationStack {
             List {
+                kindSection(model)
                 printerSection(model)
                 labelSection(model: model)
                 if !model.brandLogos.brands.isEmpty {
@@ -32,6 +34,27 @@ struct LabelPrinterSheet: View {
             }
         }
         .preferredColorScheme(appearance.colorScheme)
+    }
+
+    // MARK: - Printer type
+
+    private func kindSection(_ model: LabelPrinterModel) -> some View {
+        @Bindable var model = model
+        return Section {
+            Picker(selection: $model.kind) {
+                ForEach(LabelPrinterKind.allCases) { kind in
+                    Text(kind.title).tag(kind)
+                }
+            } label: {
+                Text("Printer Type", comment: "Label printer setting: which brand of printer").foregroundStyle(NCColor.textPrimary)
+            }
+            .tint(NCColor.accentLight)
+            .disabled(model.phase.isBusy)
+        } footer: {
+            if model.kind == .katasymbol {
+                Text("KATASYMBOL support is experimental and hasn't been tested on every model yet. If printing fails, open Troubleshooting and share the Debug Log.", comment: "Label printer settings footer: KATASYMBOL is experimental")
+            }
+        }
     }
 
     // MARK: - Printer
@@ -58,15 +81,31 @@ struct LabelPrinterSheet: View {
             .disabled(model.phase.isBusy)
             .tint(NCColor.accentLight)
 
-            ForEach(model.discovered) { printer in
-                Button {
-                    model.choose(printer)
-                } label: {
-                    HStack {
-                        Text(printer.name).foregroundStyle(NCColor.textPrimary)
-                        Spacer()
-                        if NiimbotPrinterPreference.savedID == printer.id {
-                            Image(systemName: "checkmark").foregroundStyle(NCColor.accentLight)
+            if model.kind == .niimbot {
+                ForEach(model.discovered) { printer in
+                    Button {
+                        model.choose(printer)
+                    } label: {
+                        HStack {
+                            Text(printer.name).foregroundStyle(NCColor.textPrimary)
+                            Spacer()
+                            if NiimbotPrinterPreference.savedID == printer.id {
+                                Image(systemName: "checkmark").foregroundStyle(NCColor.accentLight)
+                            }
+                        }
+                    }
+                }
+            } else {
+                ForEach(model.discoveredKatasymbol) { printer in
+                    Button {
+                        model.choose(printer)
+                    } label: {
+                        HStack {
+                            Text(printer.name).foregroundStyle(NCColor.textPrimary)
+                            Spacer()
+                            if KatasymbolPrinterPreference.savedID == printer.id {
+                                Image(systemName: "checkmark").foregroundStyle(NCColor.accentLight)
+                            }
                         }
                     }
                 }
@@ -85,7 +124,11 @@ struct LabelPrinterSheet: View {
         } header: {
             Text("Printer", comment: "Label printer settings section")
         } footer: {
-            Text("Turn the printer on and bring it close, then tap Find Printer. NozzleCast asks for Bluetooth access the first time.", comment: "Label printer settings footer")
+            if model.kind == .katasymbol {
+                Text("Turn the printer on and bring it close, then tap Find Printer. Close the Katasymbol or SUPRINT app first: the printer connects to one app at a time. NozzleCast asks for Bluetooth access the first time.", comment: "Label printer settings footer for KATASYMBOL printers")
+            } else {
+                Text("Turn the printer on and bring it close, then tap Find Printer. NozzleCast asks for Bluetooth access the first time.", comment: "Label printer settings footer")
+            }
         }
     }
 
@@ -94,14 +137,25 @@ struct LabelPrinterSheet: View {
     private func labelSection(model: LabelPrinterModel) -> some View {
         @Bindable var model = model
         return Section {
-            Picker(selection: $model.labelSize) {
-                ForEach(LabelPrinterModel.labelSizes, id: \.self) { size in
-                    Text(size.displayName).tag(size)
+            if model.kind == .katasymbol {
+                Picker(selection: $model.katasymbolLabelSize) {
+                    ForEach(LabelPrinterModel.katasymbolLabelSizes, id: \.self) { size in
+                        Text(size.displayName).tag(size)
+                    }
+                } label: {
+                    Text("Label Size", comment: "Label printer setting").foregroundStyle(NCColor.textPrimary)
                 }
-            } label: {
-                Text("Label Size", comment: "Label printer setting").foregroundStyle(NCColor.textPrimary)
+                .tint(NCColor.accentLight)
+            } else {
+                Picker(selection: $model.labelSize) {
+                    ForEach(LabelPrinterModel.labelSizes, id: \.self) { size in
+                        Text(size.displayName).tag(size)
+                    }
+                } label: {
+                    Text("Label Size", comment: "Label printer setting").foregroundStyle(NCColor.textPrimary)
+                }
+                .tint(NCColor.accentLight)
             }
-            .tint(NCColor.accentLight)
 
             Toggle(isOn: $model.includeQR) {
                 Text("QR Code", comment: "Label printer setting").foregroundStyle(NCColor.textPrimary)
@@ -111,11 +165,21 @@ struct LabelPrinterSheet: View {
                 Text("Spool Number", comment: "Label printer setting: print #id on the label").foregroundStyle(NCColor.textPrimary)
             }
             .tint(NCColor.accent)
-            Stepper(value: $model.density, in: 1...5) {
-                HStack {
-                    Text("Print Density", comment: "Label printer setting").foregroundStyle(NCColor.textPrimary)
-                    Spacer()
-                    Text("\(model.density)").foregroundStyle(NCColor.textSecondary)
+            if model.kind == .katasymbol {
+                Stepper(value: $model.katasymbolDensity, in: 1...7) {
+                    HStack {
+                        Text("Print Density", comment: "Label printer setting").foregroundStyle(NCColor.textPrimary)
+                        Spacer()
+                        Text("\(model.katasymbolDensity)").foregroundStyle(NCColor.textSecondary)
+                    }
+                }
+            } else {
+                Stepper(value: $model.density, in: 1...5) {
+                    HStack {
+                        Text("Print Density", comment: "Label printer setting").foregroundStyle(NCColor.textPrimary)
+                        Spacer()
+                        Text("\(model.density)").foregroundStyle(NCColor.textSecondary)
+                    }
                 }
             }
         } header: {
@@ -171,35 +235,44 @@ struct LabelPrinterSheet: View {
             .disabled(!model.hasPrinter || model.phase.isBusy)
             .tint(NCColor.accentLight)
 
-            Picker(selection: $model.variantOverride) {
-                Text("Automatic", comment: "Label printer print flow: chosen from what the printer reports").tag(NiimbotPrintVariant?.none)
-                ForEach([NiimbotPrintVariant.b1, .d110mV4, .d110], id: \.self) { variant in
-                    Text(Self.title(for: variant)).tag(NiimbotPrintVariant?.some(variant))
-                }
-            } label: {
-                Text("Print Flow", comment: "Label printer setting: which command sequence to use").foregroundStyle(NCColor.textPrimary)
-            }
-            .tint(NCColor.accentLight)
-
-            if let report = model.lastReport {
-                HStack {
-                    Text("Last Print Used", comment: "Label printer: the print flow the last print used").foregroundStyle(NCColor.textPrimary)
-                    Spacer()
-                    Text(Self.title(for: report.variant) + (report.variantOverridden ? " ✎" : ""))
-                        .foregroundStyle(NCColor.textSecondary)
-                }
-            }
-            if !model.traceLines.isEmpty {
-                NavigationLink {
-                    LabelPrinterLogView(lines: model.traceLines)
+            if model.kind == .niimbot {
+                Picker(selection: $model.variantOverride) {
+                    Text("Automatic", comment: "Label printer print flow: chosen from what the printer reports").tag(NiimbotPrintVariant?.none)
+                    ForEach([NiimbotPrintVariant.b1, .d110mV4, .d110], id: \.self) { variant in
+                        Text(Self.title(for: variant)).tag(NiimbotPrintVariant?.some(variant))
+                    }
                 } label: {
-                    Text("Print Log", comment: "Label printer: the log of the last print").foregroundStyle(NCColor.textPrimary)
+                    Text("Print Flow", comment: "Label printer setting: which command sequence to use").foregroundStyle(NCColor.textPrimary)
                 }
+                .tint(NCColor.accentLight)
+
+                if let report = model.lastReport {
+                    HStack {
+                        Text("Last Print Used", comment: "Label printer: the print flow the last print used").foregroundStyle(NCColor.textPrimary)
+                        Spacer()
+                        Text(Self.title(for: report.variant) + (report.variantOverridden ? " ✎" : ""))
+                            .foregroundStyle(NCColor.textSecondary)
+                    }
+                }
+            } else {
+                Toggle(isOn: $model.scanAllDevices) {
+                    Text("Show All Bluetooth Devices", comment: "Label printer setting: list every named device when scanning").foregroundStyle(NCColor.textPrimary)
+                }
+                .tint(NCColor.accent)
+            }
+            NavigationLink {
+                LabelPrinterLogView()
+            } label: {
+                Text("Debug Log", comment: "Label printer: the saved log of printer activity").foregroundStyle(NCColor.textPrimary)
             }
         } header: {
             Text("Troubleshooting", comment: "Label printer settings section")
         } footer: {
-            Text("If labels come out blank or the printer stops partway, try a different print flow, then copy the log from Print Log.", comment: "Label printer settings footer")
+            if model.kind == .katasymbol {
+                Text("If a label doesn't print, tap Print Test Label, then open Debug Log and share it with the developer. TestFlight feedback can't include it, so attach the shared file to your report.", comment: "Label printer settings footer for KATASYMBOL printers")
+            } else {
+                Text("If labels come out blank or the printer stops partway, try a different print flow, then share the Debug Log.", comment: "Label printer settings footer")
+            }
         }
     }
 
@@ -212,13 +285,17 @@ struct LabelPrinterSheet: View {
     }
 }
 
-/// The frames sent to and received from the printer during the last print.
+/// Everything the label printer code logged, kept across launches: Bluetooth steps, the frames sent
+/// to and received from the printer, and errors. Shareable as a text file, because TestFlight feedback
+/// has no room for logs.
 private struct LabelPrinterLogView: View {
-    let lines: [String]
+    @State private var text = ""
+    @State private var exportURL: URL?
+    @State private var confirmClear = false
 
     var body: some View {
         ScrollView {
-            Text(lines.joined(separator: "\n"))
+            Text(text.isEmpty ? String(localized: "Nothing has been logged yet. Find a printer or print a test label first.", comment: "Label printer debug log: empty") : text)
                 .font(.system(size: 11, design: .monospaced))
                 .foregroundStyle(NCColor.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -226,16 +303,40 @@ private struct LabelPrinterLogView: View {
                 .padding(16)
         }
         .background(NCColor.canvasBackground.ignoresSafeArea())
-        .navigationTitle("Print Log")
+        .navigationTitle("Debug Log")
         .navigationBarTitleDisplayMode(.inline)
+        .onAppear(perform: reload)
+        .refreshable { reload() }
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .primaryAction) {
+                if let exportURL {
+                    ShareLink(item: exportURL) {
+                        Label("Share Log", systemImage: "square.and.arrow.up")
+                    }
+                }
                 Button {
-                    UIPasteboard.general.string = lines.joined(separator: "\n")
+                    UIPasteboard.general.string = LabelPrinterLog.shared.text()
                 } label: {
                     Label("Copy Log", systemImage: "doc.on.doc")
                 }
+                Button(role: .destructive) {
+                    confirmClear = true
+                } label: {
+                    Label("Clear Log", systemImage: "trash")
+                }
             }
         }
+        .confirmationDialog("Clear the debug log?", isPresented: $confirmClear, titleVisibility: .visible) {
+            Button("Clear Log", role: .destructive) {
+                LabelPrinterLog.shared.clear()
+                text = ""
+                exportURL = nil
+            }
+        }
+    }
+
+    private func reload() {
+        text = LabelPrinterLog.shared.text()
+        exportURL = text.isEmpty ? nil : LabelPrinterLog.shared.exportFile()
     }
 }

@@ -43,6 +43,11 @@ OctoPrint printers, with some features switched off (see that section for exactl
   once per brand** (NozzleCast ships no brand logos; without one the brand name prints as text). A
   spool's storage location is never printed. Verified on a real D110_M, with a text label and the
   QR code; the logo layout has not yet been checked on paper. Other NIIMBOT models are not supported.
+- **KATASYMBOL spool labels (experimental)** — the same labels on a KATASYMBOL / Supvan **E11** over
+  Bluetooth LE, chosen under *Settings → Label Printer → Printer Type*. Ported from the open-source
+  [supvan-katasymbol-printer-web-ui](https://github.com/khromov/supvan-katasymbol-printer-web-ui)
+  driver (MIT); **not yet tested on a printer** (an E13 is not confirmed to use the same protocol).
+  Every Bluetooth step and printer frame goes to a *Debug Log* that can be shared from the same screen.
 - **Filament inventory** — browse, edit, archive/restore, and scan-to-add spools (barcode or label
   photo lookup via Open Filament Database and SpoolmanDB-Community), with a **Quantity** stepper
   (`1`–`50`) for bulk additions and type-or-pick fields matching Bambuddy's input UX. Includes
@@ -193,7 +198,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for running tests.
 | `NozzleCast` | Main iOS/iPadOS app — SwiftUI views, `AppStore`, Bambuddy/OFD/SpoolmanDB/SpoolBuddy clients, Siri/Shortcuts `AppIntents`, `FoundationModels` / `VisualIntelligence`, and token managers. |
 | `NozzleCastNSE` | Notification Service Extension — formats Bambuddy/relay alert pushes, fetches & attaches snapshots, and feeds local updates into active Live Activities. |
 | `NozzleCastWidgets` | Widget Extension — Lock Screen / Dynamic Island Live Activity (`PrintActivityWidget`) plus Home Screen widgets (`AMSWidget`, `PrintStatusWidget`, `FilamentStockWidget`). |
-| `NozzleCastShared` | Local Swift Package shared across all targets (`PrintActivityAttributes`, `CoverImageProcessing`, `LiveActivityCoverStore`, widget snapshots, `ActivityTeardownPolicy`, `RemainingTimeTrust`, the NIIMBOT protocol and label layout in `NiimbotLabel`, `SpoolDeepLink`, `SlotSuggestion`, `ArchiveCoverMatcher`). |
+| `NozzleCastShared` | Local Swift Package shared across all targets (`PrintActivityAttributes`, `CoverImageProcessing`, `LiveActivityCoverStore`, widget snapshots, `ActivityTeardownPolicy`, `RemainingTimeTrust`, the NIIMBOT protocol and label layout in `NiimbotLabel`, the KATASYMBOL E11 protocol in `KatasymbolLabel`, `SpoolDeepLink`, `SlotSuggestion`, `ArchiveCoverMatcher`). |
 | `NozzleCastTests` | App unit test suite covering parsing, label OCR/DB lookups, Bambuddy 1.3.0 / SpoolBuddy flows, PrintBuddy payloads and printer artwork, NIIMBOT label rendering, Siri entities/intents, AI label extraction, and Visual Intelligence matching. |
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for how these components interact and the reasoning behind each design choice.
