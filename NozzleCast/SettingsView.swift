@@ -248,7 +248,7 @@ struct SettingsView: View {
                         showLabelPrinterSheet = true
                     } label: {
                         settingsRow(
-                            title: String(localized: "Printer", comment: "Settings row label: the NIIMBOT label printer"),
+                            title: String(localized: "Printer", comment: "Settings row label: the label printer"),
                             value: store.labelPrinter.printerName
                                 ?? String(localized: "Not set up", comment: "Settings row value when no label printer is chosen")
                         )
@@ -256,7 +256,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Label Printer", comment: "Settings section header: printing spool labels")
                 } footer: {
-                    Text("Print spool labels on a NIIMBOT label printer over Bluetooth.", comment: "Settings footer for the label printer")
+                    Text("Print spool labels on a NIIMBOT or KATASYMBOL label printer over Bluetooth.", comment: "Settings footer for the label printer")
                 }
 
                 Section("App Icon") {

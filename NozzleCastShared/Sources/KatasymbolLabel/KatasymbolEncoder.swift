@@ -27,6 +27,26 @@ public enum KatasymbolE11 {
     public static var endDots: Int { endMarginMm * dotsPerMm }
 }
 
+extension KatasymbolE11 {
+    /// Draw area for a label `lengthMm` long: the printer feeds the first and last 2 mm blank and the
+    /// head prints 88 of its 96 dots, so a design is laid out on 11 mm x (length - 4 mm) and
+    /// `paddedForBlankEnds` adds the blank ends back.
+    public static func designSize(forLabelLengthMm lengthMm: Int) -> (widthMm: Int, lengthMm: Int) {
+        (printDots / dotsPerMm, max(lengthMm - 2 * endMarginMm, 1))
+    }
+
+    /// `design` with `endDots` blank columns added at each end, so the columns the printer drops are
+    /// the added ones and nothing of the design is lost.
+    public static func paddedForBlankEnds(_ design: LabelBitmap) -> LabelBitmap {
+        let pad = endDots
+        var out = LabelBitmap(width: design.width + 2 * pad, height: design.height)
+        for y in 0..<design.height {
+            for x in 0..<design.width where design[x, y] { out[x + pad, y] = true }
+        }
+        return out
+    }
+}
+
 public enum KatasymbolEncoderError: Error, Equatable, Sendable {
     case labelTooShort
 }

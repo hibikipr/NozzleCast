@@ -542,3 +542,40 @@ an unrecognised model always falls back to `PrinterGeneric` rather than the syst
   material family and a near colour (`SlotSuggestion` in `NozzleCastShared`).
 - **Non-features.** No NIIMBOT account or cloud templates, no support for other NIIMBOT models beyond
   the D110 family, no background printing. Labels are rendered locally from the spool's own fields.
+
+### KATASYMBOL E11 labels (experimental)
+
+- **A second printer behind the same label UI, chosen by `LabelPrinterKind`.** `LabelPrinterModel`
+  keeps one preference per kind (printer, label size, density) and routes scan, render and print by
+  `kind`. The label layout, QR and logo code are shared; only the transport, protocol and the bitmap
+  fed to it differ.
+- **Protocol in `NozzleCastShared/KatasymbolLabel`, Foundation only, like `NiimbotLabel`.** It is a
+  port of the E11 driver in [supvan-katasymbol-printer-web-ui](https://github.com/khromov/supvan-katasymbol-printer-web-ui)
+  (MIT), itself a port of the Katasymbol and SUPRINT Android apps' `G15Print`: `7E 5A` command and
+  512-byte data frames, status/tape/dot-pitch parsing, 4000-byte print buffers of up to 332 columns
+  and the check, start, transfer, buffer-full flow. The print buffers are tested byte for byte
+  against the reference driver's (golden vectors), and the whole flow against a fake printer.
+  `KatasymbolSession` talks through the injectable `KatasymbolLink`, like `NiimbotSession`.
+- **Own LZMA encoder, not LZMA-JS.** Every buffer goes out as a plain `.lzma` stream (lc 3, lp 0, pb 2,
+  8 KB dictionary, size in the header, no end marker), which is what the firmware expects. The
+  reference ships a modified LZMA-JS; `KatasymbolLZMA` writes the same stream layout with a small
+  hash-chain match finder (about 1.6x the size of LZMA-JS on label data, which the printer doesn't
+  care about). Its streams are checked against golden streams from a JavaScript twin of the
+  algorithm, decoded by LZMA-JS, and round-tripped through an independent decoder in the tests.
+- **The head prints 88 of its 96 dots and the first and last 2 mm are fed blank.** The design is
+  therefore laid out on 11 mm x (label length - 4 mm) (`KatasymbolE11.designSize`) and padded with the
+  blank ends (`paddedForBlankEnds`), so the columns the printer drops are the added ones and nothing
+  drawn is lost.
+- **Not verified on any printer, and the GATT service is a guess.** The reference E11 driver is itself
+  untested on hardware, and an E13 is not confirmed to behave like an E11. `KatasymbolBluetoothClient`
+  tries the five vendor services the Supvan apps know, in order, then any service with a notifying
+  and a writable characteristic, and logs every service and characteristic the printer offers. The
+  tape type (die-cut or continuous) is read from the printer; the print position commands are sent
+  with 0.
+- **Everything goes to a persistent debug log.** TestFlight feedback has no room for logs, so
+  `LabelPrinterLog` keeps the Bluetooth steps, every frame sent and received, stream sizes and
+  errors in a capped file in Application Support (excluded from backups), with Share and Copy in
+  *Label Printer → Troubleshooting → Debug Log*. It holds no credentials or spool data; only nearby
+  devices whose names look like a label printer are written to it.
+- **Non-features.** Only the E11 protocol; no E10/E12/T50/T80/G-series flows, no tape catalogue, no
+  background printing.

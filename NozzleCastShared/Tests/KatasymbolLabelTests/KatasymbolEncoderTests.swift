@@ -106,4 +106,23 @@ final class KatasymbolEncoderTests: XCTestCase {
         XCTAssertEqual(one.buffers[0][3], UInt8(3 | (1 << 2) | (1 << 6)))
         XCTAssertEqual(seven.buffers[0][3], UInt8(3 | (7 << 2) | (1 << 6)))
     }
+
+    func testDesignSizeLeavesRoomForTheBlankEnds() {
+        let size = KatasymbolE11.designSize(forLabelLengthMm: 30)
+        XCTAssertEqual(size.widthMm, 11)
+        XCTAssertEqual(size.lengthMm, 26)
+    }
+
+    func testPaddingKeepsTheWholeDesignThroughTheEncoder() throws {
+        var design = LabelBitmap(width: 26 * 8, height: 88)
+        design[0, 0] = true
+        design[26 * 8 - 1, 87] = true
+        design[100, 40] = true
+        let padded = KatasymbolE11.paddedForBlankEnds(design)
+        XCTAssertEqual(padded.width, 30 * 8)
+        XCTAssertEqual(padded.blackPixelCount, 3)
+        let raster = try KatasymbolEncoder.columnBytes(for: padded)
+        XCTAssertEqual(raster.columns, 26 * 8)
+        XCTAssertEqual(raster.bytes.reduce(0) { $0 + $1.nonzeroBitCount }, 3)
+    }
 }
