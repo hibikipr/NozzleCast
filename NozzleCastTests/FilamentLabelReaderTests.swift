@@ -245,4 +245,51 @@ struct MoreBoxesTests {
         let best = sizes.max { SpoolmanDBCommunityClient.sizeRank(diameter: $0.0, weight: $0.1) < SpoolmanDBCommunityClient.sizeRank(diameter: $1.0, weight: $1.1) }
         #expect(best?.0 == 1.75 && best?.1 == 1000)
     }
+
+    // MARK: - Bambu Filament Code
+
+    @Test func filamentCodeOnTheCaptionsOwnLine() {
+        let text = "PETG Basic\nFilament Code (耗材编码) 30603\nNet Weight (净重) 1 kg"
+        #expect(FilamentLabelReader.filamentCodes(in: text) == ["30603"])
+    }
+
+    @Test func filamentCodeFromASeparateValueColumn() {
+        // Vision returns the caption column and the value column as separate blocks, the CJK garbled.
+        let text = """
+        PETG Basic
+        Diameter (H)
+        Printing Temp (TEDE)
+        Net Weight (#)
+        Filament Code (#MHB)
+        Drying Conditions (HHE)
+        1.75 ± 0.03 mm
+        230 - 260°C
+        1 kg
+        30502
+        65°C, 8 H
+        Green
+        """
+        #expect(FilamentLabelReader.filamentCodes(in: text) == ["30502"])
+    }
+
+    @Test func filamentCodeNeedsItsCaption() {
+        let reading = FilamentLabelReader.Reading(text: "PLA Basic\n30502\n1.75 mm 230 C")
+        #expect(FilamentLabelReader.filamentCodes(in: reading.text).isEmpty)
+        #expect(!FilamentLabelReader.codeCandidates(in: reading).contains("30502"))
+    }
+
+    @Test func filamentCodeIgnoresLongerNumbersAndDecimals() {
+        #expect(FilamentLabelReader.filamentCodes(in: "Filament Code 123456").isEmpty)
+        #expect(FilamentLabelReader.filamentCodes(in: "Filament Code 1.30603").isEmpty)
+    }
+
+    @Test func filamentCodeComesAfterBarcodesAndBeforeSKUs() {
+        let text = "PETG Basic\nFilament Code\n30502\nSKU: ABC12345"
+        let candidates = FilamentLabelReader.codeCandidates(in: FilamentLabelReader.Reading(text: text, barcodes: ["6937285510174"]))
+        #expect(candidates.first == "6937285510174")
+        let code = candidates.firstIndex(of: "30502")
+        let sku = candidates.firstIndex(of: "ABC12345")
+        #expect(code != nil)
+        if let code, let sku { #expect(code < sku) }
+    }
 }

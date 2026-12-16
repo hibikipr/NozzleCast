@@ -19,7 +19,7 @@ enum FilamentLabelReader {
     // MARK: - Codes
 
     /// Codes to look up, best first: decoded barcodes that are GTINs, the EAN/UPC printed on the
-    /// label, any other decoded barcode, the SKU printed after a "SKU" label, then any other
+    /// label, any other decoded barcode, the Bambu Filament Code, the SKU printed after a "SKU" label, then any other
     /// SKU-shaped token. Lookups are against on-device indexes, so trying a few extra is cheap.
     static func codeCandidates(in reading: Reading) -> [String] {
         var out: [String] = []
@@ -35,9 +35,38 @@ enum FilamentLabelReader {
         for code in decoded where FilamentCode.classify(code).kind == .gtin { add(code) }
         if let printed = FilamentCode.extractBarcode(from: reading.text) { add(printed) }
         for code in decoded { add(code) }
+        for code in filamentCodes(in: reading.text) { add(code) }
         for sku in labelledSKUs(in: reading.text) { add(sku) }
         for token in skuShapedTokens(in: reading.text) where !isAmazonStockCode(token) { add(token) }
         return out
+    }
+
+    /// Bambu Lab boxes print an all-digit, five-digit "Filament Code" (e.g. 30603) that both lookup
+    /// databases index as an article number. A bare five-digit number is too ambiguous to try on its
+    /// own, so it only counts when the label's "Filament Code" caption is in the text. OCR often
+    /// returns the caption column and the value column as separate blocks, so when the value isn't
+    /// on the caption's own line, any line that is exactly five digits is accepted.
+    static func filamentCodes(in text: String) -> [String] {
+        let lines = text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
+        let caption = #"FILAMENT\s*CODE"#
+        let captionLines = lines.filter { $0.range(of: caption, options: [.regularExpression, .caseInsensitive]) != nil }
+        guard !captionLines.isEmpty else { return [] }
+
+        var sameLine: [String] = []
+        for line in captionLines {
+            guard let captionRange = line.range(of: caption, options: [.regularExpression, .caseInsensitive]),
+                  let value = line.range(of: #"(?<![\d.])\d{5}(?![\d.])"#, options: .regularExpression, range: captionRange.upperBound..<line.endIndex)
+            else { continue }
+            let code = String(line[value])
+            if !sameLine.contains(code) { sameLine.append(code) }
+        }
+        if !sameLine.isEmpty { return sameLine }
+
+        var columns: [String] = []
+        for line in lines where line.range(of: #"^\d{5}$"#, options: .regularExpression) != nil && !columns.contains(line) {
+            columns.append(line)
+        }
+        return columns
     }
 
     /// Amazon's FNSKU: "X00" and seven letters or digits.

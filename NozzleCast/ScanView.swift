@@ -2,7 +2,7 @@ import SwiftUI
 import PhotosUI
 import NozzleCastShared
 
-enum ScanMode: CaseIterable, Hashable {
+enum ScanMode: String, CaseIterable, Hashable {
     case barcode, labelPhoto, manual, spoolBuddy
 
     var label: String {
@@ -64,7 +64,9 @@ struct ScanView: View {
     @Binding var selectedTab: RootTab
     var isPresentedAsSheet: Bool = false
 
-    @State private var mode: ScanMode = .barcode
+    /// The add type picked last, restored when the Scan screen reopens. The SpoolBuddy fallback
+    /// below still wins on a PrintBuddy server, which has no SpoolBuddy.
+    @AppStorage("scan.lastMode") private var mode: ScanMode = .barcode
     @State private var step: ScanStep = .capture
     @State private var result = ScannedResult(material: "PLA", colorName: "", colorHex: "#808080", brand: "", netWeightGrams: 1000, barcode: nil, alsoMatches: nil)
     @State private var netWeightText = "1000"
@@ -906,11 +908,9 @@ struct ScanView: View {
         lookupTask?.cancel()
         lookupTask = nil
         step = .capture
-        // SpoolBuddy mode stays put, ready for the next spool.
+        // The add type stays put (it's remembered across launches), ready for the next spool.
         if mode == .spoolBuddy {
             spoolBuddy.clearScan()
-        } else {
-            mode = .barcode
         }
         applyResult(ScannedResult(material: "PLA", colorName: "", colorHex: "#808080", brand: "", netWeightGrams: 1000, barcode: nil, alsoMatches: nil))
         addedSpool = nil
