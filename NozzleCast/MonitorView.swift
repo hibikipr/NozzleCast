@@ -20,6 +20,21 @@ struct MonitorView: View {
     @AppStorage(PrinterCardLayout.storageKey) private var cardLayout: PrinterCardLayout = .studio
     @AppStorage(NCAppearance.storageKey) private var appearance: NCAppearance = .system
     @Binding var selectedTab: RootTab
+    /// Alert keys (see `Printer.attentionAlertKey`) the user closed on the attention banner,
+    /// newline-separated. A new or different alert has a different key, so it shows again.
+    @AppStorage("monitor.dismissedAttentionAlerts") private var dismissedAlertsRaw = ""
+
+    private var dismissedAlertKeys: Set<String> {
+        Set(dismissedAlertsRaw.split(separator: "\n").map(String.init))
+    }
+
+    private func dismissAttentionAlert(_ printer: Printer) {
+        // Drop keys for alerts that are no longer active so the list can't grow without bound.
+        let active = Set(store.printers.map(\.attentionAlertKey))
+        var keys = dismissedAlertKeys.intersection(active)
+        keys.insert(printer.attentionAlertKey)
+        dismissedAlertsRaw = keys.sorted().joined(separator: "\n")
+    }
 
     private struct ListSnapshot {
         var sortedPrinters: [Printer]
@@ -216,10 +231,13 @@ struct MonitorView: View {
                             .padding(.horizontal, 16)
                     }
 
-                    if !isConnecting, let urgent = snapshot.urgentPrinter {
+                    if !isConnecting, let urgent = snapshot.sortedPrinters.first(where: {
+                        ($0.needsAttention || $0.state == .paused) && !dismissedAlertKeys.contains($0.attentionAlertKey)
+                    }) {
                         AttentionPriorityBanner(
                             printer: urgent,
                             onInspect: { openPrinter(urgent.id) },
+                            onDismiss: { withAnimation { dismissAttentionAlert(urgent) } },
                             onResume: urgent.state == .paused && !urgent.lacksDeveloperMode
                                 ? { store.togglePause(urgent.id) }
                                 : nil
@@ -511,6 +529,7 @@ struct MonitorView: View {
 private struct AttentionPriorityBanner: View {
     var printer: Printer
     var onInspect: () -> Void
+    var onDismiss: () -> Void
     var onResume: (() -> Void)?
 
     private var isError: Bool {
@@ -579,8 +598,19 @@ private struct AttentionPriorityBanner: View {
                 }
                 .buttonStyle(.plain)
             }
+
+            Button(action: onDismiss) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(NCColor.textSecondary)
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Dismiss", comment: "Attention banner close button accessibility label"))
         }
-        .padding(.horizontal, 14)
+        .padding(.leading, 14)
+        .padding(.trailing, 8)
         .padding(.vertical, 12)
         .glassCard(cornerRadius: 22, tint: tint, interactive: true)
     }

@@ -455,6 +455,15 @@ struct Printer: Identifiable, Equatable {
         return state == .failed || hmsErrors.contains { $0.level == .error || $0.level == .warning }
     }
 
+    /// Identifies the alert behind the Monitor attention banner: this printer, its state, and the
+    /// exact set of HMS codes. Dismissing the banner stores this key, so a new or different alert
+    /// (another code, or a failed print after a pause) brings the banner back.
+    var attentionAlertKey: String {
+        let codes = hmsErrors.filter { $0.level == .error || $0.level == .warning }
+            .map(\.fullCode).sorted().joined(separator: ",")
+        return "\(id)|\(state)|\(codes)"
+    }
+
     var etaDescription: String? {
         guard let rawMinutes = etaMinutesRemaining else { return nil }
         let minutes = max(0, rawMinutes)
