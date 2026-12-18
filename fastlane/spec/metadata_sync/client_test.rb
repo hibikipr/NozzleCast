@@ -272,4 +272,21 @@ class ClientTest < Minitest::Test
     end
     assert_match(/No appStoreVersionLocalization for locale de-DE/, error.message)
   end
+
+  # A dry run must fail the same way a real push would: a version Apple has locked (waiting for review)
+  # is named with its state, and nothing is PATCHed.
+  def test_check_pushable_names_the_locked_version_and_its_state
+    t = transport(versions_path => waiting_for_review_only_versions_fixture)
+    error = assert_raises(MetadataSync::Client::NoEditableVersionError) do
+      client(t).check_pushable!({}, { "whats_new" => "New" })
+    end
+    assert_match(/is WAITING_FOR_REVIEW, which Apple locks, so whats_new can't be pushed/, error.message)
+    assert_empty t.patches
+  end
+
+  def test_check_pushable_passes_when_an_editable_version_exists
+    t = transport
+    client(t).check_pushable!({ "subtitle" => "New subtitle" }, { "whats_new" => "New" })
+    assert_empty t.patches
+  end
 end
