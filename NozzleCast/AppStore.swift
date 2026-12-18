@@ -33,6 +33,11 @@ final class AppStore: @unchecked Sendable {
     var config: BambuddyConfig
     var connectionStatus: ConnectionStatus = .notConfigured
     var grantedPermissions: Set<String> = []
+    /// Bambuddy printer ids that raised "MQTT command verification failed" without ever reporting
+    /// Developer LAN mode as on. Some servers leave `developer_mode` unreported, so the printer's
+    /// own refusal is the evidence that pause/stop/homing won't work. Sticky until the server
+    /// reports Developer LAN mode on, because that alert comes and goes between polls.
+    private var printersInferredWithoutDeveloperMode: Set<Int> = []
     var isRefreshing = false
     /// NIIMBOT label printer: chosen printer, label settings and the print run.
     let labelPrinter = LabelPrinterModel()
@@ -723,6 +728,16 @@ final class AppStore: @unchecked Sendable {
                 assignmentsBySpoolID[a.spoolId] = a
             }
 
+            for dto in printerList {
+                let status = printerOutputs[dto.id]?.statusToUse
+                if status?.developerMode == true {
+                    printersInferredWithoutDeveloperMode.remove(dto.id)
+                } else if Self.reportsMQTTCommandVerificationFailure(status) {
+                    printersInferredWithoutDeveloperMode.insert(dto.id)
+                }
+            }
+            let inferredWithoutDeveloperMode = printersInferredWithoutDeveloperMode
+
             let mappedPrinters = printerList.map { dto in
                 let output = printerOutputs[dto.id]
                 let extras = PrinterExtras(
@@ -734,8 +749,10 @@ final class AppStore: @unchecked Sendable {
                     dto,
                     extras: extras,
                     obico: obico,
-                    assignmentsByPrinterSlot: assignmentsByPrinterSlot
+                    assignmentsByPrinterSlot: assignmentsByPrinterSlot,
+                    inferredWithoutDeveloperMode: inferredWithoutDeveloperMode.contains(dto.id)
                 )
+                printer.reportsDeveloperMode = extras.status?.developerMode == true
                 if isBackgroundWake, printer.smartPlug == nil {
                     printer.smartPlug = printersByID[printer.id]?.smartPlug
                 }
@@ -791,14 +808,11 @@ final class AppStore: @unchecked Sendable {
             printers = mappedPrinters
             var nonDeveloperNames: [String] = []
             var developerNames: [String] = []
-            for (dto, printer) in zip(printerList, mappedPrinters) {
-                switch printerOutputs[dto.id]?.statusToUse?.developerMode {
-                case false:
+            for (_, printer) in zip(printerList, mappedPrinters) {
+                if printer.lacksDeveloperMode {
                     nonDeveloperNames.append(printer.name)
-                case true:
+                } else if printer.reportsDeveloperMode {
                     developerNames.append(printer.name)
-                case nil:
-                    break
                 }
             }
             PushSharedStore.updateDeveloperModePrinters(
@@ -1107,10 +1121,19 @@ final class AppStore: @unchecked Sendable {
         )
     }
 
-    private static func mapPrinter(_ dto: BambuddyPrinterDTO, extras: PrinterExtras, obico: BambuddyObicoStatusDTO?, assignmentsByPrinterSlot: [String: BambuddyAssignmentDTO]) -> Printer {
+    /// True when the printer's active HMS alerts include the one it raises for a command it
+    /// refuses because Developer LAN mode is off.
+    private static func reportsMQTTCommandVerificationFailure(_ status: BambuddyStatusDTO?) -> Bool {
+        (status?.hmsErrors ?? []).contains {
+            HMSError(fullCode: $0.fullCode, severity: $0.severity, description: $0.description).isMQTTCommandVerificationFailure
+        }
+    }
+
+    private static func mapPrinter(_ dto: BambuddyPrinterDTO, extras: PrinterExtras, obico: BambuddyObicoStatusDTO?, assignmentsByPrinterSlot: [String: BambuddyAssignmentDTO], inferredWithoutDeveloperMode: Bool = false) -> Printer {
         let id = "bb-\(dto.id)"
         let status = extras.status
         let lacksDeveloperMode = status?.developerMode == false
+            || (status?.developerMode == nil && inferredWithoutDeveloperMode)
         let hmsErrors: [HMSError] = (status?.hmsErrors ?? [])
             .map { hms in
                 HMSError(fullCode: hms.fullCode, severity: hms.severity, description: hms.description)

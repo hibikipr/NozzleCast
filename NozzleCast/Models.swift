@@ -247,6 +247,16 @@ struct HMSError: Identifiable, Equatable {
             || normalized.contains(mqttCommandVerificationHexCode)
     }
 
+    /// What to show for this alert: the printer's own text, except for the command-verification
+    /// failure, whose wording ("MQTT Command verification failed. Please update Studio...") tells
+    /// a NozzleCast user nothing about what to do.
+    var readableDescription: String? {
+        if isMQTTCommandVerificationFailure {
+            return String(localized: "The printer refused a command from NozzleCast. Turn on Developer LAN mode in the printer's LAN settings to allow pause, stop and homing.", comment: "Readable text for the printer's MQTT command verification alert")
+        }
+        return description
+    }
+
     /// True when this HMS entry represents the MQTT command verification warning raised when
     /// Developer LAN mode is turned off on the printer.
     var isMQTTCommandVerificationFailure: Bool {
@@ -329,8 +339,11 @@ struct Printer: Identifiable, Equatable {
     /// True only when the printer positively reports Developer LAN mode as off — pause/resume,
     /// stop and homing are then refused by the printer, so the app disables them instead of
     /// letting them fail silently. Unknown (not reported) stays false: nothing is disabled on a
-    /// guess.
+    /// guess, unless the printer itself raised "MQTT command verification failed" (see
+    /// `AppStore.printersInferredWithoutDeveloperMode`).
     var lacksDeveloperMode: Bool = false
+    /// True when the server positively reports Developer LAN mode as on.
+    var reportsDeveloperMode: Bool = false
     /// False for a PrintBuddy printer that isn't a Bambu Lab one (Klipper, Prusa, ...), which has
     /// no AMS slot refresh and the other Bambu-only controls. Bambuddy never sets it.
     var isBambuProvider: Bool = true
