@@ -736,6 +736,7 @@ final class AppStore: @unchecked Sendable {
                     obico: obico,
                     assignmentsByPrinterSlot: assignmentsByPrinterSlot
                 )
+                printer.reportsDeveloperMode = extras.status?.developerMode == true
                 if isBackgroundWake, printer.smartPlug == nil {
                     printer.smartPlug = printersByID[printer.id]?.smartPlug
                 }
@@ -791,14 +792,11 @@ final class AppStore: @unchecked Sendable {
             printers = mappedPrinters
             var nonDeveloperNames: [String] = []
             var developerNames: [String] = []
-            for (dto, printer) in zip(printerList, mappedPrinters) {
-                switch printerOutputs[dto.id]?.statusToUse?.developerMode {
-                case false:
+            for (_, printer) in zip(printerList, mappedPrinters) {
+                if printer.lacksDeveloperMode {
                     nonDeveloperNames.append(printer.name)
-                case true:
+                } else if printer.reportsDeveloperMode {
                     developerNames.append(printer.name)
-                case nil:
-                    break
                 }
             }
             PushSharedStore.updateDeveloperModePrinters(
@@ -1110,7 +1108,12 @@ final class AppStore: @unchecked Sendable {
     private static func mapPrinter(_ dto: BambuddyPrinterDTO, extras: PrinterExtras, obico: BambuddyObicoStatusDTO?, assignmentsByPrinterSlot: [String: BambuddyAssignmentDTO]) -> Printer {
         let id = "bb-\(dto.id)"
         let status = extras.status
-        let lacksDeveloperMode = status?.developerMode == false
+        // Bambu printers refuse pause/stop/homing without Developer LAN mode, and Bambuddy doesn't
+        // always say which way it is set, so it counts as off unless the server reports it on.
+        // Other providers (Klipper, Prusa, ...) have no such mode. No status at all (a failed
+        // fetch) says nothing about it either way.
+        let isBambu = dto.provider == nil || dto.provider?.lowercased() == "bambu"
+        let lacksDeveloperMode = isBambu && status != nil && status?.developerMode != true
         let hmsErrors: [HMSError] = (status?.hmsErrors ?? [])
             .map { hms in
                 HMSError(fullCode: hms.fullCode, severity: hms.severity, description: hms.description)

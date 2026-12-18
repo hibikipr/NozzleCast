@@ -103,6 +103,15 @@ struct TestFlightV2Beta1FixTests {
         #expect(!unrelated.isMQTTCommandVerificationFailure)
     }
 
+    @Test func mqttVerificationFailureGetsReadableCopy() {
+        let failure = HMSError(fullCode: "0500050000010007", severity: 2, description: "MQTT Command verification failed. Please update Studio.")
+        let other = HMSError(fullCode: "0700010000020001", severity: 2, description: "AMS slot 1 filament runout")
+
+        #expect(failure.readableDescription?.contains("Developer LAN mode") == true)
+        #expect(failure.readableDescription?.contains("Studio") == false)
+        #expect(other.readableDescription == "AMS slot 1 filament runout")
+    }
+
     @Test func pushSharedStoreSuppressesMQTTVerificationOnlyForNonDeveloperPrinters() {
         let originalNonDev = PushSharedStore.nonDeveloperModePrinters
         let originalDev = PushSharedStore.developerModePrinters

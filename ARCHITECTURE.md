@@ -383,6 +383,13 @@ slot. So:
   and raises HMS `0500-0500-0001-0007`, "MQTT Command verification failed". The assignment itself
   still saves. The assign sheet explains this on printers Bambuddy reports with Developer LAN
   mode off. Unassigning sends nothing to the printer.
+- **Developer LAN mode is off unless the server says it's on.** Bambuddy doesn't always report
+  `developer_mode`, which used to leave Pause, Stop and Home visible on a printer that would reject
+  them. For a Bambu printer with a status, `lacksDeveloperMode` is now `developer_mode != true`:
+  the controls are hidden, the command-verification alert is dropped and the printer joins the
+  push-suppression list. Non-Bambu providers are never judged, and neither is a printer whose
+  status failed to load. Where that alert still shows, `HMSError.readableDescription` replaces
+  Bambu's Studio-update wording with what to do.
 - **Rack AMS printers (H3C / P3C) & SpoolBuddy NFC.** `RackAMS` models Bambu's `AMS 3H`
   (`ams_type == 6`, H3C) and `AMS 3P` (`ams_type == 7`, P3C) unnumbered (`AMS 3H` / `AMS 3P`)
   rather than forcing `"AMS 1"` numbering alongside standard 4-slot AMS units, and maps slot

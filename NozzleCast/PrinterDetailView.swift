@@ -856,7 +856,7 @@ struct PrinterControlsRow: View {
                 }
                 .buttonStyle(.plain)
                 if showsLANModeDetail {
-                    Text("Without Developer LAN mode the printer won't accept pause, stop, homing or RFID re-reads from NozzleCast. Turn it on in the printer's LAN settings.", comment: "Explains why printer controls are disabled")
+                    Text("Without Developer LAN mode the printer won't accept pause, stop, homing or RFID re-reads from NozzleCast. Turn it on in the printer's LAN settings. If it is already on, your server isn't reporting it.", comment: "Explains why printer controls are disabled")
                         .ncFont(size: 12, relativeTo: .caption)
                         .foregroundStyle(NCColor.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)

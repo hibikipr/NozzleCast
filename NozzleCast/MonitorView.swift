@@ -539,7 +539,7 @@ private struct AttentionPriorityBanner: View {
     private var tint: Color { isError ? NCColor.statusError : NCColor.statusWarning }
 
     private var subtitle: String {
-        if let firstError = printer.hmsErrors.first?.description, !firstError.isEmpty {
+        if let firstError = printer.hmsErrors.first?.readableDescription, !firstError.isEmpty {
             return firstError
         }
         if printer.state == .paused {
