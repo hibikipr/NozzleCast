@@ -55,11 +55,27 @@ body:
       placeholder: "iOS 26.0, iPhone 17 Pro"
     validations:
       required: true
+  - type: dropdown
+    id: server
+    attributes:
+      label: Server
+      options:
+        - Bambuddy
+        - PrintBuddy
+        - Other / not sure
+    validations:
+      required: true
   - type: input
     id: bambuddy-version
     attributes:
-      label: Bambuddy version
-      description: Shown in Bambuddy's web UI
+      label: Server version
+      description: Bambuddy or PrintBuddy version, shown in its web UI
+  - type: input
+    id: printer
+    attributes:
+      label: Printer model
+      description: If the bug involves a specific printer
+      placeholder: "Bambu Lab P1S, Klipper CoreXY, ..."
   - type: textarea
     id: extra
     attributes:
