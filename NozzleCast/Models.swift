@@ -336,11 +336,10 @@ struct Printer: Identifiable, Equatable {
     /// The slot feeding the current print as Bambu's global tray id (see `AMSTray.globalID`);
     /// nil when nothing is printing or nothing is loaded.
     var activeTrayID: Int? = nil
-    /// True only when the printer positively reports Developer LAN mode as off — pause/resume,
-    /// stop and homing are then refused by the printer, so the app disables them instead of
-    /// letting them fail silently. Unknown (not reported) stays false: nothing is disabled on a
-    /// guess, unless the printer itself raised "MQTT command verification failed" (see
-    /// `AppStore.printersInferredWithoutDeveloperMode`).
+    /// A Bambu printer counts as lacking Developer LAN mode unless the server reports it on:
+    /// pause/resume, stop and homing are refused without it, so the app hides them instead of
+    /// letting them fail silently. Other providers (Klipper, Prusa, ...) never lack it, and a
+    /// printer with no status at all isn't judged.
     var lacksDeveloperMode: Bool = false
     /// True when the server positively reports Developer LAN mode as on.
     var reportsDeveloperMode: Bool = false

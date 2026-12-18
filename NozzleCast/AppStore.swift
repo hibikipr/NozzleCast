@@ -33,11 +33,6 @@ final class AppStore: @unchecked Sendable {
     var config: BambuddyConfig
     var connectionStatus: ConnectionStatus = .notConfigured
     var grantedPermissions: Set<String> = []
-    /// Bambuddy printer ids that raised "MQTT command verification failed" without ever reporting
-    /// Developer LAN mode as on. Some servers leave `developer_mode` unreported, so the printer's
-    /// own refusal is the evidence that pause/stop/homing won't work. Sticky until the server
-    /// reports Developer LAN mode on, because that alert comes and goes between polls.
-    private var printersInferredWithoutDeveloperMode: Set<Int> = []
     var isRefreshing = false
     /// NIIMBOT label printer: chosen printer, label settings and the print run.
     let labelPrinter = LabelPrinterModel()
@@ -728,16 +723,6 @@ final class AppStore: @unchecked Sendable {
                 assignmentsBySpoolID[a.spoolId] = a
             }
 
-            for dto in printerList {
-                let status = printerOutputs[dto.id]?.statusToUse
-                if status?.developerMode == true {
-                    printersInferredWithoutDeveloperMode.remove(dto.id)
-                } else if Self.reportsMQTTCommandVerificationFailure(status) {
-                    printersInferredWithoutDeveloperMode.insert(dto.id)
-                }
-            }
-            let inferredWithoutDeveloperMode = printersInferredWithoutDeveloperMode
-
             let mappedPrinters = printerList.map { dto in
                 let output = printerOutputs[dto.id]
                 let extras = PrinterExtras(
@@ -749,8 +734,7 @@ final class AppStore: @unchecked Sendable {
                     dto,
                     extras: extras,
                     obico: obico,
-                    assignmentsByPrinterSlot: assignmentsByPrinterSlot,
-                    inferredWithoutDeveloperMode: inferredWithoutDeveloperMode.contains(dto.id)
+                    assignmentsByPrinterSlot: assignmentsByPrinterSlot
                 )
                 printer.reportsDeveloperMode = extras.status?.developerMode == true
                 if isBackgroundWake, printer.smartPlug == nil {
@@ -1121,19 +1105,15 @@ final class AppStore: @unchecked Sendable {
         )
     }
 
-    /// True when the printer's active HMS alerts include the one it raises for a command it
-    /// refuses because Developer LAN mode is off.
-    private static func reportsMQTTCommandVerificationFailure(_ status: BambuddyStatusDTO?) -> Bool {
-        (status?.hmsErrors ?? []).contains {
-            HMSError(fullCode: $0.fullCode, severity: $0.severity, description: $0.description).isMQTTCommandVerificationFailure
-        }
-    }
-
-    private static func mapPrinter(_ dto: BambuddyPrinterDTO, extras: PrinterExtras, obico: BambuddyObicoStatusDTO?, assignmentsByPrinterSlot: [String: BambuddyAssignmentDTO], inferredWithoutDeveloperMode: Bool = false) -> Printer {
+    private static func mapPrinter(_ dto: BambuddyPrinterDTO, extras: PrinterExtras, obico: BambuddyObicoStatusDTO?, assignmentsByPrinterSlot: [String: BambuddyAssignmentDTO]) -> Printer {
         let id = "bb-\(dto.id)"
         let status = extras.status
-        let lacksDeveloperMode = status?.developerMode == false
-            || (status?.developerMode == nil && inferredWithoutDeveloperMode)
+        // Bambu printers refuse pause/stop/homing without Developer LAN mode, and Bambuddy doesn't
+        // always say which way it is set, so it counts as off unless the server reports it on.
+        // Other providers (Klipper, Prusa, ...) have no such mode. No status at all (a failed
+        // fetch) says nothing about it either way.
+        let isBambu = dto.provider == nil || dto.provider?.lowercased() == "bambu"
+        let lacksDeveloperMode = isBambu && status != nil && status?.developerMode != true
         let hmsErrors: [HMSError] = (status?.hmsErrors ?? [])
             .map { hms in
                 HMSError(fullCode: hms.fullCode, severity: hms.severity, description: hms.description)
