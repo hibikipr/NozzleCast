@@ -309,6 +309,10 @@ struct SettingsView: View {
                         Text("NozzleCast \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")", comment: "App name and version in Settings")
                             .ncFont(size: 13, weight: .semibold, relativeTo: .footnote)
                             .foregroundStyle(NCColor.textPrimary)
+                        if let siteURL = URL(string: "https://nozzlecast.townsville.cc") {
+                            Link("nozzlecast.townsville.cc", destination: siteURL)
+                                .ncFont(size: 12, relativeTo: .caption)
+                        }
                         Text("Local-first control for your farm.")
                             .ncFont(size: 12, relativeTo: .caption)
                             .foregroundStyle(NCColor.textTertiary)
