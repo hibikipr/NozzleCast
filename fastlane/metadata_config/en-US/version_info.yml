@@ -31,39 +31,23 @@ description: |-
 
   Requires an existing compatible self-hosted printer management server on your network. Live Activities and Lock Screen push updates require the optional nozzlecast-relay component.
 keywords: bambu,3d printing,filament,ams,print farm,live activity,h3c,p3c,spool,widget,inventory,siri,label
-promotional_text: Print spool labels on a NIIMBOT printer, scan one to open its spool, and use Siri and Spotlight with your filament. Now with pictures for non-Bambu printers.
+promotional_text: Print spool labels on a KATASYMBOL E11 over Bluetooth, read Bambu Filament Codes from box labels, and close the Monitor attention banner per alert.
 marketing_url: https://nozzlecast.townsville.cc
 support_url: https://nozzlecast.townsville.cc
 whats_new: |-
-  SPOOL LABELS
-  • Print spool labels on a NIIMBOT label printer over Bluetooth. Set up the printer in Settings, then print from a spool's screen, with an optional QR code, spool number and density setting, a test label and a Print Log. If the printer times out, close the NIIMBOT app, which holds its single Bluetooth connection.
-  • With the QR code off, labels can show the brand's logo (import it once per brand) or the brand name as text. Logo labels haven't been checked on a printer yet, so please report anything that looks off.
-  • Labels no longer print the storage location.
-  • Scanning a label opens a spool card showing the name, number, brand, material, subtype, colour, remaining filament and location. Assign the spool to an AMS slot (a matching slot is suggested), add it to the shopping list, or edit it.
-  • Scanning an empty spool offers one button that archives it and adds it to the shopping list, removing it from its AMS slot first if needed.
-  • The slot picker opens on the slots, marks the suggested one, shows which nozzle each AMS feeds on dual-nozzle printers, and asks before replacing a spool.
-  • Scanning your own label with NozzleCast's scanner opens the spool. An archived spool's label opens it so you can restore it, and a label from an unknown spool shows a message.
+  LABEL PRINTING
+  • Experimental: print spool labels on a KATASYMBOL / Supvan E11 label printer over Bluetooth, in addition to the NIIMBOT D110_M. Choose it under Settings → Label Printer → Printer Type, tap Find Printer, then print a test label or use Print Label on a spool.
+  • This support hasn't been tested on a printer yet. If it doesn't work, open Label Printer → Troubleshooting → Debug Log and share the log with your report. It contains no account details or spool data.
+  • The E11 feeds the first and last 2 mm of a label blank and prints 11 mm of a 12 mm tape, so labels use a slightly smaller area.
 
-  SIRI, SHORTCUTS AND SPOTLIGHT
-  • New Siri and Shortcuts actions, Spotlight search for your spools, and on-screen context for Siri.
-  • On-device Apple Intelligence can read filament labels when a scan needs help, and Visual Intelligence can match spools.
-  • Opening a spool from a Spotlight result now works reliably, including when Spotlight launches the app.
+  SCANNING
+  • Reading a Bambu box label now picks up the five-digit Filament Code when the label shows it, so boxes whose barcode isn't in the databases can still be found.
+  • The Scan screen reopens on the add type you used last.
 
-  SPOOLS
-  • Add several identical spools at once with the new Quantity stepper in the barcode, label photo and manual forms.
+  MONITOR AND ALERTS
+  • The attention banner on the Monitor tab now has a close button. A new or different warning, such as another HMS code, a pause turning into a failure, or another printer, brings it back.
+  • Pause, Stop, Home and RFID re-read are now hidden on a Bambu printer unless your server reports Developer LAN mode as on. They stay visible on Klipper, Prusa and other non-Bambu printers. A printer that has just connected may take a few seconds before the server knows its LAN mode.
+  • The "MQTT command verification failed" alert now tells you to turn on Developer LAN mode instead of showing Bambu's Studio-update wording, and it no longer appears for printers without Developer LAN mode.
 
-  QUEUE
-  • Supports Bambuddy 1.3.3: the Monitor card, printer detail and Print Status widget show Preheating or Heat soak with bed temperature and a soak countdown.
-  • A Start now button sends a job without waiting (needs a key with Manage Queue).
-  • Queue rows show each job's label.
-
-  PRINTBUDDY AND NON-BAMBU PRINTERS
-  • NozzleCast recognises PrintBuddy servers and hides features they don't have, such as SpoolBuddy mode and Start now. Re-read RFID stays on Bambu printers only.
-  • Klipper, Prusa, OctoPrint and Elegoo printers get a matching animated illustration, and unknown models get a neutral one.
-  • A non-Bambu printer's job cover comes from the slicer thumbnail in the printer card and Live Activity.
-  • Multi-tool Klipper printers show each tool's status in printer detail: active tool, nozzle, and loaded or parked filament.
-  • Printer detail shows the model's picture instead of a grey box when there is no camera frame or cover.
-
-  ALSO
-  • API key permissions are clearer in the README and the connection sheet.
-  • New text is translated into all 15 languages, and Siri's spoken summaries are fully localized.
+  SETTINGS
+  • Settings now shows a link to the NozzleCast website below the version number.
