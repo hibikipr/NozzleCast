@@ -85,7 +85,7 @@ private struct HMSWarningRow: View {
     @State private var isLoading = true
 
     private var displayText: String {
-        if let description = hms.description, !description.isEmpty { return description }
+        if let description = hms.readableDescription, !description.isEmpty { return description }
         return wikiDescription ?? hms.displayCode
     }
 
