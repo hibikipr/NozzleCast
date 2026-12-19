@@ -1,0 +1,111 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "display-p3:0.93000,0.94500,0.96000,1.00000",
+          "display-p3:0.74000,0.78000,0.83000,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "display-p3:0.16000,0.19000,0.24000,1.00000",
+          "display-p3:0.06000,0.08000,0.11000,1.00000"
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "blend-mode": "normal",
+          "hidden": false,
+          "image-name": "Droplet.svg",
+          "name": "Droplet"
+        }
+      ],
+      "name": "Droplet",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.45
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.2
+      }
+    },
+    {
+      "layers": [
+        {
+          "blend-mode": "normal",
+          "hidden": false,
+          "image-name": "SignalArcs.svg",
+          "name": "Signal Arcs"
+        }
+      ],
+      "name": "Signal Arcs",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.4
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.3
+      }
+    },
+    {
+      "layers": [
+        {
+          "blend-mode": "normal",
+          "hidden": false,
+          "image-name": "BrassTip.svg",
+          "name": "Brass Tip"
+        }
+      ],
+      "name": "Brass Tip",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0
+      }
+    },
+    {
+      "layers": [
+        {
+          "blend-mode": "normal",
+          "hidden": false,
+          "image-name": "NozzleBody.svg",
+          "name": "Nozzle Body"
+        },
+        {
+          "blend-mode": "normal",
+          "hidden": false,
+          "image-name": "HeaterCore.svg",
+          "name": "Heater Core"
+        }
+      ],
+      "name": "Nozzle",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.5
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.1
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
+      "watchOS"
+    ],
+    "squares": "shared"
+  }
+}
