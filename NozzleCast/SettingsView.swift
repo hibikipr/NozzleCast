@@ -4,7 +4,7 @@ import UIKit
 import UniformTypeIdentifiers
 
 private enum AppIconOption: String, CaseIterable, Identifiable {
-    /// The primary icon — Steel's image now lives in `AppIcon.appiconset` itself.
+    /// The primary icon, now `NozzleCast.icon`. `AppIconSource` is a rendered copy for in-app previews (an `.icon` can't load as an image); re-export it with `ictool` when the icon changes.
     case `default`
     /// The original dark icon, formerly the primary — kept on as an alternate since Steel took
     /// over the primary slot.
