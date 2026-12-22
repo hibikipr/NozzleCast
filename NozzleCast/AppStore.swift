@@ -3005,6 +3005,16 @@ final class AppStore: @unchecked Sendable {
         return await task.value
     }
 
+    /// "X1C / P1S" for a job that may run on several models (Bambuddy 1.4.1), "P1S" for one, nil for none.
+    /// Duplicates and blanks are dropped; the primary model stays first.
+    nonisolated static func anyModelsLabel(_ primary: String?, extra: [String]?) -> String? {
+        var seen = Set<String>()
+        let models = ([primary] + (extra ?? []).map { Optional($0) })
+            .compactMap { $0?.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
+        return models.isEmpty ? nil : models.joined(separator: " / ")
+    }
+
     private func mapQueue(_ dtos: [BambuddyQueueItemDTO]) -> [QueuedPrint] {
         dtos.compactMap { dto -> QueuedPrint? in
             let status: QueuedPrint.Status
@@ -3016,7 +3026,7 @@ final class AppStore: @unchecked Sendable {
             let printerID = dto.printerId.map { "bb-\($0)" }
             let destination = printerID.flatMap { printer($0)?.name }
                 ?? dto.printerName
-                ?? dto.targetModel.map { String(localized: "Any \($0)", comment: "Queue job for any printer of a model, e.g. 'Any P1S'") }
+                ?? Self.anyModelsLabel(dto.targetModel, extra: dto.extraTargetModels).map { String(localized: "Any \($0)", comment: "Queue job for any printer of a model, e.g. 'Any P1S'") }
                 ?? String(localized: "Any printer", comment: "Queue job with no printer chosen")
             let thumbnail: QueuedPrint.Thumbnail? = dto.archiveId.map { .archive($0) } ?? dto.libraryFileId.map { .libraryFile($0) }
             return QueuedPrint(
