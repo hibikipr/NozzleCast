@@ -20,14 +20,54 @@ final class BambuddyConfig {
     var serverURLString: String {
         didSet {
             guard !isInitializing else { return }
-            KeychainStore.set(serverURLString, forKey: Self.serverKeychainKey)
+            Self.saveCredential(serverURLString, forKey: Self.serverKeychainKey)
         }
     }
 
     var apiKey: String {
         didSet {
             guard !isInitializing else { return }
-            KeychainStore.set(apiKey, forKey: Self.apiKeyKeychainKey)
+            Self.saveCredential(apiKey, forKey: Self.apiKeyKeychainKey)
+        }
+    }
+
+    private static func saveCredential(_ value: String, forKey key: String) {
+        let stored = KeychainStore.set(
+            value,
+            forKey: key,
+            service: KeychainStore.sharedService,
+            accessGroup: KeychainStore.sharedAccessGroup
+        )
+        // Mirror into the legacy slot when unsigned or when running without a shared group so
+        // older readers keep working cleanly; remove stale legacy copies once shared succeeds.
+        if stored, KeychainStore.sharedAccessGroup != nil {
+            KeychainStore.remove(key, service: KeychainStore.defaultService, accessGroup: nil)
+        }
+    }
+
+    private static func readCredentialWithMigration(forKey key: String) -> KeychainStore.ReadResult {
+        let shared = KeychainStore.read(
+            key,
+            service: KeychainStore.sharedService,
+            accessGroup: KeychainStore.sharedAccessGroup
+        )
+        switch shared {
+        case .found, .unavailable:
+            return shared
+        case .notFound:
+            let legacy = KeychainStore.read(key, service: KeychainStore.defaultService, accessGroup: nil)
+            if case .found(let value) = legacy {
+                let stored = KeychainStore.set(
+                    value,
+                    forKey: key,
+                    service: KeychainStore.sharedService,
+                    accessGroup: KeychainStore.sharedAccessGroup
+                )
+                if stored, KeychainStore.sharedAccessGroup != nil {
+                    KeychainStore.remove(key, service: KeychainStore.defaultService, accessGroup: nil)
+                }
+            }
+            return legacy
         }
     }
 
@@ -66,8 +106,8 @@ final class BambuddyConfig {
         isInitializing = true
         defer { isInitializing = false }
 
-        let storedServer = KeychainStore.read(Self.serverKeychainKey)
-        let storedAPIKey = KeychainStore.read(Self.apiKeyKeychainKey)
+        let storedServer = Self.readCredentialWithMigration(forKey: Self.serverKeychainKey)
+        let storedAPIKey = Self.readCredentialWithMigration(forKey: Self.apiKeyKeychainKey)
         storageWasUnavailable = storedServer.isUnavailable || storedAPIKey.isUnavailable
 
         switch storedServer {
@@ -78,7 +118,12 @@ final class BambuddyConfig {
                 // First launch after the server URL moved from UserDefaults to the Keychain:
                 // carry the existing value over so the user doesn't have to re-enter it.
                 serverURLString = legacy
-                if KeychainStore.set(legacy, forKey: Self.serverKeychainKey) {
+                if KeychainStore.set(
+                    legacy,
+                    forKey: Self.serverKeychainKey,
+                    service: KeychainStore.sharedService,
+                    accessGroup: KeychainStore.sharedAccessGroup
+                ) {
                     UserDefaults.standard.removeObject(forKey: Self.legacyServerDefaultsKey)
                 }
             } else {
@@ -127,7 +172,17 @@ final class BambuddyConfig {
         serverURLString = ""
         apiKey = ""
         storageWasUnavailable = false
-        KeychainStore.remove(Self.serverKeychainKey)
-        KeychainStore.remove(Self.apiKeyKeychainKey)
+        KeychainStore.remove(
+            Self.serverKeychainKey,
+            service: KeychainStore.sharedService,
+            accessGroup: KeychainStore.sharedAccessGroup
+        )
+        KeychainStore.remove(
+            Self.apiKeyKeychainKey,
+            service: KeychainStore.sharedService,
+            accessGroup: KeychainStore.sharedAccessGroup
+        )
+        KeychainStore.remove(Self.serverKeychainKey, service: KeychainStore.defaultService, accessGroup: nil)
+        KeychainStore.remove(Self.apiKeyKeychainKey, service: KeychainStore.defaultService, accessGroup: nil)
     }
 }

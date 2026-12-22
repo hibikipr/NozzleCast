@@ -45,6 +45,8 @@ final class AppStore: @unchecked Sendable {
     var pendingOpenLiveCameraPrinterID: String?
     var pendingDeepLinkSpoolID: String?
     var pendingDeepLinkPrintRecordID: String?
+    var pendingDeepLinkTab: RootTab?
+    var pendingOpenScanner = false
     /// Set by `handleDeepLink` when the link arrives before `printers` is populated yet — a cold
     /// launch straight from the Live Activity hits this every time, since the deep link and the
     /// first refresh race. Re-resolved after every `printers` assignment below.
@@ -1533,7 +1535,11 @@ final class AppStore: @unchecked Sendable {
                 lastJobName: lastJobName,
                 finishedAt: finishedAt,
                 lastOutcome: lastOutcome,
-                queuePreheatStage: isActive ? nil : printer.queuePreheat.map { $0.stage == .soak ? "soak" : "preheat" }
+                queuePreheatStage: isActive ? nil : printer.queuePreheat.map { $0.stage == .soak ? "soak" : "preheat" },
+                bambuddyPrinterID: Self.bambuddyIntID(printer.id),
+                isOffline: printer.state == .offline,
+                lightOn: printer.lightOn,
+                lacksDeveloperMode: printer.lacksDeveloperMode
             )
         }
     }
@@ -1581,6 +1587,7 @@ final class AppStore: @unchecked Sendable {
                 )
             }
             return PrinterAMSSnapshot(
+                printerID: PrintActivityAttributes.normalizedID(printer.name),
                 printerName: printer.name,
                 stateLabel: printer.state.label,
                 isPrinting: printer.state == .printing,
@@ -1589,9 +1596,13 @@ final class AppStore: @unchecked Sendable {
         }
     }
 
-    private func bambuddyID(_ localID: String) -> Int? {
+    nonisolated private static func bambuddyIntID(_ localID: String) -> Int? {
         guard localID.hasPrefix("bb-") else { return nil }
         return Int(localID.dropFirst(3))
+    }
+
+    private func bambuddyID(_ localID: String) -> Int? {
+        Self.bambuddyIntID(localID)
     }
 
     // MARK: - Camera
@@ -2056,6 +2067,43 @@ final class AppStore: @unchecked Sendable {
 
     func openPrintRecord(id: String) {
         pendingDeepLinkPrintRecordID = id
+    }
+
+    func openTab(_ tab: RootTab) {
+        pendingDeepLinkTab = tab
+    }
+
+    func openScannerFromDeepLink() {
+        pendingOpenScanner = true
+    }
+
+    func handleOpenURL(_ url: URL) {
+        guard url.scheme == "nozzlecast" else { return }
+        let itemID = url.pathComponents.dropFirst().first.flatMap { ($0.isEmpty || $0 == "/") ? nil : $0 }
+        switch url.host {
+        case "monitor":
+            openTab(.monitor)
+        case "inventory", "filament":
+            openTab(.inventory)
+        case "prints":
+            openTab(.prints)
+        case "scan":
+            openScannerFromDeepLink()
+        case "printer":
+            if let itemID {
+                handleDeepLink(printerNormalizedID: itemID)
+            }
+        case "camera":
+            if let itemID {
+                handleDeepLink(cameraPrinterNormalizedID: itemID)
+            }
+        case "spool":
+            if let itemID {
+                openSpool(id: itemID)
+            }
+        default:
+            break
+        }
     }
 
     func handleUserActivity(_ activity: NSUserActivity) {
@@ -2691,39 +2739,11 @@ final class AppStore: @unchecked Sendable {
         WidgetCenter.shared.reloadTimelines(ofKind: "PrintStatusWidget")
     }
 
-    nonisolated private static func amsSnapshotsEqual(_ lhs: [PrinterAMSSnapshot], _ rhs: [PrinterAMSSnapshot]) -> Bool {
-        guard lhs.count == rhs.count else { return false }
-        for (a, b) in zip(lhs, rhs) {
-            guard a.printerName == b.printerName,
-                  a.stateLabel == b.stateLabel,
-                  a.isPrinting == b.isPrinting,
-                  a.amsUnits.count == b.amsUnits.count
-            else { return false }
-            for (unitA, unitB) in zip(a.amsUnits, b.amsUnits) {
-                guard unitA.displayName == unitB.displayName,
-                      unitA.isHighTemp == unitB.isHighTemp,
-                      unitA.trays.count == unitB.trays.count
-                else { return false }
-                for (trayA, trayB) in zip(unitA.trays, unitB.trays) {
-                    guard trayA.colorHex == trayB.colorHex,
-                          trayA.colorAlpha == trayB.colorAlpha,
-                          trayA.extraColorHexes == trayB.extraColorHexes,
-                          trayA.subtype == trayB.subtype,
-                          trayA.effectType == trayB.effectType,
-                          trayA.materialLabel == trayB.materialLabel,
-                          trayA.isFeeding == trayB.isFeeding,
-                          trayA.colorName == trayB.colorName,
-                          trayA.remainingGrams == trayB.remainingGrams,
-                          trayA.remainingFraction == trayB.remainingFraction,
-                          trayA.isLow == trayB.isLow
-                    else { return false }
-                }
-            }
-        }
-        return true
+    nonisolated static func amsSnapshotsEqual(_ lhs: [PrinterAMSSnapshot], _ rhs: [PrinterAMSSnapshot]) -> Bool {
+        lhs == rhs
     }
 
-    nonisolated private static func printStatusSnapshotsEquivalent(_ lhs: [PrintStatusSnapshot], _ rhs: [PrintStatusSnapshot]) -> Bool {
+    nonisolated static func printStatusSnapshotsEquivalent(_ lhs: [PrintStatusSnapshot], _ rhs: [PrintStatusSnapshot]) -> Bool {
         guard lhs.count == rhs.count else { return false }
         for (a, b) in zip(lhs, rhs) {
             guard a.printerID == b.printerID,
@@ -2742,7 +2762,12 @@ final class AppStore: @unchecked Sendable {
                   a.stageDetail == b.stageDetail,
                   a.lastJobName == b.lastJobName,
                   a.finishedAt == b.finishedAt,
-                  a.lastOutcome == b.lastOutcome
+                  a.lastOutcome == b.lastOutcome,
+                  a.queuePreheatStage == b.queuePreheatStage,
+                  a.bambuddyPrinterID == b.bambuddyPrinterID,
+                  a.isOffline == b.isOffline,
+                  a.lightOn == b.lightOn,
+                  a.lacksDeveloperMode == b.lacksDeveloperMode
             else { return false }
             if a.isActive {
                 if abs(a.startedAt.timeIntervalSince(b.startedAt)) >= 45 { return false }

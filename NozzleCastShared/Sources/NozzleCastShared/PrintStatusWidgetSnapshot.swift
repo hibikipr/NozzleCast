@@ -30,6 +30,15 @@ public struct PrintStatusSnapshot: Codable, Sendable, Equatable {
     public var lastOutcome: Outcome?
     /// "preheat" | "soak" while a queued job is heating this idle printer; the widget shows it instead of the last print.
     public var queuePreheatStage: String?
+    /// Bambuddy's numeric printer ID (e.g. `1` from `"bb-1"`), used for interactive widget controls
+    /// such as toggling the chamber light or pausing/resuming directly from the widget extension.
+    public var bambuddyPrinterID: Int?
+    /// True when the printer's last reported state was offline.
+    public var isOffline: Bool?
+    /// Last reported chamber light state, used by widgets and Control Center toggles.
+    public var lightOn: Bool?
+    /// True when Bambu Developer LAN mode is disabled (pause/resume/stop controls unavailable).
+    public var lacksDeveloperMode: Bool?
 
     public enum Outcome: String, Codable, Sendable {
         case completed, failed, cancelled
@@ -55,7 +64,11 @@ public struct PrintStatusSnapshot: Codable, Sendable, Equatable {
         lastJobName: String? = nil,
         finishedAt: Date? = nil,
         lastOutcome: Outcome? = nil,
-        queuePreheatStage: String? = nil
+        queuePreheatStage: String? = nil,
+        bambuddyPrinterID: Int? = nil,
+        isOffline: Bool? = nil,
+        lightOn: Bool? = nil,
+        lacksDeveloperMode: Bool? = nil
     ) {
         self.printerID = printerID
         self.printerName = printerName
@@ -77,6 +90,10 @@ public struct PrintStatusSnapshot: Codable, Sendable, Equatable {
         self.finishedAt = finishedAt
         self.lastOutcome = lastOutcome
         self.queuePreheatStage = queuePreheatStage
+        self.bambuddyPrinterID = bambuddyPrinterID
+        self.isOffline = isOffline
+        self.lightOn = lightOn
+        self.lacksDeveloperMode = lacksDeveloperMode
     }
 
     public init(from decoder: Decoder) throws {
@@ -103,6 +120,10 @@ public struct PrintStatusSnapshot: Codable, Sendable, Equatable {
         // `try?`: an outcome a later version adds decodes as unknown rather than failing the snapshot.
         lastOutcome = (try? c.decodeIfPresent(Outcome.self, forKey: .lastOutcome)) ?? nil
         queuePreheatStage = try c.decodeIfPresent(String.self, forKey: .queuePreheatStage)
+        bambuddyPrinterID = try c.decodeIfPresent(Int.self, forKey: .bambuddyPrinterID)
+        isOffline = try c.decodeIfPresent(Bool.self, forKey: .isOffline)
+        lightOn = try c.decodeIfPresent(Bool.self, forKey: .lightOn)
+        lacksDeveloperMode = try c.decodeIfPresent(Bool.self, forKey: .lacksDeveloperMode)
     }
 }
 
@@ -146,23 +167,28 @@ extension PrintStatusSnapshot {
         return ranked(snapshots, now: now).first
     }
 
-    /// Most useful first: prints about to finish, then other active prints, then idle printers by recency.
+    /// Most useful first: prints about to finish, then other active prints, then preheating/soaking
+    /// queued jobs, then idle printers by recency, and finally offline printers.
     public static func ranked(_ snapshots: [PrintStatusSnapshot], now: Date = .now) -> [PrintStatusSnapshot] {
         func tier(_ s: PrintStatusSnapshot) -> Int {
-            guard s.isActive else { return 2 }
-            if let end = s.estimatedEndAt, end > now { return 0 }
-            return 1
+            if s.isActive {
+                if let end = s.estimatedEndAt, end > now { return 0 }
+                return 1
+            }
+            if s.queuePreheatStage != nil { return 2 }
+            if s.isOffline == true { return 4 }
+            return 3
         }
         return snapshots.sorted { a, b in
             let ta = tier(a), tb = tier(b)
             if ta != tb { return ta < tb }
             switch ta {
             case 0:
-                // Both tiers-0 have a future estimate.
+                // Both tier-0 have a future estimate.
                 let ea = a.estimatedEndAt ?? .distantFuture, eb = b.estimatedEndAt ?? .distantFuture
                 if ea != eb { return ea < eb }
-            case 2:
-                // Idle: recent finish first, never-finished last.
+            case 3, 4:
+                // Idle / offline: recent finish first, never-finished last.
                 switch (a.finishedAt, b.finishedAt) {
                 case let (fa?, fb?) where fa != fb: return fa > fb
                 case (.some, .none): return true
