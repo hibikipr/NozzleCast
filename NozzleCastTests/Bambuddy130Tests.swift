@@ -57,3 +57,21 @@ struct PerPrintVerdictTests {
         #expect(!old.ratesEachPrint)
     }
 }
+
+/// AMS drying (Bambuddy 1.4): plan decoding and the server's human-readable error details.
+struct AMSDryingTests {
+    @Test func decodesPlanWithMissingFields() throws {
+        let decoder = BambuddyAPIClient.makeDecoder()
+        let full = #"{"printer_id":1,"ams_id":128,"dryer":"n3s","printing":false,"temp":55,"hours":8,"filament":"PLA","trays":[]}"#
+        let plan = try decoder.decode(BambuddyAPIClient.DryingPlanDTO.self, from: Data(full.utf8))
+        #expect(plan.temp == 55 && plan.hours == 8 && plan.filament == "PLA" && plan.dryer == "n3s")
+        let sparse = try decoder.decode(BambuddyAPIClient.DryingPlanDTO.self, from: Data(#"{"dryer":"n3f"}"#.utf8))
+        #expect(sparse.temp == nil && sparse.hours == nil)
+    }
+
+    @Test func readsFastAPIDetail() {
+        #expect(BambuddyAPIClient.serverDetail(fromBody: #"{"detail":"AMS is busy"}"#) == "AMS is busy")
+        #expect(BambuddyAPIClient.serverDetail(fromBody: "not json") == nil)
+        #expect(BambuddyAPIClient.serverDetail(fromBody: #"{"detail":[{"msg":"x"}]}"#) == nil)
+    }
+}

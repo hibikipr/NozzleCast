@@ -2017,6 +2017,34 @@ final class AppStore: @unchecked Sendable {
         }
     }
 
+    /// Whether the app offers AMS drying controls for a printer: a Bambu printer whose server reports
+    /// Developer LAN mode on, because drying is an MQTT command like pause and stop. Untested on hardware.
+    func canControlDrying(_ printerID: String) -> Bool {
+        guard let printer = printer(printerID) else { return false }
+        return printer.isBambuProvider != false && !printer.lacksDeveloperMode
+    }
+
+    /// The server's suggested temperature, time and filament for one AMS unit, or nil when it has none
+    /// (demo data, an old server, or a unit that can't dry).
+    func dryingPlan(printerID: String, amsIndex: Int) async -> BambuddyAPIClient.DryingPlanDTO? {
+        guard isLive, let client, let bbID = bambuddyID(printerID) else { return nil }
+        return try? await client.dryingPlan(printerID: bbID, amsID: amsIndex)
+    }
+
+    func startDrying(printerID: String, amsIndex: Int, temp: Int, hours: Int, filament: String) {
+        guard !refuseWithoutDeveloperMode(printerID), let bbID = bambuddyID(printerID) ?? (isShowingDemoData ? 0 : nil) else { return }
+        performAction { client in
+            try await client.startDrying(printerID: bbID, amsID: amsIndex, temp: temp, hours: hours, filament: filament)
+        }
+    }
+
+    func stopDrying(printerID: String, amsIndex: Int) {
+        guard !refuseWithoutDeveloperMode(printerID), let bbID = bambuddyID(printerID) ?? (isShowingDemoData ? 0 : nil) else { return }
+        performAction { client in
+            try await client.stopDrying(printerID: bbID, amsID: amsIndex)
+        }
+    }
+
     func clearPlate(_ printerID: String) {
         guard let idx = printers.firstIndex(where: { $0.id == printerID }), let bbID = bambuddyID(printerID) ?? (isShowingDemoData ? 0 : nil) else { return }
         performAction(localChange: { self.printers[idx].awaitingPlateClear = false }) { client in

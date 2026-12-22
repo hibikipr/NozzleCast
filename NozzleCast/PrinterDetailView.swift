@@ -1106,6 +1106,13 @@ struct PrinterAMSSection: View {
     var activeTrayID: Int?
     @Binding var assignTray: AMSTray?
     @Environment(AppStore.self) private var store
+    @State private var dryingUnit: AMSUnit?
+
+    /// Units that can dry report humidity (AMS 2 Pro, AMS HT, the rack AMS units); an AMS Lite doesn't. The
+    /// server has the final say: its drying-plan route answers 400 for a unit that can't dry.
+    private func offersDrying(_ unit: AMSUnit) -> Bool {
+        store.canControlDrying(printerID) && (unit.humidity != nil || unit.isHT || unit.rack != nil)
+    }
 
     private var standardUnitOrder: [Int: Int] {
         Dictionary(uniqueKeysWithValues: amsUnits.filter { !$0.isHT }.enumerated().map { ($1.id, $0) })
@@ -1169,6 +1176,26 @@ struct PrinterAMSSection: View {
                             .foregroundStyle(NCColor.accentLight)
                     }
 
+                    if offersDrying(unit) {
+                        if unit.isDrying {
+                            Button(role: .destructive) {
+                                store.stopDrying(printerID: printerID, amsIndex: unit.index)
+                            } label: {
+                                Label("Stop drying", systemImage: "stop.circle")
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                        } else {
+                            Button {
+                                dryingUnit = unit
+                            } label: {
+                                Label("Dry filament", systemImage: "wind")
+                            }
+                            .buttonStyle(.bordered)
+                            .controlSize(.small)
+                        }
+                    }
+
                     LazyVGrid(columns: AMSSlotGrid.columns, spacing: 8) {
                         ForEach(unit.trays) { tray in
                             Button {
@@ -1199,6 +1226,65 @@ struct PrinterAMSSection: View {
                 .glassCard(cornerRadius: 22)
             }
         }
+        .sheet(item: $dryingUnit) { unit in
+            AMSDryingSheet(printerID: printerID, unit: unit)
+        }
+    }
+}
+
+/// Starts an AMS drying cycle: temperature and time start from the server's plan (the same one its
+/// auto-drying uses). Needs Developer LAN mode like pause and stop, and has not been tested on a printer.
+struct AMSDryingSheet: View {
+    var printerID: String
+    var unit: AMSUnit
+    @Environment(AppStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var temp = 55
+    @State private var hours = 8
+    @State private var filament = ""
+    @State private var isLoadingPlan = true
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Stepper(value: $temp, in: 45...85, step: 5) {
+                        LabeledContent("Temperature", value: "\(temp)°C")
+                    }
+                    Stepper(value: $hours, in: 1...24) {
+                        LabeledContent("Time", value: String(localized: "\(hours) h", comment: "Drying duration in hours"))
+                    }
+                    if !filament.isEmpty {
+                        LabeledContent("Filament", value: filament)
+                    }
+                } footer: {
+                    Text("Starts from the server's suggestion for the spools in this unit. The AMS 2 Pro dries up to 65°C; the server or printer refuses a cycle it can't run and says why.", comment: "Footer under the AMS drying settings")
+                }
+            }
+            .navigationTitle("Dry filament")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Start") {
+                        store.startDrying(printerID: printerID, amsIndex: unit.index, temp: temp, hours: hours, filament: filament)
+                        dismiss()
+                    }
+                    .disabled(isLoadingPlan)
+                }
+            }
+            .task {
+                if let plan = await store.dryingPlan(printerID: printerID, amsIndex: unit.index) {
+                    if let planned = plan.temp { temp = min(max(planned, 45), 85) }
+                    if let plannedHours = plan.hours { hours = min(max(plannedHours, 1), 24) }
+                    filament = plan.filament ?? ""
+                }
+                isLoadingPlan = false
+            }
+        }
+        .presentationDetents([.medium])
     }
 }
 
