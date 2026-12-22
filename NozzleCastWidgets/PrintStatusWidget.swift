@@ -450,7 +450,9 @@ private struct StatusCard: View {
                     }
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     @ViewBuilder
@@ -564,7 +566,7 @@ private struct PrintStatusMediumView: View {
     var body: some View {
         GeometryReader { proxy in
             let isCompact = proxy.size.width < compactCardWidth
-            VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
                 StatusCard(
                     snapshot: snapshot,
                     cover: cover,
@@ -632,7 +634,7 @@ private struct PrintStatusLargeView: View {
             let dividers = CGFloat(count - 1) * 21
             let thumb = min(124, max(72, (proxy.size.height - footer - dividers) / CGFloat(count)))
             let isCompact = proxy.size.width < compactCardWidth
-            VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(snapshots.prefix(2).enumerated()), id: \.element.printerID) { index, snapshot in
                     if index > 0 {
                         Rectangle()
@@ -675,6 +677,7 @@ private struct PrintStatusLargeView: View {
                             }
                         }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 Spacer(minLength: 0)
                 HStack(spacing: 8) {
