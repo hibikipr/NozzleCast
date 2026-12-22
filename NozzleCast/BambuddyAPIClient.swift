@@ -482,6 +482,9 @@ nonisolated struct BambuddyQueueItemDTO: Codable, Sendable {
     var printerName: String?
     /// A job queued for "any printer of this model" rather than one printer.
     var targetModel: String?
+    /// Other models of the same G-code family the job may also run on (Bambuddy 1.4.1, "Also print on").
+    /// Absent on older servers.
+    var extraTargetModels: [String]?
     var archiveId: Int?
     var libraryFileId: Int?
     var archiveName: String?
