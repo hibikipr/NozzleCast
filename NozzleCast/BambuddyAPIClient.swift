@@ -906,6 +906,63 @@ nonisolated struct BambuddyAPIClient: Sendable {
         _ = try await send("/api/v1/printers/\(printerID)/ams/\(amsID)/slot/\(trayID)/refresh", method: "POST")
     }
 
+    // MARK: AMS drying (Bambuddy 1.4)
+
+    /// What Bambuddy would dry this AMS unit at (`GET /printers/{id}/ams/{ams}/drying-plan`). 400 means the
+    /// unit isn't a dryer, 404 that it isn't reported. Every field is optional: `temp` is nil when no
+    /// loaded tray has settings.
+    nonisolated struct DryingPlanDTO: Decodable, Sendable, Equatable {
+        var dryer: String?
+        var printing: Bool?
+        var temp: Int?
+        var hours: Int?
+        var filament: String?
+    }
+
+    func dryingPlan(printerID: Int, amsID: Int) async throws -> DryingPlanDTO {
+        try await Self.withServerDetail { try await get("/api/v1/printers/\(printerID)/ams/\(amsID)/drying-plan") }
+    }
+
+    /// Starts a drying cycle. Bambuddy answers 400 for a model or firmware that can't dry from the app and
+    /// 409 with the reason when the AMS is busy, short of power or has filament at its outlet.
+    func startDrying(printerID: Int, amsID: Int, temp: Int, hours: Int, filament: String) async throws {
+        _ = try await Self.withServerDetail {
+            try await send(
+                "/api/v1/printers/\(printerID)/drying/start",
+                method: "POST",
+                query: [
+                    URLQueryItem(name: "ams_id", value: String(amsID)),
+                    URLQueryItem(name: "temp", value: String(temp)),
+                    URLQueryItem(name: "duration", value: String(hours)),
+                    URLQueryItem(name: "filament", value: filament),
+                ]
+            )
+        }
+    }
+
+    func stopDrying(printerID: Int, amsID: Int) async throws {
+        _ = try await Self.withServerDetail {
+            try await send("/api/v1/printers/\(printerID)/drying/stop", method: "POST", query: [URLQueryItem(name: "ams_id", value: String(amsID))])
+        }
+    }
+
+    /// FastAPI errors arrive as `{"detail":"..."}`; the drying routes' details are written for people
+    /// ("AMS is busy"), so show them instead of the raw body.
+    static func serverDetail(fromBody body: String) -> String? {
+        guard let data = body.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let detail = object["detail"] as? String, !detail.isEmpty else { return nil }
+        return detail
+    }
+
+    private static func withServerDetail<T>(_ operation: () async throws -> T) async throws -> T {
+        do {
+            return try await operation()
+        } catch BambuddyAPIError.http(let code, let body) {
+            throw BambuddyAPIError.http(code, serverDetail(fromBody: body) ?? body)
+        }
+    }
+
     func setSmartPlug(plugID: Int, on: Bool) async throws {
         _ = try await sendJSON("/api/v1/smart-plugs/\(plugID)/control", method: "POST", body: ["action": on ? "on" : "off"])
     }

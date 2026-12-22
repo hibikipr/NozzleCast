@@ -390,6 +390,11 @@ slot. So:
   push-suppression list. Non-Bambu providers are never judged, and neither is a printer whose
   status failed to load. Where that alert still shows, `HMSError.readableDescription` replaces
   Bambu's Studio-update wording with what to do.
+- **AMS drying (Bambuddy 1.4) is gated like pause and stop.** `AppStore.canControlDrying` needs a Bambu
+  printer that `lacksDeveloperMode` is false for, because the start/stop routes publish an
+  `ams_filament_drying` MQTT command and answer success without checking Developer LAN mode. The sheet
+  starts from `GET .../ams/{id}/drying-plan` (the plan auto-drying uses), and 400/409 `detail` texts from
+  the server are shown as written. Written from Bambuddy's source; not yet tried on a printer.
 - **Rack AMS printers (H3C / P3C) & SpoolBuddy NFC.** `RackAMS` models Bambu's `AMS 3H`
   (`ams_type == 6`, H3C) and `AMS 3P` (`ams_type == 7`, P3C) unnumbered (`AMS 3H` / `AMS 3P`)
   rather than forcing `"AMS 1"` numbering alongside standard 4-slot AMS units, and maps slot
