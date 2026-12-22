@@ -2752,11 +2752,13 @@ final class AppStore: @unchecked Sendable {
     private func saveAMSWidgetIfNeeded() {
         let previous = lastSavedAMSSnapshots ?? AMSWidgetStore.load()
         let next = Self.makeAMSSnapshots(printers: printers, spools: spools, previous: previous)
-        if AMSWidgetStore.lastSavedAt != nil, Self.amsSnapshotsEqual(previous, next) {
+        let countChanged = AMSWidgetStore.knownPrinterCount != printers.count
+        if AMSWidgetStore.lastSavedAt != nil, !countChanged, Self.amsSnapshotsEqual(previous, next) {
             lastSavedAMSSnapshots = previous
             return
         }
         lastSavedAMSSnapshots = next
+        AMSWidgetStore.saveKnownPrinterCount(printers.count)
         AMSWidgetStore.save(next)
         WidgetCenter.shared.reloadTimelines(ofKind: "AMSWidget")
         WidgetCenter.shared.reloadTimelines(ofKind: "FilamentStockWidget")

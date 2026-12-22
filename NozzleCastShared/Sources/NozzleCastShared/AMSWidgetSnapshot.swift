@@ -142,6 +142,7 @@ public enum AMSWidgetStore {
     private static let appGroup = "group.com.victormanuel.NozzleCast"
     private static let key = "amsWidgetSnapshot"
     private static let savedAtKey = "amsWidgetSnapshotSavedAt"
+    private static let knownPrintersKey = "amsWidgetKnownPrinterCount"
 
     /// Tests on macOS have no App Group, so they inject a plain `UserDefaults` here.
     nonisolated(unsafe) static var defaultsOverride: UserDefaults?
@@ -159,6 +160,17 @@ public enum AMSWidgetStore {
     public static func load() -> [PrinterAMSSnapshot] {
         guard let data = defaults?.data(forKey: key) else { return [] }
         return (try? JSONDecoder().decode([PrinterAMSSnapshot].self, from: data)) ?? []
+    }
+
+    /// How many printers the app last saw on the server, whether or not they have AMS data. Lets
+    /// the widget tell "connected, but the printers are offline or have no AMS" from "no server
+    /// yet". Nil until an app version that writes it has run.
+    public static var knownPrinterCount: Int? {
+        defaults?.object(forKey: knownPrintersKey) as? Int
+    }
+
+    public static func saveKnownPrinterCount(_ count: Int) {
+        defaults?.set(count, forKey: knownPrintersKey)
     }
 
     /// When the app last wrote a snapshot — drives the widget's "Updated Xm ago" staleness stamp.

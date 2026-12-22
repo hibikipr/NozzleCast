@@ -60,6 +60,8 @@ struct AMSEntry: TimelineEntry {
     let date: Date
     let capturedAt: Date?
     let printers: [PrinterAMSSnapshot]
+    /// Printers the app knows about, with or without AMS data. Only the empty state reads it.
+    let knownPrinterCount: Int?
     /// Pre-rendered `FilamentSwatchView` images keyed by `AMSTraySnapshot.swatchCacheKey` so
     /// spool colors remain vivid in iOS 26 Clear and Tinted Home Screen modes.
     let swatches: [String: CGImage]
@@ -69,12 +71,14 @@ struct AMSEntry: TimelineEntry {
         date: Date,
         capturedAt: Date? = nil,
         printers: [PrinterAMSSnapshot],
+        knownPrinterCount: Int? = nil,
         swatches: [String: CGImage] = [:],
         relevance: TimelineEntryRelevance? = nil
     ) {
         self.date = date
         self.capturedAt = capturedAt
         self.printers = printers
+        self.knownPrinterCount = knownPrinterCount
         self.swatches = swatches
         self.relevance = relevance
     }
@@ -117,7 +121,7 @@ struct AMSProvider: AppIntentTimelineProvider {
         )
         let relevance = Self.relevance(for: printers)
         let entries = schedule.dates.map {
-            AMSEntry(date: $0, capturedAt: capturedAt, printers: printers, swatches: swatches, relevance: relevance)
+            AMSEntry(date: $0, capturedAt: capturedAt, printers: printers, knownPrinterCount: AMSWidgetStore.knownPrinterCount, swatches: swatches, relevance: relevance)
         }
         return Timeline(entries: entries, policy: schedule.policy)
     }
@@ -669,18 +673,31 @@ struct AMSWidgetEntryView: View {
         .widgetURL(singleDeepLink)
     }
 
+    /// A server with printers that are offline (or have no AMS) is not "no server": only say
+    /// "connect a server" when the app has seen no printers at all.
     private var emptyState: some View {
-        VStack(spacing: 8) {
+        let hasPrinters = (entry.knownPrinterCount ?? 0) > 0
+        return VStack(spacing: 8) {
             Image(systemName: "printer")
                 .font(.title2)
                 .foregroundStyle(WidgetPalette.textTertiary)
-            Text("No printers yet")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(WidgetPalette.textPrimary)
-            Text("Open NozzleCast to connect a server")
-                .font(.caption2)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(WidgetPalette.textSecondary)
+            if hasPrinters {
+                Text("No AMS data yet")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(WidgetPalette.textPrimary)
+                Text("Your printers are offline or have no AMS. Open NozzleCast to refresh.")
+                    .font(.caption2)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(WidgetPalette.textSecondary)
+            } else {
+                Text("No printers yet")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(WidgetPalette.textPrimary)
+                Text("Open NozzleCast to connect a server")
+                    .font(.caption2)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(WidgetPalette.textSecondary)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

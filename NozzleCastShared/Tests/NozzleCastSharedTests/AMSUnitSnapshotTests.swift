@@ -72,3 +72,22 @@ struct AMSCarryForwardTests {
         #expect(live.carryingForwardAMS(from: [live]) == nil)
     }
 }
+
+/// The widget's empty state asks the store whether the app has seen any printers.
+@Suite(.serialized)
+struct AMSKnownPrinterCountTests {
+    @Test func theCountIsNilUntilTheAppWritesIt() {
+        let suite = "AMSKnownPrinterCountTests-\(UUID())"
+        let defaults = UserDefaults(suiteName: suite)!
+        AMSWidgetStore.defaultsOverride = defaults
+        defer {
+            AMSWidgetStore.defaultsOverride = nil
+            defaults.removePersistentDomain(forName: suite)
+        }
+        #expect(AMSWidgetStore.knownPrinterCount == nil)
+        AMSWidgetStore.saveKnownPrinterCount(2)
+        #expect(AMSWidgetStore.knownPrinterCount == 2)
+        AMSWidgetStore.saveKnownPrinterCount(0)
+        #expect(AMSWidgetStore.knownPrinterCount == 0)
+    }
+}
