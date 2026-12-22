@@ -110,6 +110,28 @@ public struct PrinterAMSSnapshot: Codable, Sendable, Equatable {
         printerID ?? Self.normalizedID(printerName)
     }
 
+    /// The snapshot to save for a printer that currently reports no AMS units. An offline printer
+    /// (or a failed status fetch) has an empty AMS list, and dropping it left the widget with no
+    /// printers at all and its "No printers yet" empty state. Instead the last known slots stay,
+    /// under the printer's current state label, so the widget shows it Offline with the colours it
+    /// last saw. Nil when there is nothing earlier to carry forward.
+    public func carryingForwardAMS(from previous: [PrinterAMSSnapshot]) -> PrinterAMSSnapshot? {
+        guard amsUnits.isEmpty,
+              let old = previous.first(where: { $0.resolvedPrinterID == resolvedPrinterID }),
+              !old.amsUnits.isEmpty else { return nil }
+        var copy = self
+        copy.amsUnits = old.amsUnits.map { unit in
+            var unit = unit
+            unit.trays = unit.trays.map { tray in
+                var tray = tray
+                tray.isFeeding = false
+                return tray
+            }
+            return unit
+        }
+        return copy
+    }
+
     /// Pure Foundation equivalent of `PrintActivityAttributes.normalizedID` so this works on macOS too.
     public static func normalizedID(_ printerName: String) -> String {
         printerName.lowercased().filter { $0.isLetter || $0.isNumber }
@@ -120,6 +142,7 @@ public enum AMSWidgetStore {
     private static let appGroup = "group.com.victormanuel.NozzleCast"
     private static let key = "amsWidgetSnapshot"
     private static let savedAtKey = "amsWidgetSnapshotSavedAt"
+    private static let knownPrintersKey = "amsWidgetKnownPrinterCount"
 
     /// Tests on macOS have no App Group, so they inject a plain `UserDefaults` here.
     nonisolated(unsafe) static var defaultsOverride: UserDefaults?
@@ -137,6 +160,17 @@ public enum AMSWidgetStore {
     public static func load() -> [PrinterAMSSnapshot] {
         guard let data = defaults?.data(forKey: key) else { return [] }
         return (try? JSONDecoder().decode([PrinterAMSSnapshot].self, from: data)) ?? []
+    }
+
+    /// How many printers the app last saw on the server, whether or not they have AMS data. Lets
+    /// the widget tell "connected, but the printers are offline or have no AMS" from "no server
+    /// yet". Nil until an app version that writes it has run.
+    public static var knownPrinterCount: Int? {
+        defaults?.object(forKey: knownPrintersKey) as? Int
+    }
+
+    public static func saveKnownPrinterCount(_ count: Int) {
+        defaults?.set(count, forKey: knownPrintersKey)
     }
 
     /// When the app last wrote a snapshot — drives the widget's "Updated Xm ago" staleness stamp.
