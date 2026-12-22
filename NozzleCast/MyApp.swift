@@ -16,21 +16,7 @@ struct MyApp: App {
                 // Live Activity tap target — see `PrintActivityWidget`'s `.widgetURL` and
                 // `AppStore.handleDeepLink`. Scheme registered in Info.plist's CFBundleURLTypes.
                 .onOpenURL { url in
-                    guard url.scheme == "nozzlecast",
-                          let itemID = url.pathComponents.dropFirst().first,
-                          !itemID.isEmpty,
-                          itemID != "/"
-                    else { return }
-                    switch url.host {
-                    case "printer":
-                        appDelegate.store.handleDeepLink(printerNormalizedID: itemID)
-                    case "camera":
-                        appDelegate.store.handleDeepLink(cameraPrinterNormalizedID: itemID)
-                    case "spool":
-                        appDelegate.store.openSpool(id: itemID)
-                    default:
-                        break
-                    }
+                    appDelegate.store.handleOpenURL(url)
                 }
                 .onContinueUserActivity(CSSearchableItemActionType) { activity in
                     appDelegate.store.handleUserActivity(activity)

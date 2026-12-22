@@ -3,9 +3,6 @@ import SwiftUI
 import AppIntents
 import NozzleCastShared
 
-// Same fixed dark background as the AMS widget and the Live Activity Lock Screen.
-private let statusWidgetBG = Color(hex: "#1a1a1a")
-
 // MARK: - Printer entity for widget configuration
 
 struct PrintStatusPrinterEntity: AppEntity {
@@ -50,40 +47,54 @@ struct PrintStatusWidgetIntent: WidgetConfigurationIntent {
 
 struct PrintStatusEntry: TimelineEntry {
     let date: Date
-    /// When the app last wrote the snapshot, which drives the staleness stamp.
     let capturedAt: Date?
-    /// One for small and medium, up to two (picked first) for large. Empty means no data.
+    /// One for small/medium/accessories, up to two for large, up to four for extraLarge.
     let snapshots: [PrintStatusSnapshot]
-    /// Pre-decoded covers keyed by `snapshot.printerID` so timeline entries share one decode.
+    /// Pre-decoded covers keyed by `snapshot.printerID`.
     let covers: [String: CoverArt]
+    let relevance: TimelineEntryRelevance?
 
     init(
         date: Date,
         capturedAt: Date?,
         snapshots: [PrintStatusSnapshot],
-        covers: [String: CoverArt] = [:]
+        covers: [String: CoverArt] = [:],
+        relevance: TimelineEntryRelevance? = nil
     ) {
         self.date = date
         self.capturedAt = capturedAt
         self.snapshots = snapshots
         self.covers = covers
+        self.relevance = relevance
     }
 }
 
 struct PrintStatusProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> PrintStatusEntry {
-        PrintStatusEntry(date: .now, capturedAt: .now.addingTimeInterval(-120), snapshots: shown(Self.mockSnapshots(), for: context.family, printerID: nil))
+        let chosen = shown(Self.mockSnapshots(), for: context.family, printerID: nil)
+        return PrintStatusEntry(date: .now, capturedAt: .now.addingTimeInterval(-120), snapshots: chosen)
     }
 
     func snapshot(for configuration: PrintStatusWidgetIntent, in context: Context) async -> PrintStatusEntry {
         let stored = PrintStatusWidgetStore.load()
         if stored.isEmpty {
-            // Aged on purpose: a fresh stamp reads "0 sec ago".
-            return PrintStatusEntry(date: .now, capturedAt: .now.addingTimeInterval(-120), snapshots: shown(Self.mockSnapshots(), for: context.family, printerID: nil))
+            let chosen = shown(Self.mockSnapshots(), for: context.family, printerID: nil)
+            return PrintStatusEntry(
+                date: .now,
+                capturedAt: .now.addingTimeInterval(-120),
+                snapshots: chosen,
+                relevance: Self.relevance(for: chosen)
+            )
         }
         let chosen = shown(stored, for: context.family, printerID: configuration.printer?.id)
         let covers = Self.preloadCovers(for: chosen, family: context.family)
-        return PrintStatusEntry(date: .now, capturedAt: PrintStatusWidgetStore.lastSavedAt, snapshots: chosen, covers: covers)
+        return PrintStatusEntry(
+            date: .now,
+            capturedAt: PrintStatusWidgetStore.lastSavedAt,
+            snapshots: chosen,
+            covers: covers,
+            relevance: Self.relevance(for: chosen)
+        )
     }
 
     func timeline(for configuration: PrintStatusWidgetIntent, in context: Context) async -> Timeline<PrintStatusEntry> {
@@ -91,79 +102,51 @@ struct PrintStatusProvider: AppIntentTimelineProvider {
         let chosen = shown(PrintStatusWidgetStore.load(), for: context.family, printerID: configuration.printer?.id)
         let capturedAt = PrintStatusWidgetStore.lastSavedAt
         let covers = Self.preloadCovers(for: chosen, family: context.family)
-        let hasActive = chosen.contains(where: \.isActive)
+        let activeEndDates = chosen.filter(\.isActive).compactMap(\.estimatedEndAt)
+        let needsStamp = context.family == .systemMedium
+            || context.family == .systemLarge
+            || context.family == .systemExtraLarge
 
-        let dates: [Date]
-        let policy: TimelineReloadPolicy
-
-        if context.family == .systemSmall {
-            // Small doesn't render `StatusStamp`; only schedule entries for active countdown endings.
-            if hasActive {
-                let reload = now.addingTimeInterval(1800)
-                var entryDates: Set<Date> = [now]
-                entryDates.formUnion(chosen.compactMap(\.estimatedEndAt).filter { $0 > now && $0 < reload })
-                dates = entryDates.sorted()
-                policy = .after(reload)
-            } else {
-                dates = [now]
-                policy = .never
-            }
-        } else if chosen.isEmpty {
-            dates = [now]
-            policy = .never
-        } else if let capturedAt {
-            let age = now.timeIntervalSince(capturedAt)
-            if age < 3600 {
-                // An entry a minute until the 60-minute mark or 30m reload, so the short "4m ago"
-                // stamp counts up cleanly without exceeding a 30m reload window.
-                let reload = now.addingTimeInterval(1800)
-                let sixtyMinMark = capturedAt.addingTimeInterval(3600)
-                let minuteTickLimit = min(reload, sixtyMinMark)
-                var entryDates: Set<Date> = [now]
-                for minuteOffset in 1..<30 {
-                    let tick = now.addingTimeInterval(Double(minuteOffset) * 60)
-                    guard tick < minuteTickLimit else { break }
-                    entryDates.insert(tick)
-                }
-                if sixtyMinMark > now, sixtyMinMark < reload {
-                    entryDates.insert(sixtyMinMark)
-                }
-                if hasActive {
-                    entryDates.formUnion(chosen.compactMap(\.estimatedEndAt).filter { $0 > now && $0 < reload })
-                }
-                dates = entryDates.sorted()
-                policy = .after(reload)
-            } else {
-                let reload = now.addingTimeInterval(3600)
-                var entryDates: Set<Date> = [now]
-                if hasActive {
-                    entryDates.formUnion(chosen.compactMap(\.estimatedEndAt).filter { $0 > now && $0 < reload })
-                }
-                dates = entryDates.sorted()
-                policy = .after(reload)
-            }
-        } else if hasActive {
-            let reload = now.addingTimeInterval(1800)
-            var entryDates: Set<Date> = [now]
-            entryDates.formUnion(chosen.compactMap(\.estimatedEndAt).filter { $0 > now && $0 < reload })
-            dates = entryDates.sorted()
-            policy = .after(reload)
-        } else {
-            dates = [now]
-            policy = .never
+        let schedule = WidgetTimelineSchedule.entryDatesAndPolicy(
+            now: now,
+            capturedAt: capturedAt,
+            activeEndDates: activeEndDates,
+            needsStamp: needsStamp
+        )
+        let relevance = Self.relevance(for: chosen)
+        let entries = schedule.dates.map {
+            PrintStatusEntry(date: $0, capturedAt: capturedAt, snapshots: chosen, covers: covers, relevance: relevance)
         }
+        return Timeline(entries: entries, policy: schedule.policy)
+    }
 
-        let entries = dates.map {
-            PrintStatusEntry(date: $0, capturedAt: capturedAt, snapshots: chosen, covers: covers)
+    private static func relevance(for snapshots: [PrintStatusSnapshot]) -> TimelineEntryRelevance? {
+        guard !snapshots.isEmpty else { return nil }
+        if snapshots.contains(where: { $0.issueSeverity == "error" || $0.issueSeverity == "warning" }) {
+            return TimelineEntryRelevance(score: 100)
         }
-        return Timeline(entries: entries, policy: policy)
+        if snapshots.contains(where: { $0.isActive && $0.estimatedEndAt != nil }) {
+            return TimelineEntryRelevance(score: 80)
+        }
+        if snapshots.contains(where: \.isActive) {
+            return TimelineEntryRelevance(score: 65)
+        }
+        if snapshots.contains(where: { $0.queuePreheatStage != nil }) {
+            return TimelineEntryRelevance(score: 50)
+        }
+        return TimelineEntryRelevance(score: 10)
     }
 
     private static func coverMaxPixelSize(for family: WidgetFamily) -> CGFloat {
-        family == .systemSmall ? 168 : 288
+        switch family {
+        case .systemSmall: 168
+        case .accessoryCircular, .accessoryRectangular, .accessoryInline: 96
+        default: 288
+        }
     }
 
     private static func preloadCovers(for snapshots: [PrintStatusSnapshot], family: WidgetFamily) -> [String: CoverArt] {
+        guard family != .accessoryInline && family != .accessoryCircular else { return [:] }
         let maxPixelSize = coverMaxPixelSize(for: family)
         var covers: [String: CoverArt] = [:]
         covers.reserveCapacity(snapshots.count)
@@ -181,9 +164,15 @@ struct PrintStatusProvider: AppIntentTimelineProvider {
 
     private func shown(_ all: [PrintStatusSnapshot], for family: WidgetFamily, printerID: String?) -> [PrintStatusSnapshot] {
         guard let first = PrintStatusSnapshot.pick(all, printerID: printerID) else { return [] }
-        guard family == .systemLarge else { return [first] }
-        let second = PrintStatusSnapshot.ranked(all).first { $0.printerID != first.printerID }
-        return [first] + (second.map { [$0] } ?? [])
+        let limit: Int
+        switch family {
+        case .systemLarge: limit = 2
+        case .systemExtraLarge: limit = 4
+        default: limit = 1
+        }
+        guard limit > 1 else { return [first] }
+        let rest = PrintStatusSnapshot.ranked(all).filter { $0.printerID != first.printerID }.prefix(limit - 1)
+        return [first] + rest
     }
 
     static func mockSnapshots() -> [PrintStatusSnapshot] {
@@ -202,7 +191,11 @@ struct PrintStatusProvider: AppIntentTimelineProvider {
                 totalLayers: 226,
                 nozzleTempC: 220,
                 rightNozzleTempC: 150,
-                bedTempC: 60
+                bedTempC: 60,
+                bambuddyPrinterID: 1,
+                isOffline: false,
+                lightOn: true,
+                lacksDeveloperMode: false
             ),
             PrintStatusSnapshot(
                 printerID: "mock-workshop-x1c",
@@ -216,7 +209,36 @@ struct PrintStatusProvider: AppIntentTimelineProvider {
                 currentLayer: 56,
                 totalLayers: 248,
                 nozzleTempC: 220,
-                bedTempC: 60
+                bedTempC: 60,
+                bambuddyPrinterID: 2,
+                isOffline: false,
+                lightOn: false,
+                lacksDeveloperMode: true
+            ),
+            PrintStatusSnapshot(
+                printerID: "mock-garage-p1s",
+                printerName: "Garage P1S",
+                stateLabel: "Idle",
+                isActive: false,
+                lastJobName: "Cable_Clips.3mf",
+                finishedAt: now.addingTimeInterval(-42 * 60),
+                lastOutcome: .completed,
+                queuePreheatStage: "preheat",
+                bambuddyPrinterID: 3,
+                isOffline: false,
+                lightOn: false
+            ),
+            PrintStatusSnapshot(
+                printerID: "mock-office-a1",
+                printerName: "Office A1",
+                stateLabel: "Offline",
+                isActive: false,
+                lastJobName: "Desk_Hook.3mf",
+                finishedAt: now.addingTimeInterval(-6 * 3600),
+                lastOutcome: .completed,
+                bambuddyPrinterID: 4,
+                isOffline: true,
+                lightOn: false
             ),
         ]
     }
@@ -225,11 +247,10 @@ struct PrintStatusProvider: AppIntentTimelineProvider {
 // MARK: - Mapping
 
 private extension PrintStatusSnapshot {
-    /// Lets the Live Activity's shared components render a snapshot unchanged.
     var contentState: PrintActivityAttributes.ContentState {
         PrintActivityAttributes.ContentState(
             progress: progress,
-            stateLabel: stateLabel,
+            stateLabel: isOffline == true ? "Offline" : stateLabel,
             jobName: jobName,
             startedAt: startedAt,
             estimatedEndAt: estimatedEndAt,
@@ -241,24 +262,44 @@ private extension PrintStatusSnapshot {
             coverImage: nil,
             issueSeverity: issueSeverity,
             issueCount: issueCount,
-            // Never the stage ("Homing toolhead"): the widget refreshes rarely, so a stage that
-            // lasts seconds stayed on it for an hour. The job name doesn't go stale.
             stageDetail: nil
         )
     }
 
+    var statusColor: Color {
+        if queuePreheatStage != nil, !isActive, isOffline != true, issueSeverity == nil {
+            return WidgetPalette.statusWarning
+        }
+        return WidgetPalette.statusColor(
+            stateLabel: stateLabel,
+            isOffline: isOffline == true,
+            issueSeverity: issueSeverity
+        )
+    }
+
     var deepLink: URL? { URL(string: "nozzlecast://printer/\(printerID)") }
+    var cameraDeepLink: URL? { URL(string: "nozzlecast://camera/\(printerID)") }
 }
 
 // MARK: - Shared pieces
 
-/// The cover in full colour. A widget only redraws when the app refreshes, so the Live Activity's
-/// build-up fill, % and segments would sit frozen at an old percentage here; the countdown, which
-/// ticks on its own, carries the progress instead.
-private func statusCover(_ snapshot: PrintStatusSnapshot, cover: CoverArt?, width: CGFloat, height: CGFloat, cornerRadius: CGFloat) -> some View {
+@MainActor
+private func statusCover(
+    _ snapshot: PrintStatusSnapshot,
+    cover: CoverArt?,
+    width: CGFloat,
+    height: CGFloat,
+    cornerRadius: CGFloat
+) -> some View {
     BuildUpThumbnail(
-        cover: cover, fraction: 1,
-        width: width, height: height, cornerRadius: cornerRadius, showsBuildUp: false
+        cover: cover,
+        fraction: 1,
+        width: width,
+        height: height,
+        cornerRadius: cornerRadius,
+        showsBuildUp: false,
+        edgeColor: snapshot.statusColor,
+        isOnDarkSurface: false
     )
     .overlay(alignment: .topTrailing) {
         issueBadge(snapshot.contentState).padding(-3)
@@ -271,9 +312,9 @@ private struct FinishedText: View {
 
     var body: some View {
         Group {
-            // Worded by how the last print ended: a failed or cancelled print didn't "finish", and
-            // an outcome the app couldn't read gets the neutral wording.
-            if let stage = snapshot.queuePreheatStage {
+            if snapshot.isOffline == true {
+                Text("Offline")
+            } else if let stage = snapshot.queuePreheatStage {
                 if stage == "soak" { Text("Heat soak") } else { Text("Preheating") }
             } else if let finishedAt = snapshot.finishedAt {
                 switch snapshot.lastOutcome {
@@ -287,14 +328,13 @@ private struct FinishedText: View {
             }
         }
         .font(.system(size: size, weight: .semibold))
-        .foregroundStyle(.white)
+        .foregroundStyle(snapshot.isOffline == true ? WidgetPalette.textSecondary : WidgetPalette.textPrimary)
         .lineLimit(1)
         .minimumScaleFactor(0.6)
     }
 }
 
-/// The Lock Screen card: thumbnail left, details right. `detailed` adds the temperature chips and
-/// staleness stamp (medium); large drops them and uses the taller thumbnail.
+/// Adaptive status card used by Medium, Large, and ExtraLarge layouts.
 private struct StatusCard: View {
     let snapshot: PrintStatusSnapshot
     let cover: CoverArt?
@@ -302,11 +342,9 @@ private struct StatusCard: View {
     let now: Date
     let thumbHeight: CGFloat
     let detailed: Bool
-    /// A narrow canvas (the iPad mini's widgets are ~255pt wide): a smaller thumbnail and countdown,
-    /// no end-time row, and the temperature chips only when they fit.
     var compact = false
+    var showsQuickActions = false
 
-    /// Medium only: a dual-nozzle print's three temperature chips fill the row the stamp shares.
     private var stampBesideName: Bool {
         detailed && snapshot.isActive && (compact || (snapshot.nozzleTempC != nil && snapshot.rightNozzleTempC != nil))
     }
@@ -315,62 +353,74 @@ private struct StatusCard: View {
         let state = snapshot.contentState
         HStack(alignment: .top, spacing: compact ? 10 : 14) {
             SafeSection {
-                statusCover(snapshot, cover: cover, width: compact ? 70 : 96, height: thumbHeight, cornerRadius: compact ? 12 : 16)
+                statusCover(
+                    snapshot,
+                    cover: cover,
+                    width: compact ? 68 : 94,
+                    height: thumbHeight,
+                    cornerRadius: compact ? 12 : 16
+                )
             }
 
             VStack(alignment: .leading, spacing: 3) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                HStack(alignment: .center, spacing: 5) {
+                    Circle()
+                        .fill(snapshot.statusColor)
+                        .frame(width: 6.5, height: 6.5)
+                        .widgetAccentable()
                     Text(snapshot.printerName)
                         .font(.headline)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WidgetPalette.textPrimary)
                         .lineLimit(1)
                     if stampBesideName {
-                        Spacer(minLength: 0)
+                        Spacer(minLength: 4)
                         StatusStamp(capturedAt: capturedAt, now: now)
                     }
                 }
+
                 if snapshot.isActive {
-                    SafeSection { JobSubtitle(state: state, font: .caption) }
+                    SafeSection {
+                        JobSubtitle(state: state, font: .caption, isOnDarkSurface: false)
+                    }
                     SafeSection {
                         Countdown(state: state, referenceDate: now)
-                            .font(.system(size: compact ? 24 : 30, weight: .bold))
+                            .font(.system(size: compact ? 23 : 29, weight: .bold))
                             .minimumScaleFactor(0.7)
                             .lineLimit(1)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(WidgetPalette.textPrimary)
                     }
                     if !compact {
                         SafeSection {
-                            HStack {
+                            HStack(spacing: 6) {
                                 if let end = state.estimatedEndAt {
                                     HStack(spacing: 3) {
                                         Image(systemName: "stopwatch")
                                         Text(end, style: .time)
                                     }
                                 }
-                                // No layer count: like the %, it only moves when the app refreshes.
-                                Spacer()
+                                Spacer(minLength: 0)
+                                Text(state.progress, format: .percent.precision(.fractionLength(0)))
+                                    .fontWeight(.semibold)
+                                    .monospacedDigit()
+                                    .foregroundStyle(snapshot.statusColor)
+                                    .widgetAccentable()
                             }
                             .font(.caption2)
-                            .foregroundStyle(.white.opacity(0.7))
+                            .foregroundStyle(WidgetPalette.textSecondary)
                         }
                     }
                     if detailed {
                         SafeSection {
-                            HStack(spacing: 6) {
-                                // Chips never compress. A dual-nozzle printer's three chips leave
-                                // ~20pt, which cut the stamp to "32m a…", so there it sits beside
-                                // the name instead (see `stampBesideName`). On a narrow canvas the
-                                // chips become one line of text that shrinks to fit, since fixed-size
-                                // chips there widen the whole column past the widget's edge.
+                            HStack(spacing: 5) {
                                 if compact {
                                     Text(compactTemperatures(state))
                                         .font(.system(size: 10, weight: .semibold))
                                         .monospacedDigit()
-                                        .foregroundStyle(.white.opacity(0.8))
+                                        .foregroundStyle(WidgetPalette.textSecondary)
                                         .lineLimit(1)
                                         .minimumScaleFactor(0.6)
                                 } else {
-                                    temperatureChips(state).fixedSize()
+                                    temperatureChips(state, isOnDarkSurface: false).fixedSize()
                                 }
                                 Spacer(minLength: 0)
                                 if !stampBesideName {
@@ -383,26 +433,55 @@ private struct StatusCard: View {
                     if let last = snapshot.lastJobName {
                         Text(last)
                             .font(.caption)
-                            .foregroundStyle(.white.opacity(0.7))
+                            .foregroundStyle(WidgetPalette.textSecondary)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
-                    FinishedText(snapshot: snapshot, size: 20)
+                    FinishedText(snapshot: snapshot, size: compact ? 17 : 20)
                     if detailed {
                         Spacer(minLength: 0)
-                        StatusStamp(capturedAt: capturedAt, now: now)
+                        HStack(spacing: 6) {
+                            if showsQuickActions, !compact {
+                                quickActionsRow
+                            }
+                            Spacer(minLength: 0)
+                            StatusStamp(capturedAt: capturedAt, now: now)
+                        }
                     }
                 }
             }
         }
     }
+
+    @ViewBuilder
+    private var quickActionsRow: some View {
+        HStack(spacing: 5) {
+            if snapshot.isOffline != true, let cameraURL = snapshot.cameraDeepLink {
+                Link(destination: cameraURL) {
+                    WidgetIconActionPill(systemName: "video.fill", size: 22)
+                }
+            }
+            if snapshot.isOffline != true, snapshot.bambuddyPrinterID != nil {
+                let nextLight = !(snapshot.lightOn ?? false)
+                Button(intent: WidgetToggleChamberLightIntent(printerID: snapshot.printerID, turnOn: nextLight)) {
+                    WidgetIconActionPill(
+                        systemName: snapshot.lightOn == true ? "lightbulb.fill" : "lightbulb",
+                        isActive: snapshot.lightOn == true,
+                        size: 22
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+            Button(intent: RefreshWidgetsIntent()) {
+                WidgetIconActionPill(systemName: "arrow.clockwise", size: 22)
+            }
+            .buttonStyle(.plain)
+        }
+    }
 }
 
-/// Content width below which `StatusCard` goes compact: a 96pt thumbnail, 14pt gap and the three
-/// temperature chips (~200pt) need ~315pt; an iPad mini's medium widget has a little less.
 private let compactCardWidth: CGFloat = 315
 
-/// "L 220° · R 150° · Bed 60°" (or "220° · 60°" with one nozzle): `temperatureChips` as plain text.
 private func compactTemperatures(_ state: PrintActivityAttributes.ContentState) -> String {
     var parts: [String] = []
     if let left = state.nozzleTempC, let right = state.rightNozzleTempC {
@@ -414,39 +493,6 @@ private func compactTemperatures(_ state: PrintActivityAttributes.ContentState) 
     return parts.joined(separator: " · ")
 }
 
-@MainActor
-private enum SnapshotAgeFormatter {
-    static let relative: RelativeDateTimeFormatter = {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .abbreviated
-        return formatter
-    }()
-}
-
-/// "4m ago": how old the snapshot is at the entry's date. Static text, kept current by the
-/// timeline's per-minute entries.
-@MainActor
-private func snapshotAge(_ capturedAt: Date, at now: Date) -> String {
-    // Under a minute reads "in 0 sec"/"0 sec ago" otherwise.
-    SnapshotAgeFormatter.relative.localizedString(for: min(capturedAt, now.addingTimeInterval(-60)), relativeTo: now)
-}
-
-private struct StatusStamp: View {
-    let capturedAt: Date?
-    let now: Date
-
-    var body: some View {
-        if let capturedAt {
-            Text(snapshotAge(capturedAt, at: now))
-                .font(.caption2)
-                .foregroundStyle(.white.opacity(0.4))
-                .lineLimit(1)
-                // Short text ("32m ago"): never shrunk or cut; the layout makes room for it.
-                .fixedSize()
-        }
-    }
-}
-
 // MARK: - Small
 
 private struct PrintStatusSmallView: View {
@@ -455,8 +501,6 @@ private struct PrintStatusSmallView: View {
     let now: Date
 
     var body: some View {
-        // The small canvas is ~117pt square on an iPad mini, so fall back to a smaller cover and
-        // finally none rather than clip the countdown.
         ViewThatFits(in: .vertical) {
             content(cover: (56, 72), nameSize: 14, countSize: 24, finishedSize: 16)
             content(cover: (40, 44), nameSize: 13, countSize: 20, finishedSize: 14)
@@ -468,23 +512,39 @@ private struct PrintStatusSmallView: View {
     private func content(cover size: (CGFloat, CGFloat)?, nameSize: CGFloat, countSize: CGFloat, finishedSize: CGFloat) -> some View {
         let state = snapshot.contentState
         return VStack(alignment: .leading, spacing: 4) {
-            if let size {
-                SafeSection {
-                    statusCover(snapshot, cover: cover, width: size.0, height: size.1, cornerRadius: 12)
+            HStack(alignment: .top) {
+                if let size {
+                    SafeSection {
+                        statusCover(snapshot, cover: cover, width: size.0, height: size.1, cornerRadius: 12)
+                    }
+                }
+                Spacer(minLength: 4)
+                if snapshot.isActive {
+                    Text(state.progress, format: .percent.precision(.fractionLength(0)))
+                        .font(.caption2.weight(.bold))
+                        .monospacedDigit()
+                        .foregroundStyle(snapshot.statusColor)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(snapshot.statusColor.opacity(0.16)))
+                        .widgetAccentable()
                 }
             }
             Spacer(minLength: 0)
-            Text(snapshot.printerName)
-                .font(.system(size: nameSize, weight: .semibold))
-                .foregroundStyle(.white)
-                .lineLimit(1)
+            HStack(spacing: 4) {
+                Circle().fill(snapshot.statusColor).frame(width: 6, height: 6)
+                Text(snapshot.printerName)
+                    .font(.system(size: nameSize, weight: .semibold))
+                    .foregroundStyle(WidgetPalette.textPrimary)
+                    .lineLimit(1)
+            }
             if snapshot.isActive {
                 SafeSection {
                     Countdown(state: state, referenceDate: now)
                         .font(.system(size: countSize, weight: .bold))
                         .minimumScaleFactor(0.7)
                         .lineLimit(1)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(WidgetPalette.textPrimary)
                 }
             } else {
                 FinishedText(snapshot: snapshot, size: finishedSize)
@@ -502,14 +562,57 @@ private struct PrintStatusMediumView: View {
     let now: Date
 
     var body: some View {
-        // The thumbnail takes the full content height, which varies by device (the medium widget is
-        // 170pt on most iPhones but shorter on the smallest), so it's measured, not fixed.
         GeometryReader { proxy in
-            StatusCard(
-                snapshot: snapshot, cover: cover, capturedAt: capturedAt, now: now, thumbHeight: proxy.size.height, detailed: true,
-                compact: proxy.size.width < compactCardWidth
-            )
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            let isCompact = proxy.size.width < compactCardWidth
+            VStack(spacing: 0) {
+                StatusCard(
+                    snapshot: snapshot,
+                    cover: cover,
+                    capturedAt: capturedAt,
+                    now: now,
+                    thumbHeight: isCompact ? proxy.size.height : max(82, proxy.size.height - (snapshot.isActive ? 28 : 0)),
+                    detailed: true,
+                    compact: isCompact,
+                    showsQuickActions: !snapshot.isActive
+                )
+                if snapshot.isActive, !isCompact {
+                    Spacer(minLength: 4)
+                    HStack(spacing: 6) {
+                        if snapshot.isOffline != true, let cameraURL = snapshot.cameraDeepLink {
+                            Link(destination: cameraURL) {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "video.fill")
+                                    Text("Camera")
+                                }
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(WidgetPalette.accentLight)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Capsule().fill(WidgetPalette.accent.opacity(0.15)))
+                                .overlay(Capsule().strokeBorder(WidgetPalette.accent.opacity(0.30), lineWidth: 0.5))
+                                .widgetAccentable()
+                            }
+                        }
+                        if snapshot.isOffline != true, snapshot.bambuddyPrinterID != nil {
+                            let nextLight = !(snapshot.lightOn ?? false)
+                            Button(intent: WidgetToggleChamberLightIntent(printerID: snapshot.printerID, turnOn: nextLight)) {
+                                WidgetIconActionPill(
+                                    systemName: snapshot.lightOn == true ? "lightbulb.fill" : "lightbulb",
+                                    isActive: snapshot.lightOn == true,
+                                    size: 22
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        Spacer(minLength: 0)
+                        Button(intent: RefreshWidgetsIntent()) {
+                            WidgetIconActionPill(systemName: "arrow.clockwise", size: 22)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
 }
@@ -523,37 +626,271 @@ private struct PrintStatusLargeView: View {
     let now: Date
 
     var body: some View {
-        // Measured: an iPad mini's large canvas (~255pt square) can't hold two 128pt cards.
         GeometryReader { proxy in
             let count = max(1, min(snapshots.count, 2))
-            let footer: CGFloat = 16
+            let footer: CGFloat = 24
             let dividers = CGFloat(count - 1) * 21
-            let thumb = min(128, (proxy.size.height - footer - dividers) / CGFloat(count))
+            let thumb = min(124, max(72, (proxy.size.height - footer - dividers) / CGFloat(count)))
+            let isCompact = proxy.size.width < compactCardWidth
             VStack(spacing: 0) {
                 ForEach(Array(snapshots.prefix(2).enumerated()), id: \.element.printerID) { index, snapshot in
                     if index > 0 {
-                        Rectangle().fill(Color.white.opacity(0.1)).frame(height: 1)
+                        Rectangle()
+                            .fill(WidgetPalette.divider)
+                            .frame(height: 1)
                             .padding(.vertical, 10)
                     }
-                    Link(destination: snapshot.deepLink ?? URL(string: "nozzlecast://monitor")!) {
-                        StatusCard(
-                            snapshot: snapshot, cover: covers[snapshot.printerID], capturedAt: capturedAt, now: now, thumbHeight: thumb, detailed: false,
-                            compact: proxy.size.width < compactCardWidth)
+                    HStack(alignment: .bottom, spacing: 6) {
+                        Link(destination: snapshot.deepLink ?? URL(string: "nozzlecast://monitor")!) {
+                            StatusCard(
+                                snapshot: snapshot,
+                                cover: covers[snapshot.printerID],
+                                capturedAt: capturedAt,
+                                now: now,
+                                thumbHeight: thumb,
+                                detailed: false,
+                                compact: isCompact
+                            )
+                        }
+                        .buttonStyle(.plain)
+
+                        if !isCompact, snapshot.isOffline != true {
+                            VStack(spacing: 6) {
+                                if let cameraURL = snapshot.cameraDeepLink {
+                                    Link(destination: cameraURL) {
+                                        WidgetIconActionPill(systemName: "video.fill", size: 24)
+                                    }
+                                }
+                                if snapshot.bambuddyPrinterID != nil {
+                                    let nextLight = !(snapshot.lightOn ?? false)
+                                    Button(intent: WidgetToggleChamberLightIntent(printerID: snapshot.printerID, turnOn: nextLight)) {
+                                        WidgetIconActionPill(
+                                            systemName: snapshot.lightOn == true ? "lightbulb.fill" : "lightbulb",
+                                            isActive: snapshot.lightOn == true,
+                                            size: 24
+                                        )
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
                     }
                 }
                 Spacer(minLength: 0)
-                if let capturedAt {
-                    HStack {
-                        Spacer()
-                        Text("Updated \(snapshotAge(capturedAt, at: now))")
-                            .font(.caption2)
-                            .foregroundStyle(.white.opacity(0.4))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
+                HStack(spacing: 8) {
+                    StatusStamp(capturedAt: capturedAt, now: now, includePrefix: true)
+                    Spacer()
+                    Button(intent: RefreshWidgetsIntent()) {
+                        WidgetIconActionPill(systemName: "arrow.clockwise", size: 22)
                     }
+                    .buttonStyle(.plain)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+}
+
+// MARK: - iPad Extra Large
+
+private struct PrintStatusExtraLargeView: View {
+    let snapshots: [PrintStatusSnapshot]
+    let covers: [String: CoverArt]
+    let capturedAt: Date?
+    let now: Date
+
+    private let columns = [
+        GridItem(.flexible(), spacing: 14),
+        GridItem(.flexible(), spacing: 14),
+    ]
+
+    var body: some View {
+        let activeCount = snapshots.filter(\.isActive).count
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("PRINT FLEET")
+                    .font(.caption2.weight(.semibold))
+                    .tracking(0.6)
+                    .foregroundStyle(WidgetPalette.textTertiary)
+                if activeCount > 0 {
+                    Text("\(activeCount) active")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(WidgetPalette.statusPrinting)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(WidgetPalette.statusPrinting.opacity(0.15)))
+                        .widgetAccentable()
+                }
+                Spacer()
+                StatusStamp(capturedAt: capturedAt, now: now, includePrefix: true)
+                Button(intent: RefreshWidgetsIntent()) {
+                    WidgetIconActionPill(systemName: "arrow.clockwise", size: 22)
+                }
+                .buttonStyle(.plain)
+            }
+
+            LazyVGrid(columns: columns, spacing: 14) {
+                ForEach(snapshots.prefix(4), id: \.printerID) { snapshot in
+                    VStack(alignment: .leading, spacing: 6) {
+                        Link(destination: snapshot.deepLink ?? URL(string: "nozzlecast://monitor")!) {
+                            StatusCard(
+                                snapshot: snapshot,
+                                cover: covers[snapshot.printerID],
+                                capturedAt: capturedAt,
+                                now: now,
+                                thumbHeight: 92,
+                                detailed: false,
+                                compact: true
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        HStack(spacing: 6) {
+                            if snapshot.isActive {
+                                Text(compactTemperatures(snapshot.contentState))
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(WidgetPalette.textSecondary)
+                                    .lineLimit(1)
+                            }
+                            Spacer(minLength: 0)
+                            if snapshot.isOffline != true, let cameraURL = snapshot.cameraDeepLink {
+                                Link(destination: cameraURL) {
+                                    WidgetIconActionPill(systemName: "video.fill", size: 22)
+                                }
+                            }
+                            if snapshot.isOffline != true, snapshot.bambuddyPrinterID != nil {
+                                let nextLight = !(snapshot.lightOn ?? false)
+                                Button(intent: WidgetToggleChamberLightIntent(printerID: snapshot.printerID, turnOn: nextLight)) {
+                                    WidgetIconActionPill(
+                                        systemName: snapshot.lightOn == true ? "lightbulb.fill" : "lightbulb",
+                                        isActive: snapshot.lightOn == true,
+                                        size: 22
+                                    )
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    .padding(12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .fill(WidgetPalette.surfaceSubtle)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                            .strokeBorder(WidgetPalette.divider, lineWidth: 0.75)
+                    )
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+// MARK: - Lock Screen Accessories
+
+private struct PrintStatusAccessoryCircularView: View {
+    let snapshot: PrintStatusSnapshot
+    let now: Date
+
+    var body: some View {
+        let state = snapshot.contentState
+        if snapshot.isActive {
+            Gauge(value: min(max(snapshot.progress, 0), 1)) {
+                Image(systemName: "printer.fill")
+            } currentValueLabel: {
+                if countdownEnd(state, at: now) != nil {
+                    Countdown(state: state, compact: true, referenceDate: now)
+                        .font(.system(size: 11, weight: .bold))
+                } else {
+                    Text(snapshot.progress, format: .percent.precision(.fractionLength(0)))
+                        .font(.system(size: 11, weight: .bold))
+                        .monospacedDigit()
+                }
+            }
+            .gaugeStyle(.accessoryCircular)
+            .widgetAccentable()
+        } else {
+            ZStack {
+                AccessoryWidgetBackground()
+                VStack(spacing: 1) {
+                    Image(systemName: snapshot.isOffline == true ? "wifi.slash" : (snapshot.queuePreheatStage != nil ? "flame.fill" : "checkmark.circle"))
+                        .font(.system(size: 16, weight: .semibold))
+                    Text(snapshot.isOffline == true ? "Off" : (snapshot.queuePreheatStage != nil ? "Heat" : "Idle"))
+                        .font(.system(size: 9, weight: .bold))
+                }
+            }
+        }
+    }
+}
+
+private struct PrintStatusAccessoryRectangularView: View {
+    let snapshot: PrintStatusSnapshot
+    let now: Date
+
+    var body: some View {
+        let state = snapshot.contentState
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                Image(systemName: snapshot.isOffline == true ? "wifi.slash" : (snapshot.issueSeverity != nil ? "exclamationmark.triangle.fill" : "printer.fill"))
+                    .font(.caption2)
+                Text(snapshot.printerName)
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+            }
+            .widgetAccentable()
+
+            if snapshot.isActive {
+                if let job = state.jobName {
+                    Text(job)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                HStack(spacing: 6) {
+                    Countdown(state: state, compact: true, referenceDate: now)
+                        .font(.headline.weight(.bold))
+                        .monospacedDigit()
+                    Text(snapshot.progress, format: .percent.precision(.fractionLength(0)))
+                        .font(.caption2.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                Text(compactTemperatures(state))
+                    .font(.system(size: 10, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            } else {
+                FinishedText(snapshot: snapshot, size: 14)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+}
+
+private struct PrintStatusAccessoryInlineView: View {
+    let snapshot: PrintStatusSnapshot
+    let now: Date
+
+    var body: some View {
+        let state = snapshot.contentState
+        if snapshot.isActive {
+            if let end = countdownEnd(state, at: now) {
+                let mins = max(1, Int((end.timeIntervalSince(now) / 60).rounded(.up)))
+                let dur = Duration.seconds(Double(mins) * 60).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
+                Label("\(snapshot.printerName) · \(dur)", systemImage: "printer.fill")
+            } else {
+                Label("\(snapshot.printerName) · \(state.stateLabel)", systemImage: "printer.fill")
+            }
+        } else if snapshot.isOffline == true {
+            Label("\(snapshot.printerName) · Offline", systemImage: "wifi.slash")
+        } else if snapshot.queuePreheatStage != nil {
+            Label("\(snapshot.printerName) · Preheating", systemImage: "flame.fill")
+        } else {
+            Label("\(snapshot.printerName) · Idle", systemImage: "printer")
         }
     }
 }
@@ -565,6 +902,7 @@ struct PrintStatusWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
+        let ambientTint = entry.snapshots.first?.statusColor ?? WidgetPalette.accent
         Group {
             if let first = entry.snapshots.first {
                 switch family {
@@ -573,6 +911,17 @@ struct PrintStatusWidgetEntryView: View {
                         .widgetURL(first.deepLink)
                 case .systemLarge:
                     PrintStatusLargeView(snapshots: entry.snapshots, covers: entry.covers, capturedAt: entry.capturedAt, now: entry.date)
+                case .systemExtraLarge:
+                    PrintStatusExtraLargeView(snapshots: entry.snapshots, covers: entry.covers, capturedAt: entry.capturedAt, now: entry.date)
+                case .accessoryCircular:
+                    PrintStatusAccessoryCircularView(snapshot: first, now: entry.date)
+                        .widgetURL(first.deepLink)
+                case .accessoryRectangular:
+                    PrintStatusAccessoryRectangularView(snapshot: first, now: entry.date)
+                        .widgetURL(first.deepLink)
+                case .accessoryInline:
+                    PrintStatusAccessoryInlineView(snapshot: first, now: entry.date)
+                        .widgetURL(first.deepLink)
                 default:
                     PrintStatusMediumView(snapshot: first, cover: entry.covers[first.printerID], capturedAt: entry.capturedAt, now: entry.date)
                         .widgetURL(first.deepLink)
@@ -581,18 +930,24 @@ struct PrintStatusWidgetEntryView: View {
                 emptyState
             }
         }
-        .containerBackground(statusWidgetBG, for: .widget)
+        .containerBackground(for: .widget) {
+            if family == .accessoryCircular || family == .accessoryRectangular || family == .accessoryInline {
+                Color.clear
+            } else {
+                WidgetBackgroundView(ambientTint: ambientTint)
+            }
+        }
     }
 
     private var emptyState: some View {
         VStack(spacing: 8) {
             Image(systemName: "printer")
                 .font(.title2)
-                .foregroundStyle(Color.white.opacity(0.3))
+                .foregroundStyle(WidgetPalette.textTertiary)
             Text("Open NozzleCast to see your printers")
                 .font(.caption.weight(.semibold))
                 .multilineTextAlignment(.center)
-                .foregroundStyle(Color.white.opacity(0.75))
+                .foregroundStyle(WidgetPalette.textSecondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -609,7 +964,15 @@ struct PrintStatusWidget: Widget {
         }
         .configurationDisplayName("Print Status")
         .description("Your print's progress and time left, like the Live Activity.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .supportedFamilies([
+            .systemSmall,
+            .systemMedium,
+            .systemLarge,
+            .systemExtraLarge,
+            .accessoryCircular,
+            .accessoryRectangular,
+            .accessoryInline,
+        ])
     }
 }
 
@@ -630,51 +993,11 @@ struct PrintStatusWidget: Widget {
 #Preview("Print Status – Large", as: .systemLarge) {
     PrintStatusWidget()
 } timeline: {
+    PrintStatusEntry(date: .now, capturedAt: .now.addingTimeInterval(-240), snapshots: Array(PrintStatusProvider.mockSnapshots().prefix(2)))
+}
+
+#Preview("Print Status – Extra Large", as: .systemExtraLarge) {
+    PrintStatusWidget()
+} timeline: {
     PrintStatusEntry(date: .now, capturedAt: .now.addingTimeInterval(-240), snapshots: PrintStatusProvider.mockSnapshots())
-}
-
-#Preview("Print Status – Paused", as: .systemMedium) {
-    PrintStatusWidget()
-} timeline: {
-    PrintStatusEntry(date: .now, capturedAt: .now.addingTimeInterval(-240), snapshots: [pausedPrintStatusPreviewSnapshot()])
-}
-
-#Preview("Print Status – Idle", as: .systemMedium) {
-    PrintStatusWidget()
-} timeline: {
-    PrintStatusEntry(date: .now, capturedAt: .now.addingTimeInterval(-240), snapshots: [idlePrintStatusPreviewSnapshot()])
-}
-
-#Preview("Print Status – Large, one printer", as: .systemLarge) {
-    PrintStatusWidget()
-} timeline: {
-    PrintStatusEntry(date: .now, capturedAt: .now.addingTimeInterval(-240), snapshots: [PrintStatusProvider.mockSnapshots()[0]])
-}
-
-#Preview("Print Status – Empty", as: .systemSmall) {
-    PrintStatusWidget()
-} timeline: {
-    PrintStatusEntry(date: .now, capturedAt: nil, snapshots: [])
-}
-
-/// The first mock printer, paused with a warning. A copy, so the mock itself is untouched.
-private func pausedPrintStatusPreviewSnapshot() -> PrintStatusSnapshot {
-    var snapshot = PrintStatusProvider.mockSnapshots()[0]
-    snapshot.stateLabel = "Paused"
-    snapshot.issueSeverity = "warning"
-    snapshot.issueCount = 1
-    return snapshot
-}
-
-/// A printer that finished its last print 25 minutes ago and has nothing loaded.
-private func idlePrintStatusPreviewSnapshot() -> PrintStatusSnapshot {
-    PrintStatusSnapshot(
-        printerID: "mock-studio-h2c",
-        printerName: "Studio H2C",
-        stateLabel: "Idle",
-        isActive: false,
-        lastJobName: "Honeycomb_Organizer.3mf",
-        finishedAt: .now.addingTimeInterval(-25 * 60),
-        lastOutcome: .completed
-    )
 }

@@ -8,5 +8,8 @@ struct NozzleCastWidgetsBundle: WidgetBundle {
         AMSWidget()
         FilamentStockWidget()
         PrintStatusWidget()
+        ScanSpoolControl()
+        ChamberLightControl()
+        LiveCameraControl()
     }
 }

@@ -5,10 +5,16 @@ import CoreGraphics
 import ImageIO
 import NozzleCastShared
 
-/// The app's `NCColor.accent` (the barcode scanner's blue), which this target can't import.
-let accent = Color(hex: "#4F7FE0")
-/// `NCColor.accentLight`: the build edge and accent-coloured text.
-let accentLight = Color(hex: "#8FB4FF")
+/// v2.0 interactive accent (sky-cyan) matching `NCColor.accent`.
+let accent = WidgetPalette.accent
+/// `NCColor.accentLight`: accent-coloured text and highlights.
+let accentLight = WidgetPalette.accentLight
+/// Semantic live printing telemetry (emerald) matching `NCColor.statusPrinting`.
+let printingTint = WidgetPalette.statusPrinting
+/// Semantic warning/paused telemetry (amber) matching `NCColor.statusWarning`.
+let warningTint = WidgetPalette.statusWarning
+/// Semantic error telemetry (rose) matching `NCColor.statusError`.
+let errorTint = WidgetPalette.statusError
 
 /// Evaluates its content at init time; if construction throws the section renders as
 /// EmptyView so every other section in the widget can still appear.
@@ -33,9 +39,7 @@ struct CoverArt {
 }
 
 /// The sharp copy the app saved for this printer's job if there is one, else the small
-/// `coverImage` from the content-state (a relay-started activity can be showing before the app
-/// has woken to save it). Both are trimmed to the model and flattened onto one of
-/// `CoverImageProcessing`'s two backdrops.
+/// `coverImage` from the content-state.
 func coverArt(
     _ attributes: PrintActivityAttributes,
     _ state: PrintActivityAttributes.ContentState,
@@ -91,8 +95,7 @@ func coverArt(
     )
 }
 
-/// How much of the model has been printed: layers when the printer reports them (that's what
-/// physically exists on the plate), the overall percentage otherwise.
+/// How much of the model has been printed: layers when the printer reports them, overall % otherwise.
 func buildFraction(_ state: PrintActivityAttributes.ContentState) -> Double {
     if let current = state.currentLayer, let total = state.totalLayers, total > 0 {
         return min(max(Double(current) / Double(total), 0), 1)
@@ -100,27 +103,23 @@ func buildFraction(_ state: PrintActivityAttributes.ContentState) -> Double {
     return min(max(state.progress, 0), 1)
 }
 
+/// Semantic tint for a Live Activity content state.
+func semanticTint(for state: PrintActivityAttributes.ContentState) -> Color {
+    WidgetPalette.statusColor(stateLabel: state.stateLabel, issueSeverity: state.issueSeverity)
+}
+
 /// The sliced-plate cover, drawn greyed out and refilled in colour from the bottom up to the
-/// current layer — the print "building" in place. Deliberately the cover render only, never the
-/// live camera snapshot: the fill reads as the model rising only on a render of the finished
-/// model, and a camera frame already shows the partial print (so filling it would double-count).
-///
-/// The fill height only changes when a new content state arrives; ActivityKit animates that
-/// change (up to ~2s) but never runs an animation between updates, so the edge glides on each
-/// push and otherwise holds still.
+/// current layer.
 struct BuildUpThumbnail: View {
     var cover: CoverArt?
     var fraction: Double
     var width: CGFloat
     var height: CGFloat
     var cornerRadius: CGFloat
-    /// The greyed-out model refilling in colour, with its edge. Off for the Dynamic Island's
-    /// compact and minimal tiles: at ~22pt a mostly-grey model reads as an empty square, so those
-    /// show the model in full colour.
     var showsBuildUp = true
+    var edgeColor: Color = printingTint
+    var isOnDarkSurface = true
 
-    /// Room between the model and the tile's edge, as a share of the tile's shorter side: the
-    /// cover is trimmed to the model, so without it the model would touch the rounded corners.
     private static let insetRatio: CGFloat = 0.08
 
     var body: some View {
@@ -131,20 +130,23 @@ struct BuildUpThumbnail: View {
                 shape.fill(cover.backdrop)
                 model(cover)
             } else {
-                shape.fill(Color(hex: "#16181C"))
+                shape.fill(isOnDarkSurface ? Color.white.opacity(0.08) : WidgetPalette.surfaceSubtle)
                 Image(systemName: "printer.fill")
-                    .font(.system(size: min(width, height) * 0.45))
-                    .foregroundStyle(accent)
+                    .font(.system(size: min(width, height) * 0.44))
+                    .foregroundStyle(isOnDarkSurface ? Color(hex: "#38BDF8") : accent)
             }
         }
         .frame(width: width, height: height)
         .clipShape(shape)
+        .overlay(
+            shape.strokeBorder(
+                isOnDarkSurface ? Color.white.opacity(0.10) : WidgetPalette.divider,
+                lineWidth: 0.5
+            )
+        )
         .animation(.smooth(duration: 1.1), value: fraction)
     }
 
-    /// The cover fitted inside the tile (it's already trimmed, so cropping it would cut off the
-    /// model): greyed out, with the colour refilled from the bottom up to the print height and a
-    /// glowing edge on top. The fill follows the image, which is the model's own height.
     @ViewBuilder
     private func model(_ cover: CoverArt) -> some View {
         let inset = min(width, height) * Self.insetRatio
@@ -155,8 +157,6 @@ struct BuildUpThumbnail: View {
         let filled = modelHeight * (showsBuildUp ? fraction : 1)
 
         if !showsBuildUp {
-            // The widget's plain cover: grayscale and mask effects pull the image back into the
-            // Tinted/Clear accent group (a white silhouette on the light backdrop), so none here.
             cover.image
                 .resizable()
                 .interpolation(.high)
@@ -164,90 +164,92 @@ struct BuildUpThumbnail: View {
                 .frame(width: modelWidth, height: modelHeight)
         } else {
             ZStack(alignment: .bottom) {
-            // `.fullColor`: in a Tinted/Clear home screen the widget would otherwise flatten the
-            // cover to one accent colour, a blank square (no effect in the Live Activity).
-            cover.image
-                .resizable()
-                .interpolation(.high)
-                .widgetAccentedRenderingMode(.fullColor)
-                .frame(width: modelWidth, height: modelHeight)
-                .grayscale(1)
-                .opacity(cover.backdropIsLight ? 0.4 : 0.32)
-            cover.image
-                .resizable()
-                .interpolation(.high)
-                .widgetAccentedRenderingMode(.fullColor)
-                .frame(width: modelWidth, height: modelHeight)
-                .mask(alignment: .bottom) {
-                    Rectangle().frame(height: filled)
+                cover.image
+                    .resizable()
+                    .interpolation(.high)
+                    .widgetAccentedRenderingMode(.fullColor)
+                    .frame(width: modelWidth, height: modelHeight)
+                    .grayscale(1)
+                    .opacity(cover.backdropIsLight ? 0.4 : 0.32)
+                cover.image
+                    .resizable()
+                    .interpolation(.high)
+                    .widgetAccentedRenderingMode(.fullColor)
+                    .frame(width: modelWidth, height: modelHeight)
+                    .mask(alignment: .bottom) {
+                        Rectangle().frame(height: filled)
+                    }
+                if showsBuildUp, fraction > 0, fraction < 1 {
+                    Capsule()
+                        .fill(edgeColor)
+                        .frame(width: modelWidth + 4, height: 2)
+                        .shadow(color: edgeColor.opacity(0.85), radius: 4)
+                        .offset(y: -filled + 1)
                 }
-            if showsBuildUp, fraction > 0, fraction < 1 {
-                // The light accent disappears against the light backdrop, so the full one there.
-                Capsule()
-                    .fill(cover.backdropIsLight ? accent : accentLight)
-                    .frame(width: modelWidth + 4, height: 2)
-                    .shadow(color: accent.opacity(0.8), radius: 4)
-                    .offset(y: -filled + 1)
             }
-        }
-        .frame(width: modelWidth, height: modelHeight)
+            .frame(width: modelWidth, height: modelHeight)
         }
     }
 }
 
-/// A small colored count badge matching Bambuddy's own printer-card issue indicator — red for
-/// `issueSeverity == "error"` (Bambuddy's Fatal/Serious), yellow/orange for `"warning"`
-/// (Bambuddy's own Warning tier). `issueSeverity == nil` (including Bambuddy's Info tier, which
-/// is deliberately excluded upstream — see `PrintActivityAttributes.ContentState.issueSeverity`)
-/// renders nothing.
+/// Small colored count badge for qualifying HMS issues (error = rose, warning = amber).
+@MainActor
 @ViewBuilder
 func issueBadge(_ state: PrintActivityAttributes.ContentState) -> some View {
     if let severity = state.issueSeverity, let count = state.issueCount, count > 0 {
-        let color: Color = severity == "error" ? Color(hex: "#EF4444") : Color(hex: "#F97316")
+        let color: Color = severity == "error" ? Color(hex: "#F43F5E") : Color(hex: "#F59E0B")
         Text("\(count)")
             .font(.system(size: 9, weight: .bold))
             .foregroundStyle(.white)
-            .frame(minWidth: 14, minHeight: 14)
+            .frame(minWidth: 15, minHeight: 15)
             .background(Circle().fill(color))
-            .overlay(Circle().stroke(Color.black.opacity(0.4), lineWidth: 1))
+            .overlay(Circle().stroke(Color.black.opacity(0.35), lineWidth: 1))
+            .widgetAccentable()
     }
 }
 
 struct TelemetryChip: View {
     var icon: String
     var text: String
+    var isOnDarkSurface: Bool = true
 
     var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: icon).font(.system(size: 9, weight: .semibold))
-            Text(text).font(.system(size: 10, weight: .semibold))
+        HStack(spacing: 3.5) {
+            Image(systemName: icon).font(.system(size: 8.5, weight: .semibold))
+            Text(text).font(.system(size: 10, weight: .semibold)).monospacedDigit()
         }
-        .foregroundStyle(.white.opacity(0.8))
+        .foregroundStyle(isOnDarkSurface ? Color.white.opacity(0.84) : WidgetPalette.textSecondary)
         .padding(.horizontal, 7)
         .padding(.vertical, 3)
-        .background(Capsule().fill(Color.white.opacity(0.1)))
+        .background(
+            Capsule().fill(isOnDarkSurface ? Color.white.opacity(0.11) : WidgetPalette.surfaceSubtle)
+        )
+        .overlay(
+            Capsule().strokeBorder(
+                isOnDarkSurface ? Color.white.opacity(0.08) : WidgetPalette.divider,
+                lineWidth: 0.5
+            )
+        )
     }
 }
 
-/// Nozzle and bed only — the layer count has its own rolling counter beside the countdown.
+/// Nozzle and bed chips — adaptive for Home Screen widgets and dark for Live Activity surfaces.
 @ViewBuilder
-func temperatureChips(_ state: PrintActivityAttributes.ContentState) -> some View {
-    HStack(spacing: 6) {
+func temperatureChips(_ state: PrintActivityAttributes.ContentState, isOnDarkSurface: Bool = true) -> some View {
+    HStack(spacing: 5) {
         if let left = state.nozzleTempC, let right = state.rightNozzleTempC {
-            TelemetryChip(icon: "flame.fill", text: "L \(left)°")
-            TelemetryChip(icon: "flame.fill", text: "R \(right)°")
+            TelemetryChip(icon: "flame.fill", text: "L \(left)°", isOnDarkSurface: isOnDarkSurface)
+            TelemetryChip(icon: "flame.fill", text: "R \(right)°", isOnDarkSurface: isOnDarkSurface)
         } else if let nozzle = state.nozzleTempC {
-            TelemetryChip(icon: "flame.fill", text: "\(nozzle)°")
+            TelemetryChip(icon: "flame.fill", text: "\(nozzle)°", isOnDarkSurface: isOnDarkSurface)
         }
         if let bed = state.bedTempC {
-            TelemetryChip(icon: "square.stack", text: "\(bed)°")
+            TelemetryChip(icon: "square.stack", text: "\(bed)°", isOnDarkSurface: isOnDarkSurface)
         }
     }
 }
 
-/// The printer's actual last-reported progress — deliberately not locally interpolated from
-/// elapsed time. A time-based estimate drifts from the real percentage whenever print speed
-/// isn't perfectly linear (e.g. a slow first layer). Rolls to each new value on update.
+/// The printer's actual last-reported progress.
 struct LiveProgressText: View {
     var state: PrintActivityAttributes.ContentState
 
@@ -260,7 +262,7 @@ struct LiveProgressText: View {
     }
 }
 
-/// "82/128" beside a layers icon, the current layer rolling to each new value on update.
+/// "82/128" beside a layers icon, rolling to each new value on update.
 @ViewBuilder
 func layerCounter(_ state: PrintActivityAttributes.ContentState) -> some View {
     if let current = state.currentLayer, let total = state.totalLayers {
@@ -277,21 +279,18 @@ func layerCounter(_ state: PrintActivityAttributes.ContentState) -> some View {
 }
 
 /// The main app's bundle, two levels up from this extension's (`NozzleCast.app/PlugIns/…appex`).
-/// The app localizes `stateLabel` with its own string catalog, which this target doesn't carry.
 let appBundle: Bundle = {
     let url = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
     return Bundle(url: url) ?? .main
 }()
 
-/// States where the time remaining stops counting down. The relay and the notification extension
-/// send these in English; the app sends "Paused" localized (`JobPhase.liveActivityLabel`).
+/// States where the time remaining stops counting down.
 let stoppedStateLabels: Set<String> = [
-    "Paused", "Complete", "Failed", "Cancelled", "Stopped", "Disconnected",
+    "Paused", "Complete", "Failed", "Cancelled", "Stopped", "Disconnected", "Offline",
     String(localized: "Paused", bundle: appBundle, comment: "Live Activity status"),
 ]
 
-/// The end date to count down to, or nil when a ticking countdown would lie — paused (the
-/// printer's estimate stops moving but a timer wouldn't), finished, or no estimate at all.
+/// The end date to count down to, or nil when a ticking countdown would lie.
 func countdownEnd(_ state: PrintActivityAttributes.ContentState, at referenceDate: Date = .now) -> Date? {
     guard let end = state.estimatedEndAt,
           end > referenceDate,
@@ -302,20 +301,7 @@ func countdownEnd(_ state: PrintActivityAttributes.ContentState, at referenceDat
     return end
 }
 
-/// Time remaining, ticking every second on-device between pushes — `Text(timerInterval:)` is one
-/// of the few primitives a Live Activity keeps re-rendering without a new content state. Falls
-/// back to the state label ("Paused", "Complete") whenever counting down would be wrong.
-///
-/// While the Lock Screen is dimmed (`isLuminanceReduced`) iOS stops per-second refreshes and draws
-/// a seconds timer as "1:15:--", so there it counts in whole minutes instead ("1:15").
-///
-/// `compact` (the Dynamic Island's compact trailing slot) keeps the text short. iOS narrows that
-/// slot when a second app's Live Activity is running, and an h:mm:ss timer clipped to "3:25:"
-/// (issue #110): timer text doesn't honour `minimumScaleFactor`. With a phone call in the island
-/// the slot leaves ours about 20 pt, which clipped even the last hour's m:ss timer to "2:5". So it
-/// never ticks: "3h 25m", "25m", "1m", which can shrink to fit and change on each push (a print
-/// pushes every percent or so). A timer can't tick as short text: with fewer fields or minute
-/// precision it spells the time out ("1 hour, 11 minutes").
+/// Time remaining, ticking on-device between pushes.
 struct Countdown: View {
     var state: PrintActivityAttributes.ContentState
     var compact = false
@@ -324,10 +310,9 @@ struct Countdown: View {
 
     var body: some View {
         if let end = countdownEnd(state, at: referenceDate), compact {
-            // Whole minutes, rounded up so the last minute reads "1m" rather than "0m".
-            let minutes = (end.timeIntervalSince(referenceDate) / 60).rounded(.up)
+            let minutes = max(1, Int((end.timeIntervalSince(referenceDate) / 60).rounded(.up)))
             Text(
-                Duration.seconds(minutes * 60)
+                Duration.seconds(Double(minutes) * 60)
                     .formatted(.units(allowed: [.hours, .minutes], width: .narrow))
             )
             .monospacedDigit()
@@ -352,11 +337,11 @@ struct Countdown: View {
     }
 }
 
-/// The job name, swapped for Bambuddy's stage detail ("Heating chamber") while there is one —
-/// it pushes in from below on the update that sets it and back out on the one that clears it.
+/// The job name, swapped for Bambuddy's stage detail while there is one.
 struct JobSubtitle: View {
     var state: PrintActivityAttributes.ContentState
     var font: Font
+    var isOnDarkSurface: Bool = true
 
     var body: some View {
         let isStage = state.stageDetail != nil
@@ -364,7 +349,11 @@ struct JobSubtitle: View {
             Text(text)
                 .font(font)
                 .fontWeight(isStage ? .semibold : .regular)
-                .foregroundStyle(isStage ? accentLight : .white.opacity(0.7))
+                .foregroundStyle(
+                    isStage
+                        ? (isOnDarkSurface ? Color(hex: "#7DD3FC") : accentLight)
+                        : (isOnDarkSurface ? Color.white.opacity(0.72) : WidgetPalette.textSecondary)
+                )
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .id(text)
@@ -374,12 +363,13 @@ struct JobSubtitle: View {
     }
 }
 
-/// Progress as 20 segments, each filling in on the update that crosses it. Still the printer's
-/// own reported percentage — see `LiveProgressText`.
+/// Progress as 20 segments, tinted semantically (emerald printing, amber paused, rose error).
 struct SegmentedProgress: View {
     var progress: Double
     var height: CGFloat
     var spacing: CGFloat
+    var fillColor: Color = Color(hex: "#10B981")
+    var trackColor: Color = Color.white.opacity(0.14)
 
     private static let segmentCount = 20
 
@@ -388,20 +378,25 @@ struct SegmentedProgress: View {
         HStack(spacing: spacing) {
             ForEach(0..<Self.segmentCount, id: \.self) { index in
                 RoundedRectangle(cornerRadius: 2, style: .continuous)
-                    .fill(index < filled ? accent : Color.white.opacity(0.13))
+                    .fill(index < filled ? fillColor : trackColor)
                     .frame(height: height)
             }
         }
+        .widgetAccentable()
         .animation(.easeInOut(duration: 0.6), value: filled)
     }
 }
 
 extension Color {
-    init(hex: String) {
-        var s = hex.trimmingCharacters(in: .whitespacesAndNewlines)
-        s.removeAll { $0 == "#" }
+    nonisolated init(hex: String) {
+        var s = hex.trimmingCharacters(in: .alphanumerics.inverted)
+        if s.count == 6 { s = "FF" + s }
         var v: UInt64 = 0
         Scanner(string: s).scanHexInt64(&v)
-        self.init(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
+        let a = Double((v >> 24) & 0xFF) / 255
+        let r = Double((v >> 16) & 0xFF) / 255
+        let g = Double((v >> 8) & 0xFF) / 255
+        let b = Double(v & 0xFF) / 255
+        self.init(.sRGB, red: r, green: g, blue: b, opacity: a)
     }
 }

@@ -61,6 +61,19 @@ struct RootView: View {
                 store.pendingDeepLinkPrintRecordID = nil
             }
         }
+        .onChange(of: store.pendingDeepLinkTab) { _, tab in
+            if let tab {
+                showScanner = false
+                selectedTab = tab
+                store.pendingDeepLinkTab = nil
+            }
+        }
+        .onChange(of: store.pendingOpenScanner) { _, shouldOpen in
+            if shouldOpen {
+                showScanner = true
+                store.pendingOpenScanner = false
+            }
+        }
         .alert(
             Text("Couldn't Complete That", comment: "Alert title when a printer/inventory action fails"),
             isPresented: Binding(

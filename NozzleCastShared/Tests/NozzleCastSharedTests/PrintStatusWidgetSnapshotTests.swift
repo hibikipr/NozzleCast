@@ -225,4 +225,97 @@ struct PrintStatusWidgetSnapshotTests {
         #expect(PrintStatusSnapshot.pick([], printerID: "anything", now: Self.now) == nil)
         #expect(PrintStatusSnapshot.pick([], printerID: nil, now: Self.now) == nil)
     }
+
+    // MARK: - v2.0 Widget Fields, Preheat & Offline Ranking
+
+    @Test func extendedPrintStatusFieldsRoundTripAndLegacyJSONDefaults() throws {
+        let rich = PrintStatusSnapshot(
+            printerID: "studioh2c",
+            printerName: "Studio H2C",
+            stateLabel: "Printing",
+            isActive: true,
+            progress: 0.5,
+            queuePreheatStage: "soak",
+            bambuddyPrinterID: 7,
+            isOffline: false,
+            lightOn: true,
+            lacksDeveloperMode: true
+        )
+        let decoded = try JSONDecoder().decode(PrintStatusSnapshot.self, from: JSONEncoder().encode(rich))
+        #expect(decoded.bambuddyPrinterID == 7)
+        #expect(decoded.isOffline == false)
+        #expect(decoded.lightOn == true)
+        #expect(decoded.lacksDeveloperMode == true)
+        #expect(decoded.queuePreheatStage == "soak")
+
+        let legacyJSON = Data(#"{"printerID":"old","printerName":"Old P1S"}"#.utf8)
+        let legacyDecoded = try JSONDecoder().decode(PrintStatusSnapshot.self, from: legacyJSON)
+        #expect(legacyDecoded.bambuddyPrinterID == nil)
+        #expect(legacyDecoded.isOffline == nil)
+        #expect(legacyDecoded.lightOn == nil)
+        #expect(legacyDecoded.lacksDeveloperMode == nil)
+    }
+
+    @Test func preheatingRanksAheadOfIdleAndOfflineRanksLast() {
+        let active = snapshot("active", name: "D", active: true, estimatedEndAt: Self.now.addingTimeInterval(600))
+        let paused = snapshot("paused", name: "C", active: true, estimatedEndAt: nil)
+        let preheating = PrintStatusSnapshot(
+            printerID: "preheat",
+            printerName: "B",
+            isActive: false,
+            queuePreheatStage: "preheat"
+        )
+        let idle = snapshot("idle", name: "A", finishedAt: Self.now.addingTimeInterval(-30))
+        let offline = PrintStatusSnapshot(
+            printerID: "offline",
+            printerName: "E",
+            isActive: false,
+            finishedAt: Self.now.addingTimeInterval(-10),
+            isOffline: true
+        )
+
+        let ranked = PrintStatusSnapshot.ranked([offline, idle, preheating, paused, active], now: Self.now)
+        #expect(ranked.map(\.printerID) == ["active", "paused", "preheat", "idle", "offline"])
+    }
+
+    // MARK: - AMSWidgetStore & SwatchContrast
+
+    @Test func amsSnapshotDecodesWithoutPrinterIDAndResolvesNormalizedID() throws {
+        let legacyJSON = Data(#"{"printerName":"Studio H2C","stateLabel":"Printing","isPrinting":true,"amsUnits":[]}"#.utf8)
+        let decoded = try JSONDecoder().decode(PrinterAMSSnapshot.self, from: legacyJSON)
+        #expect(decoded.printerID == nil)
+        #expect(decoded.resolvedPrinterID == "studioh2c")
+
+        let suiteName = "AMSWidgetStoreTests-\(UUID())"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        AMSWidgetStore.defaultsOverride = defaults
+        defer {
+            AMSWidgetStore.defaultsOverride = nil
+            defaults.removePersistentDomain(forName: suiteName)
+        }
+        let saved = [
+            PrinterAMSSnapshot(
+                printerID: "studioh2c",
+                printerName: "Studio H2C",
+                stateLabel: "Printing",
+                isPrinting: true,
+                amsUnits: [
+                    AMSUnitSnapshot(displayName: "AMS 3P", isRack: true, trays: [
+                        AMSTraySnapshot(colorHex: "#141414", materialLabel: "PLA")
+                    ])
+                ]
+            )
+        ]
+        AMSWidgetStore.save(saved)
+        #expect(AMSWidgetStore.load() == saved)
+        #expect(AMSWidgetStore.lastSavedAt != nil)
+    }
+
+    @Test func swatchContrastRelativeLuminanceMatchesExtremes() {
+        let black = SwatchContrast.relativeLuminance(hex: "#141414")
+        let white = SwatchContrast.relativeLuminance(hex: "#FFFFFF")
+        #expect(black != nil && black! < 0.16)
+        #expect(white != nil && white! > 0.80)
+        #expect(SwatchContrast.relativeLuminance(hex: nil) == nil)
+    }
 }

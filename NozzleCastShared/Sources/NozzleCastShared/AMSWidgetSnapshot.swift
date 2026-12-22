@@ -1,6 +1,6 @@
 import Foundation
 
-public struct AMSTraySnapshot: Codable, Sendable {
+public struct AMSTraySnapshot: Codable, Sendable, Equatable {
     public var colorHex: String?
     public var colorAlpha: Double
     public var extraColorHexes: [String]
@@ -48,7 +48,7 @@ public struct AMSTraySnapshot: Codable, Sendable {
     public var isEmpty: Bool { colorHex == nil && materialLabel == nil }
 }
 
-public struct AMSUnitSnapshot: Codable, Sendable {
+public struct AMSUnitSnapshot: Codable, Sendable, Equatable {
     public var displayName: String
     /// Mirrors `AMSUnit.isHT` — Bambu's high-temperature unit is tagged and styled separately
     /// from numbered AMS units rather than counted alongside them.
@@ -80,17 +80,39 @@ public struct AMSUnitSnapshot: Codable, Sendable {
     }
 }
 
-public struct PrinterAMSSnapshot: Codable, Sendable {
+public struct PrinterAMSSnapshot: Codable, Sendable, Equatable {
+    /// Stable normalized printer key matching `PrintActivityAttributes.normalizedID`. Optional so
+    /// snapshots cached by earlier builds continue to decode cleanly.
+    public var printerID: String?
     public var printerName: String
     public var stateLabel: String
     public var isPrinting: Bool
     public var amsUnits: [AMSUnitSnapshot]
 
-    public init(printerName: String, stateLabel: String, isPrinting: Bool, amsUnits: [AMSUnitSnapshot]) {
+    public init(printerID: String? = nil, printerName: String, stateLabel: String, isPrinting: Bool, amsUnits: [AMSUnitSnapshot]) {
+        self.printerID = printerID
         self.printerName = printerName
         self.stateLabel = stateLabel
         self.isPrinting = isPrinting
         self.amsUnits = amsUnits
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        printerID = try c.decodeIfPresent(String.self, forKey: .printerID)
+        printerName = try c.decode(String.self, forKey: .printerName)
+        stateLabel = try c.decodeIfPresent(String.self, forKey: .stateLabel) ?? ""
+        isPrinting = try c.decodeIfPresent(Bool.self, forKey: .isPrinting) ?? false
+        amsUnits = try c.decodeIfPresent([AMSUnitSnapshot].self, forKey: .amsUnits) ?? []
+    }
+
+    public var resolvedPrinterID: String {
+        printerID ?? Self.normalizedID(printerName)
+    }
+
+    /// Pure Foundation equivalent of `PrintActivityAttributes.normalizedID` so this works on macOS too.
+    public static func normalizedID(_ printerName: String) -> String {
+        printerName.lowercased().filter { $0.isLetter || $0.isNumber }
     }
 }
 
@@ -99,7 +121,12 @@ public enum AMSWidgetStore {
     private static let key = "amsWidgetSnapshot"
     private static let savedAtKey = "amsWidgetSnapshotSavedAt"
 
-    private static var defaults: UserDefaults? { UserDefaults(suiteName: appGroup) }
+    /// Tests on macOS have no App Group, so they inject a plain `UserDefaults` here.
+    nonisolated(unsafe) static var defaultsOverride: UserDefaults?
+
+    private static var defaults: UserDefaults? {
+        defaultsOverride ?? UserDefaults(suiteName: appGroup)
+    }
 
     public static func save(_ snapshots: [PrinterAMSSnapshot]) {
         guard let data = try? JSONEncoder().encode(snapshots) else { return }

@@ -67,6 +67,13 @@ public enum SwatchContrast {
         return againstBlack >= againstWhite ? .dark : .light
     }
 
+    /// Relative sRGB luminance in `0...1` matching `DesignSystem.swift` (`0.299*r + 0.587*g + 0.114*b`).
+    /// Used by both the app and widgets to decide when a filament bar needs a crisp hairline outline.
+    public static func relativeLuminance(hex: String?) -> Double? {
+        guard let c = components(from: hex) else { return nil }
+        return 0.299 * c.r + 0.587 * c.g + 0.114 * c.b
+    }
+
     private static func linear(_ channel: Double) -> Double {
         channel <= 0.03928 ? channel / 12.92 : pow((channel + 0.055) / 1.055, 2.4)
     }

@@ -2,14 +2,10 @@ import WidgetKit
 import SwiftUI
 import NozzleCastShared
 
-/// "Will this spool last?": each AMS slot with its colour name and what's left, a bar that turns
-/// orange below the spool's low-stock level, and a count of low spools. Same data, timeline and
-/// printer choice as the AMS Colors widget (`AMSProvider`), drawn for stock instead of colour.
-/// A slot without an inventory spool shows its material only.
+private let inventoryDeepLink = URL(string: "nozzlecast://inventory")!
 
 // MARK: - Pieces
 
-/// "720g", or nil when the slot has no inventory spool.
 private func grams(_ tray: AMSTraySnapshot) -> String? {
     tray.remainingGrams.map { "\($0)g" }
 }
@@ -22,25 +18,48 @@ private func spokenStock(_ tray: AMSTraySnapshot) -> String {
     return parts.joined(separator: ", ")
 }
 
-/// Small: a ring per slot that empties as the spool does, the spool's colour inside.
+/// True filament color for non-low bars/rings; amber warning when low.
+private func stockBarColor(_ tray: AMSTraySnapshot) -> Color {
+    if tray.isLow == true { return WidgetPalette.statusWarning }
+    if let hex = tray.colorHex { return Color(hex: hex) }
+    return WidgetPalette.accent
+}
+
+/// Small: a ring per slot tinted with the spool's true color (amber when low).
 private struct StockRing: View {
     let tray: AMSTraySnapshot
     let size: CGFloat
+    var renderedImage: CGImage? = nil
+
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
+        let outline = tray.isLow == true ? nil : WidgetPalette.barOutlineColor(hex: tray.colorHex, colorScheme: colorScheme)
+        let track = tray.isLow == true ? WidgetPalette.track : WidgetPalette.trackColor(forHex: tray.colorHex, colorScheme: colorScheme)
+        let fill = stockBarColor(tray)
+
         VStack(spacing: 2) {
             ZStack {
                 if tray.isEmpty {
-                    Circle().stroke(Color.white.opacity(0.2), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+                    Circle()
+                        .stroke(WidgetPalette.textTertiary.opacity(0.5), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
                 } else {
-                    Circle().stroke(Color.white.opacity(0.1), lineWidth: 4)
+                    Circle().stroke(track, lineWidth: 4)
                     if let fraction = tray.remainingFraction {
+                        let clamped = min(max(fraction, 0.02), 1)
+                        if let outline {
+                            Circle()
+                                .trim(from: 0, to: clamped)
+                                .stroke(outline, style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                        }
                         Circle()
-                            .trim(from: 0, to: max(fraction, 0.02))
-                            .stroke(tray.isLow == true ? lowStockOrange : accentBlue, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                            .trim(from: 0, to: clamped)
+                            .stroke(fill, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                             .rotationEffect(.degrees(-90))
+                            .widgetAccentable(tray.isLow == true)
                     }
-                    SlotSwatch(tray: tray, shape: Circle())
+                    SlotSwatch(tray: tray, shape: Circle(), renderedImage: renderedImage)
                         .padding(6)
                 }
             }
@@ -48,7 +67,7 @@ private struct StockRing: View {
             Text(tray.isEmpty ? String(localized: "Empty") : (grams(tray) ?? MaterialLabel.short(tray.materialLabel) ?? "—"))
                 .font(.system(size: 9.5, weight: .bold))
                 .monospacedDigit()
-                .foregroundStyle(tray.isLow == true ? lowStockOrange : Color.white.opacity(0.6))
+                .foregroundStyle(tray.isLow == true ? WidgetPalette.statusWarning : WidgetPalette.textSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
         }
@@ -57,45 +76,82 @@ private struct StockRing: View {
     }
 }
 
-/// Medium and large: swatch, "PLA Sunset Orange", the bar, grams.
+/// Medium and large: proportional swatch, label, true-color bar with outline, and non-clipping grams.
 private struct StockRow: View {
     let tray: AMSTraySnapshot
+    var renderedImage: CGImage? = nil
+
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        HStack(spacing: 8) {
-            SlotSwatch(tray: tray, shape: RoundedRectangle(cornerRadius: 5, style: .continuous))
+        let outline = tray.isLow == true ? nil : WidgetPalette.barOutlineColor(hex: tray.colorHex, colorScheme: colorScheme)
+        let track = tray.isLow == true ? WidgetPalette.track : WidgetPalette.trackColor(forHex: tray.colorHex, colorScheme: colorScheme)
+        let fill = stockBarColor(tray)
+
+        GeometryReader { rowProxy in
+            let available = max(0, rowProxy.size.width - 26)
+            let labelWidth = min(132, max(78, available * 0.44))
+
+            HStack(spacing: 8) {
+                SlotSwatch(
+                    tray: tray,
+                    shape: RoundedRectangle(cornerRadius: 5, style: .continuous),
+                    renderedImage: renderedImage
+                )
                 .frame(width: 18, height: 18)
-            if tray.isEmpty {
-                Text("Empty slot")
-                    .font(.caption2.italic())
-                    .foregroundStyle(Color.white.opacity(0.4))
-                Spacer(minLength: 0)
-            } else {
-                let material = Text(MaterialLabel.short(tray.materialLabel) ?? "—").fontWeight(.semibold).foregroundColor(.white)
-                let colorName = Text(tray.colorName.map { " " + $0 } ?? "").foregroundColor(Color.white.opacity(0.45))
-                Text("\(material)\(colorName)")
-                    .font(.caption2)
-                    .lineLimit(1)
-                    .frame(width: 128, alignment: .leading)
-                if let fraction = tray.remainingFraction {
-                    GeometryReader { proxy in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Color.white.opacity(0.1))
-                            Capsule()
-                                .fill(tray.isLow == true ? lowStockOrange : accentBlue)
-                                .frame(width: max(proxy.size.width * fraction, 3))
-                        }
-                    }
-                    .frame(height: 5)
-                    Text(grams(tray) ?? "")
-                        .font(.caption2.weight(tray.isLow == true ? .bold : .regular))
-                        .monospacedDigit()
-                        .foregroundStyle(tray.isLow == true ? lowStockOrange : Color.white.opacity(0.6))
-                        .frame(width: 42, alignment: .trailing)
-                } else {
+
+                if tray.isEmpty {
+                    Text("Empty slot")
+                        .font(.caption2.italic())
+                        .foregroundStyle(WidgetPalette.textTertiary)
                     Spacer(minLength: 0)
+                } else {
+                    let material = Text(MaterialLabel.short(tray.materialLabel) ?? "—")
+                        .fontWeight(.semibold)
+                        .foregroundColor(WidgetPalette.textPrimary)
+                    let colorName = Text(tray.colorName.map { " " + $0 } ?? "")
+                        .foregroundColor(WidgetPalette.textSecondary)
+                    Text("\(material)\(colorName)")
+                        .font(.caption2)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .frame(width: labelWidth, alignment: .leading)
+
+                    if let fraction = tray.remainingFraction {
+                        let clamped = min(max(fraction, 0), 1)
+                        GeometryReader { barProxy in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(track)
+                                if clamped > 0 {
+                                    let barWidth = max(barProxy.size.width * clamped, 4)
+                                    Capsule()
+                                        .fill(fill)
+                                        .frame(width: barWidth)
+                                        .overlay {
+                                            if let outline {
+                                                Capsule().strokeBorder(outline, lineWidth: 0.75)
+                                            }
+                                        }
+                                        .widgetAccentable(tray.isLow == true)
+                                }
+                            }
+                        }
+                        .frame(minWidth: 36, maxWidth: .infinity)
+                        .frame(height: 5.5)
+
+                        Text(grams(tray) ?? "")
+                            .font(.caption2.weight(tray.isLow == true ? .bold : .medium))
+                            .monospacedDigit()
+                            .foregroundStyle(tray.isLow == true ? WidgetPalette.statusWarning : WidgetPalette.textSecondary)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .frame(minWidth: 36, alignment: .trailing)
+                    } else {
+                        Spacer(minLength: 0)
+                    }
                 }
             }
+            .frame(height: 22)
         }
         .frame(height: 22)
         .accessibilityElement(children: .ignore)
@@ -110,10 +166,12 @@ private struct LowBadge: View {
         if count > 0 {
             Text("\(count) low")
                 .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(lowStockOrange)
+                .foregroundStyle(WidgetPalette.statusWarning)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 2)
-                .background(lowStockOrange.opacity(0.15), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .background(WidgetPalette.statusWarning.opacity(0.16), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(WidgetPalette.statusWarning.opacity(0.32), lineWidth: 0.5))
+                .widgetAccentable()
         }
     }
 }
@@ -122,14 +180,13 @@ private struct LowBadge: View {
 
 private struct StockSmallView: View {
     let printer: PrinterAMSSnapshot
+    let swatches: [String: CGImage]
 
     var body: some View {
         let slots = printer.slots
         let columns = slots.count <= 4 ? 2 : 3
         let lowCount = slots.reduce(0) { $0 + ($1.tray.isLow == true ? 1 : 0) }
 
-        // The small canvas differs by device (an iPad mini's is shorter than an iPhone's), so try
-        // the roomy layout first and fall back to smaller rings rather than clip the labels.
         ViewThatFits(in: .vertical) {
             content(slots: slots, columns: columns, lowCount: lowCount, ring: columns == 2 ? 44 : 30, gap: 8)
             content(slots: slots, columns: columns, lowCount: lowCount, ring: columns == 2 ? 34 : 26, gap: 4)
@@ -143,7 +200,7 @@ private struct StockSmallView: View {
             HStack {
                 Text(printer.printerName)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(WidgetPalette.textPrimary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Spacer(minLength: 4)
@@ -151,17 +208,16 @@ private struct StockSmallView: View {
             }
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: gap) {
                 ForEach(slots) { slot in
-                    StockRing(tray: slot.tray, size: ring)
+                    StockRing(tray: slot.tray, size: ring, renderedImage: swatches[slot.tray.swatchCacheKey])
                 }
             }
         }
     }
 }
 
-/// Up to `rowLimit` rows across the printers (each printer's name counts as one), then
-/// "+N more slots".
 private struct StockList: View {
     let printers: [PrinterAMSSnapshot]
+    let swatches: [String: CGImage]
     let rowLimit: Int
     var showsPrinterNames: Bool
 
@@ -187,15 +243,22 @@ private struct StockList: View {
         VStack(alignment: .leading, spacing: 4) {
             ForEach(Array(result.items.enumerated()), id: \.offset) { index, entry in
                 if showsPrinterNames {
-                    if index > 0 { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1).padding(.vertical, 2) }
-                    PrinterHeader(printer: entry.printer, trailing: nil)
+                    if index > 0 {
+                        Rectangle().fill(WidgetPalette.divider).frame(height: 1).padding(.vertical, 2)
+                    }
+                    Link(destination: entry.printer.deepLink) {
+                        PrinterHeader(printer: entry.printer, trailing: nil)
+                    }
+                    .buttonStyle(.plain)
                 }
-                ForEach(entry.slots) { slot in StockRow(tray: slot.tray) }
+                ForEach(entry.slots) { slot in
+                    StockRow(tray: slot.tray, renderedImage: swatches[slot.tray.swatchCacheKey])
+                }
             }
             if result.hidden > 0 {
                 Text("+^[\(result.hidden) more slot](inflect: true)", comment: "Filament Stock widget: slots that didn't fit")
                     .font(.caption2)
-                    .foregroundStyle(Color.white.opacity(0.4))
+                    .foregroundStyle(WidgetPalette.textTertiary)
             }
         }
     }
@@ -203,10 +266,11 @@ private struct StockList: View {
 
 private struct StockMediumView: View {
     let printer: PrinterAMSSnapshot
+    let swatches: [String: CGImage]
     let capturedAt: Date?
+    let now: Date
 
     var body: some View {
-        // On a shorter canvas (iPad mini) the staleness stamp is the first thing to go.
         ViewThatFits(in: .vertical) {
             content(showsStamp: true)
             content(showsStamp: false)
@@ -220,20 +284,29 @@ private struct StockMediumView: View {
                 PrinterHeader(printer: printer, trailing: nil)
                 LowBadge(count: printer.lowCount)
             }
-            StockList(printers: [printer], rowLimit: 4, showsPrinterNames: false)
+            StockList(printers: [printer], swatches: swatches, rowLimit: 4, showsPrinterNames: false)
             Spacer(minLength: 0)
-            if showsStamp { StaleStamp(capturedAt: capturedAt, compact: true) }
+            if showsStamp {
+                HStack {
+                    StatusStamp(capturedAt: capturedAt, now: now)
+                    Spacer()
+                    Button(intent: RefreshWidgetsIntent()) {
+                        WidgetIconActionPill(systemName: "arrow.clockwise", size: 20)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
         }
     }
 }
 
 private struct StockLargeView: View {
     let printers: [PrinterAMSSnapshot]
+    let swatches: [String: CGImage]
     let capturedAt: Date?
+    let now: Date
 
     var body: some View {
-        // An iPad mini's large canvas is shorter than an iPhone's: show fewer rows, then drop the
-        // staleness stamp, instead of letting WidgetKit clip the top and bottom.
         ViewThatFits(in: .vertical) {
             content(rowLimit: 11, showsStamp: true)
             content(rowLimit: 9, showsStamp: true)
@@ -249,18 +322,68 @@ private struct StockLargeView: View {
                 Text("FILAMENT IN AMS")
                     .font(.caption2.weight(.semibold))
                     .tracking(0.5)
-                    .foregroundStyle(Color.white.opacity(0.4))
+                    .foregroundStyle(WidgetPalette.textTertiary)
                 Spacer()
                 LowBadge(count: printers.reduce(0) { $0 + $1.lowCount })
             }
-            StockList(printers: printers, rowLimit: rowLimit, showsPrinterNames: true)
+            StockList(printers: printers, swatches: swatches, rowLimit: rowLimit, showsPrinterNames: true)
             Spacer(minLength: 0)
             if showsStamp {
-                HStack {
+                HStack(spacing: 6) {
                     Spacer()
-                    StaleStamp(capturedAt: capturedAt)
+                    StatusStamp(capturedAt: capturedAt, now: now, includePrefix: true)
+                    Button(intent: RefreshWidgetsIntent()) {
+                        WidgetIconActionPill(systemName: "arrow.clockwise", size: 22)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
+        }
+    }
+}
+
+// MARK: - Lock Screen Accessories
+
+private struct StockAccessoryCircularView: View {
+    let printers: [PrinterAMSSnapshot]
+
+    var body: some View {
+        let lowCount = printers.reduce(0) { $0 + $1.lowCount }
+        let loaded = printers.reduce(0) { $0 + $1.loadedCount }
+        let total = max(1, printers.reduce(0) { $0 + $1.slotCount })
+
+        if lowCount > 0 {
+            Gauge(value: Double(min(lowCount, total)), in: 0...Double(total)) {
+                Image(systemName: "exclamationmark.triangle.fill")
+            } currentValueLabel: {
+                Text("\(lowCount)")
+                    .font(.system(size: 16, weight: .bold))
+                    .monospacedDigit()
+            }
+            .gaugeStyle(.accessoryCircular)
+            .widgetAccentable()
+        } else {
+            Gauge(value: Double(loaded), in: 0...Double(total)) {
+                Image(systemName: "circle.grid.cross")
+            } currentValueLabel: {
+                Text("\(loaded)")
+                    .font(.system(size: 15, weight: .bold))
+                    .monospacedDigit()
+            }
+            .gaugeStyle(.accessoryCircular)
+        }
+    }
+}
+
+private struct StockAccessoryInlineView: View {
+    let printers: [PrinterAMSSnapshot]
+
+    var body: some View {
+        let lowCount = printers.reduce(0) { $0 + $1.lowCount }
+        if lowCount > 0 {
+            Label("\(lowCount) low spool\(lowCount == 1 ? "" : "s")", systemImage: "exclamationmark.triangle.fill")
+        } else {
+            Label("All spools stocked", systemImage: "circle.grid.cross.fill")
         }
     }
 }
@@ -271,7 +394,6 @@ struct FilamentStockEntryView: View {
     var entry: AMSEntry
     @Environment(\.widgetFamily) private var family
 
-    /// Printers with low spools first, then printing ones.
     private var ordered: [PrinterAMSSnapshot] {
         entry.printers
             .map { (printer: $0, hasLow: $0.hasLowStock) }
@@ -283,28 +405,47 @@ struct FilamentStockEntryView: View {
     }
 
     var body: some View {
+        let hasLow = ordered.contains(where: \.hasLowStock)
+        let targetURL = (family == .systemSmall || family == .systemMedium)
+            ? (ordered.first?.deepLink ?? inventoryDeepLink)
+            : inventoryDeepLink
+        let isAccessory = family == .accessoryCircular || family == .accessoryInline
+
         Group {
             if let first = ordered.first {
                 switch family {
-                case .systemSmall: StockSmallView(printer: first)
-                case .systemLarge: StockLargeView(printers: ordered, capturedAt: entry.capturedAt)
-                default: StockMediumView(printer: first, capturedAt: entry.capturedAt)
+                case .systemSmall:
+                    StockSmallView(printer: first, swatches: entry.swatches)
+                case .systemLarge:
+                    StockLargeView(printers: ordered, swatches: entry.swatches, capturedAt: entry.capturedAt, now: entry.date)
+                case .accessoryCircular:
+                    StockAccessoryCircularView(printers: ordered)
+                case .accessoryInline:
+                    StockAccessoryInlineView(printers: ordered)
+                default:
+                    StockMediumView(printer: first, swatches: entry.swatches, capturedAt: entry.capturedAt, now: entry.date)
                 }
             } else {
                 VStack(spacing: 8) {
                     Image(systemName: "printer")
                         .font(.title2)
-                        .foregroundStyle(Color.white.opacity(0.3))
+                        .foregroundStyle(WidgetPalette.textTertiary)
                     Text("Open NozzleCast to see your filament")
                         .font(.caption.weight(.semibold))
                         .multilineTextAlignment(.center)
-                        .foregroundStyle(Color.white.opacity(0.75))
+                        .foregroundStyle(WidgetPalette.textSecondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .containerBackground(widgetBG, for: .widget)
-        .widgetURL(amsDeepLink)
+        .containerBackground(for: .widget) {
+            if isAccessory {
+                Color.clear
+            } else {
+                WidgetBackgroundView(ambientTint: hasLow ? WidgetPalette.statusWarning : WidgetPalette.accent)
+            }
+        }
+        .widgetURL(targetURL)
     }
 }
 
@@ -317,7 +458,13 @@ struct FilamentStockWidget: Widget {
         }
         .configurationDisplayName("Filament Stock")
         .description("What's left on each spool in your AMS, and which are running low.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .supportedFamilies([
+            .systemSmall,
+            .systemMedium,
+            .systemLarge,
+            .accessoryCircular,
+            .accessoryInline,
+        ])
     }
 }
 

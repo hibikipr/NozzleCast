@@ -1,33 +1,46 @@
 # NozzleCastWidgets (Widget Extension)
 
-Hosts the Live Activity's UI (Dynamic Island + Lock Screen card) and the AMS Colors home-screen
-widget.
+Hosts the Live Activity (Dynamic Island, Lock Screen, Apple Watch Smart Stack), Home Screen & Lock
+Screen widgets, iPad Extra Large fleet widgets, and Control Center / Action Button controls.
 
 ## Layout
 
-- **`NozzleCastWidgetsBundle.swift`** — the extension's `@main` entry point.
-- **`PrintActivityWidget.swift`** — the Live Activity layout: the sliced-plate cover render (never
-  the live camera snapshot; the sharp copy the app saved in `LiveActivityCoverStore`, else the
-  content-state's small `coverImage`) greyed out and refilled in colour from the bottom up to the
-  current layer, a time-remaining countdown (`Text(timerInterval:)`, the one part that ticks on-device
-  between pushes; it shows the state label instead while paused or finished), a 20-segment
-  progress bar, and percentage/layer counters that roll to each new value. Everything except
-  the countdown animates only when a new content state arrives — ActivityKit runs no animation
-  between updates.
-- **`AMSWidget.swift`** — the AMS Colors home-screen widget (Small/Medium/Large). Reads
-  `PrinterAMSSnapshot`s the app wrote via `AMSWidgetStore` (app-group `UserDefaults`, see
-  `NozzleCastShared/AMSWidgetSnapshot.swift`) rather than hitting the network itself. One AMS
-  unit per row (`A1`/`A2`/`HT` tag, slot swatches as its columns), bounded to 3 units / 10 slots
-  per printer and 2 printers per family so a growing fleet gets a "+N" chip instead of clipped
-  or overflowing content. Filament swatches render through the shared `FilamentSwatchView` with
-  `.widgetAccentedRenderingMode(.fullColor)` so color survives iOS's tinted/accented home-screen
-  modes. `RefreshAMSIntent` (Large only) reloads the timeline on tap; `AMSWidgetStore.lastSavedAt`
-  drives the "Updated Xm ago" staleness stamp everywhere else.
-- **`PrintActivityAttributes.swift`** — duplicated from the app target (see `../ARCHITECTURE.md`
-  for why); keep in sync by hand if either changes.
+- **`NozzleCastWidgetsBundle.swift`** — `@main` entry point registering all 4 widgets and 3
+  Control Center controls.
+- **`WidgetTheme.swift`** — shared v2.0 Liquid Glass palette (`WidgetPalette`, matching Obsidian
+  Dark & Daylight Frost from `NozzleCast/DesignSystem.swift` with `nonisolated` dynamic `UIColor`
+  closures), `WidgetBackgroundView` (transparent in Clear/Tinted `.accented` and StandBy modes),
+  `WidgetSwatchRenderer` (pre-renders `FilamentSwatchView` into `CGImage`-backed `Image` values so
+  spool colors stay vivid in iOS 26 Clear & Tinted Home Screens via `.widgetAccentedRenderingMode(.fullColor)`),
+  minute-granular `WidgetTimelineSchedule` & `StatusStamp`, and `WidgetIconActionPill`.
+- **`PrintActivityWidget.swift` & `PrintActivityComponents.swift`** — Live Activity UI using the
+  shared `NozzleCastShared.PrintActivityAttributes` definition. Features translucent Obsidian Glass
+  Lock Screen tinting, semantic status colors (emerald printing, amber paused, rose error), a
+  compact Apple Watch Smart Stack layout (`.supplementalActivityFamilies([.small])`), and a quick
+  Live Camera link in the expanded Dynamic Island.
+- **`PrintStatusWidget.swift`** — Print Status widget (`.systemSmall`, `.systemMedium`,
+  `.systemLarge`, `.systemExtraLarge`, `.accessoryCircular`, `.accessoryRectangular`,
+  `.accessoryInline`) with Smart Stack `TimelineEntryRelevance`, explicit Offline state,
+  preheating/soaking priority ranking, and inline quick actions (Live Camera, Chamber Light toggle,
+  and in-place Refresh).
+- **`AMSWidget.swift`** — AMS Colors widget (`.systemSmall`, `.systemMedium`, `.systemLarge`,
+  `.systemExtraLarge`) keyed by stable `resolvedPrinterID`, per-printer deep links
+  (`nozzlecast://printer/<id>`), full-color pre-rendered spool swatches, minute-based staleness
+  stamps, and in-place Refresh.
+- **`FilamentStockWidget.swift`** — Filament Stock widget (`.systemSmall`, `.systemMedium`,
+  `.systemLarge`, `.accessoryCircular`, `.accessoryInline`) with true filament color bars/rings,
+  contrast-safe hairline outlines for charcoal/white spools, amber low-stock indicators,
+  proportional non-clipping rows, and per-printer deep links (fallback `nozzlecast://inventory`).
+- **`WidgetInteractiveIntents.swift`** — `RefreshWidgetsIntent`, `WidgetToggleChamberLightIntent`,
+  `WidgetPauseResumeIntent`, and Control Center open-app intents (`nozzlecast://scan`,
+  `nozzlecast://camera/<id>`).
+- **`NozzleCastControls.swift`** — Control Center / Lock Screen / Action Button controls:
+  **Scan Spool**, **Chamber Light**, and **Live Camera**.
 
-The Live Activity views are rendered content only — they never start, update, or end an activity
-themselves. That's `PrintLiveActivityManager` (in the app) and `NotificationService` (in the NSE);
-see [`../ARCHITECTURE.md`](../ARCHITECTURE.md#live-activities). `AMSWidget` similarly never
-fetches data itself — `AppStore.makeAMSSnapshots` (in the app) builds the snapshots and calls
-`AMSWidgetStore.save` after every printer/inventory refresh.
+## Credentials & Data Pipeline
+
+Snapshots live in the App Group (`group.com.victormanuel.NozzleCast`) via
+`PrintStatusWidgetStore` and `AMSWidgetStore` in `NozzleCastShared`. Bambuddy server URL and API
+key are shared via the Keychain access group (`$(AppIdentifierPrefix)com.victormanuel.NozzleCast.shared`)
+so `WidgetBambuddyClient` can refresh snapshots and toggle chamber lights directly from widgets and
+Control Center without opening the main app.
