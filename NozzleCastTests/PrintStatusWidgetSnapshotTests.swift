@@ -58,4 +58,83 @@ struct PrintStatusWidgetSnapshotTests {
         #expect(AppStore.sameJobName("Bloom Ring.3mf", "Bloom Ring"))
         #expect(!AppStore.sameJobName("Bloom Ring.3mf", "iPad Stand"))
     }
+
+    @Test func makePrintStatusSnapshotsPopulatesExtendedMetadata() {
+        let printer = Printer(
+            id: "bb-42",
+            name: "Studio H2C",
+            model: "H2C",
+            state: .offline,
+            nozzle: TemperatureReading(current: 25, target: 0),
+            bed: TemperatureReading(current: 25, target: 0),
+            lightOn: true,
+            amsUnits: [],
+            lacksDeveloperMode: true
+        )
+
+        let snapshot = AppStore.makePrintStatusSnapshots(printers: [printer], history: [])[0]
+        #expect(snapshot.bambuddyPrinterID == 42)
+        #expect(snapshot.isOffline == true)
+        #expect(snapshot.lightOn == true)
+        #expect(snapshot.lacksDeveloperMode == true)
+    }
+
+    @Test func snapshotDiffDetectsQueuePreheatAndRackChanges() {
+        let baseStatus = PrintStatusSnapshot(printerID: "p1", printerName: "P1", queuePreheatStage: nil)
+        let preheatingStatus = PrintStatusSnapshot(printerID: "p1", printerName: "P1", queuePreheatStage: "preheat")
+        #expect(!AppStore.printStatusSnapshotsEquivalent([baseStatus], [preheatingStatus]))
+
+        let regularAMS = PrinterAMSSnapshot(
+            printerID: "p1",
+            printerName: "P1",
+            stateLabel: "Idle",
+            isPrinting: false,
+            amsUnits: [AMSUnitSnapshot(displayName: "AMS 1", isRack: false, trays: [])]
+        )
+        let rackAMS = PrinterAMSSnapshot(
+            printerID: "p1",
+            printerName: "P1",
+            stateLabel: "Idle",
+            isPrinting: false,
+            amsUnits: [AMSUnitSnapshot(displayName: "AMS 1", isRack: true, trays: [])]
+        )
+        #expect(!AppStore.amsSnapshotsEqual([regularAMS], [rackAMS]))
+    }
+
+    @Test func makeAMSSnapshotsIncludesNormalizedPrinterID() {
+        let printer = MockData.makePrinters()[0]
+        let snapshots = AppStore.makeAMSSnapshots(printers: [printer], spools: [])
+        #expect(!snapshots.isEmpty)
+        #expect(snapshots[0].printerID == PrintActivityAttributes.normalizedID(printer.name))
+    }
+
+    @Test func handleOpenURLRoutesTabsScannerPrinterCameraAndSpool() {
+        let store = AppStore(config: BambuddyConfig(), autoConnect: false)
+        let firstPrinter = store.printers[0]
+        let normalized = PrintActivityAttributes.normalizedID(firstPrinter.name)
+
+        store.handleOpenURL(URL(string: "nozzlecast://monitor")!)
+        #expect(store.pendingDeepLinkTab == .monitor)
+
+        store.handleOpenURL(URL(string: "nozzlecast://inventory")!)
+        #expect(store.pendingDeepLinkTab == .inventory)
+
+        store.handleOpenURL(URL(string: "nozzlecast://prints")!)
+        #expect(store.pendingDeepLinkTab == .prints)
+
+        store.handleOpenURL(URL(string: "nozzlecast://scan")!)
+        #expect(store.pendingOpenScanner == true)
+
+        store.handleOpenURL(URL(string: "nozzlecast://printer/\(normalized)")!)
+        #expect(store.pendingDeepLinkPrinterID == firstPrinter.id)
+        #expect(store.pendingOpenLiveCameraPrinterID == nil)
+
+        store.pendingDeepLinkPrinterID = nil
+        store.handleOpenURL(URL(string: "nozzlecast://camera/\(normalized)")!)
+        #expect(store.pendingDeepLinkPrinterID == firstPrinter.id)
+        #expect(store.pendingOpenLiveCameraPrinterID == firstPrinter.id)
+
+        store.handleOpenURL(URL(string: "nozzlecast://spool/abc-123")!)
+        #expect(store.pendingDeepLinkSpoolID == "abc-123")
+    }
 }

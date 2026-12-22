@@ -3,18 +3,11 @@ import SwiftUI
 import AppIntents
 import NozzleCastShared
 
-// Fixed, not adaptive: NozzleCast forces `.preferredColorScheme(.dark)` everywhere in the app
-// (see RootView.swift) and NCColor has no light-mode variants. WidgetKit gives widgets no way
-// to force their own color scheme, so the container background is pinned dark here and paired
-// with fixed light-on-dark foreground tones, matching how the rest of the app stays single-theme
-// rather than mixing in a light appearance nothing else in the product supports.
-let widgetBG = Color(red: 0x1a / 255, green: 0x1a / 255, blue: 0x1a / 255)
-// Currently only referenced by the commented-out Refresh button in `AMSLargeView`. Kept so the
-// button can be restored as-is; not dead code to delete.
-let accentBlue = Color(red: 0x4F / 255, green: 0x7F / 255, blue: 0xE0 / 255)
-let accentLightBlue = Color(red: 0x8F / 255, green: 0xB4 / 255, blue: 0xFF / 255)
-let lowStockOrange = Color(red: 0xF5 / 255, green: 0x9E / 255, blue: 0x0B / 255)
-let statusPaused = Color(red: 0xF5 / 255, green: 0x9E / 255, blue: 0x0B / 255)
+// Shared semantic constants referenced by FilamentStockWidget.
+let accentBlue = WidgetPalette.accent
+let accentLightBlue = WidgetPalette.accentLight
+let lowStockOrange = WidgetPalette.statusWarning
+let statusPaused = WidgetPalette.statusWarning
 let amsDeepLink = URL(string: "nozzlecast://monitor")!
 
 /// A widget canvas is fixed, so content is bounded by design, never clipped by WidgetKit.
@@ -24,27 +17,30 @@ let maxUnitsPerPrinter = 3   // 2× AMS2 Pro + 1× AMS HT = 9 slots, the real fl
 
 struct PrinterEntity: AppEntity {
     var id: String
+    var printerName: String
 
     static var typeDisplayRepresentation: TypeDisplayRepresentation { "Printer" }
     static var defaultQuery: PrinterEntityQuery { PrinterEntityQuery() }
 
     var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(title: "\(id)")
+        DisplayRepresentation(title: "\(printerName)")
     }
 }
 
 struct PrinterEntityQuery: EntityQuery {
     func entities(for identifiers: [PrinterEntity.ID]) async throws -> [PrinterEntity] {
         let stored = AMSWidgetStore.load()
-        return stored.filter { identifiers.contains($0.printerName) }.map { PrinterEntity(id: $0.printerName) }
+        return stored
+            .filter { identifiers.contains($0.resolvedPrinterID) || identifiers.contains($0.printerName) }
+            .map { PrinterEntity(id: $0.resolvedPrinterID, printerName: $0.printerName) }
     }
 
     func suggestedEntities() async throws -> [PrinterEntity] {
-        AMSWidgetStore.load().map { PrinterEntity(id: $0.printerName) }
+        AMSWidgetStore.load().map { PrinterEntity(id: $0.resolvedPrinterID, printerName: $0.printerName) }
     }
 }
 
-// MARK: - Configuration & refresh intents
+// MARK: - Configuration intent
 
 struct AMSWidgetIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource { "AMS Colors" }
@@ -58,84 +54,95 @@ struct AMSWidgetIntent: WidgetConfigurationIntent {
     init(printers: [PrinterEntity]?) { self.printers = printers }
 }
 
-/// iOS 17+ in-widget refresh — widgets get no gestures, so this is a Button, not a pull.
-///
-/// TODO: currently inert, and therefore not rendered — see `AMSLargeView`'s footer.
-///
-/// Reloading the timeline re-runs `AMSProvider.timeline()` inside *this* extension, which reads
-/// `AMSWidgetStore` from the App Group. Only the containing app ever writes that store
-/// (`AppStore.refresh()`), so the reload rebuilds a byte-identical entry with an unchanged
-/// `capturedAt` — the staleness stamp keeps counting up from the old timestamp and nothing on
-/// screen moves. The `reloadTimelines` call is redundant besides: WidgetKit already reloads a
-/// widget's timeline once an interactive `AppIntent` finishes.
-///
-/// Making this real means letting the extension fetch for itself, which needs three things:
-///   1. A `keychain-access-groups` entitlement on both the app and this extension (plus a
-///      migration of the existing items), since `KeychainStore` writes with no access group
-///      today and the two targets otherwise land in separate default groups.
-///   2. `BambuddyAPIClient.swift` and `Models.swift` in this target — both are already
-///      Foundation-only, so neither needs untangling from the app's UI.
-///   3. `AppStore`'s static mapping (`mapPrinter`/`mapSpool`/`makeAMSSnapshots`) extracted into a
-///      Foundation-only file, as it currently sits inside a SwiftUI `@Observable` class.
-///
-/// Then `perform()` becomes fetch → `AMSWidgetStore.save()` → return, and the stamp resets
-/// because `lastSavedAt` genuinely moved.
-struct RefreshAMSIntent: AppIntent {
-    static var title: LocalizedStringResource { "Refresh AMS" }
-    static var isDiscoverable: Bool { false }
-
-    func perform() async throws -> some IntentResult {
-        WidgetCenter.shared.reloadTimelines(ofKind: "AMSWidget")
-        return .result()
-    }
-}
-
 // MARK: - Timeline entry & provider
 
 struct AMSEntry: TimelineEntry {
     let date: Date
-    /// When the app last wrote the snapshot — drives the staleness stamp.
     let capturedAt: Date?
     let printers: [PrinterAMSSnapshot]
+    /// Pre-rendered `FilamentSwatchView` images keyed by `AMSTraySnapshot.swatchCacheKey` so
+    /// spool colors remain vivid in iOS 26 Clear and Tinted Home Screen modes.
+    let swatches: [String: CGImage]
+    let relevance: TimelineEntryRelevance?
 
-    init(date: Date, capturedAt: Date? = nil, printers: [PrinterAMSSnapshot]) {
+    init(
+        date: Date,
+        capturedAt: Date? = nil,
+        printers: [PrinterAMSSnapshot],
+        swatches: [String: CGImage] = [:],
+        relevance: TimelineEntryRelevance? = nil
+    ) {
         self.date = date
         self.capturedAt = capturedAt
         self.printers = printers
+        self.swatches = swatches
+        self.relevance = relevance
     }
 }
 
 struct AMSProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> AMSEntry {
-        AMSEntry(date: .now, capturedAt: .now, printers: Self.mockPrinters())
+        let mocks = Self.mockPrinters()
+        return AMSEntry(date: .now, capturedAt: .now.addingTimeInterval(-120), printers: mocks)
     }
 
     func snapshot(for configuration: AMSWidgetIntent, in context: Context) async -> AMSEntry {
         let stored = filtered(AMSWidgetStore.load(), by: configuration)
-        // The mock fallback is deliberately given an age rather than `.now`. `Text(_:style:
-        // .relative)` renders two components, so a fresh timestamp reads "0 sec ago" and hides
-        // exactly the width that made the medium footer clip to "Updated 10 min, 46...". This is
-        // the reported case, and still a plausible age for a gallery preview.
-        let capturedAt = stored.isEmpty ? Date.now.addingTimeInterval(-646) : (AMSWidgetStore.lastSavedAt ?? .now)
-        return AMSEntry(date: .now, capturedAt: capturedAt, printers: stored.isEmpty ? Self.mockPrinters() : stored)
+        let printers = stored.isEmpty ? Self.mockPrinters() : stored
+        let capturedAt = stored.isEmpty ? Date.now.addingTimeInterval(-240) : (AMSWidgetStore.lastSavedAt ?? .now)
+        let swatches = await WidgetSwatchRenderer.renderImages(for: printers)
+        return AMSEntry(
+            date: .now,
+            capturedAt: capturedAt,
+            printers: printers,
+            swatches: swatches,
+            relevance: Self.relevance(for: printers)
+        )
     }
 
     func timeline(for configuration: AMSWidgetIntent, in context: Context) async -> Timeline<AMSEntry> {
+        let now = Date.now
         let printers = filtered(AMSWidgetStore.load(), by: configuration)
-        let entry = AMSEntry(date: .now, capturedAt: AMSWidgetStore.lastSavedAt, printers: printers)
-        // App-driven via `WidgetCenter.shared.reloadTimelines`; `StaleStamp` ticks live with `.relative`.
-        return Timeline(entries: [entry], policy: .never)
+        let capturedAt = AMSWidgetStore.lastSavedAt
+        let swatches = await WidgetSwatchRenderer.renderImages(for: printers)
+        let needsStamp = context.family == .systemMedium
+            || context.family == .systemLarge
+            || context.family == .systemExtraLarge
+
+        let schedule = WidgetTimelineSchedule.entryDatesAndPolicy(
+            now: now,
+            capturedAt: capturedAt,
+            activeEndDates: [],
+            needsStamp: needsStamp && !printers.isEmpty
+        )
+        let relevance = Self.relevance(for: printers)
+        let entries = schedule.dates.map {
+            AMSEntry(date: $0, capturedAt: capturedAt, printers: printers, swatches: swatches, relevance: relevance)
+        }
+        return Timeline(entries: entries, policy: schedule.policy)
+    }
+
+    private static func relevance(for printers: [PrinterAMSSnapshot]) -> TimelineEntryRelevance? {
+        guard !printers.isEmpty else { return nil }
+        if printers.contains(where: \.hasLowStock) {
+            return TimelineEntryRelevance(score: 75)
+        }
+        if printers.contains(where: \.isPrinting) {
+            return TimelineEntryRelevance(score: 35)
+        }
+        return TimelineEntryRelevance(score: 10)
     }
 
     private func filtered(_ all: [PrinterAMSSnapshot], by intent: AMSWidgetIntent) -> [PrinterAMSSnapshot] {
         let selected = Set((intent.printers ?? []).map(\.id))
         guard !selected.isEmpty else { return all }
-        return all.filter { selected.contains($0.printerName) }
+        return all.filter { selected.contains($0.resolvedPrinterID) || selected.contains($0.printerName) }
     }
 
     static func mockPrinters() -> [PrinterAMSSnapshot] {
         [
             PrinterAMSSnapshot(
+                printerID: "garageh2c",
                 printerName: "Garage H2C",
                 stateLabel: "Printing",
                 isPrinting: true,
@@ -148,9 +155,6 @@ struct AMSProvider: AppIntentTimelineProvider {
                     ]),
                     AMSUnitSnapshot(displayName: "AMS 2", isHighTemp: false, trays: [
                         AMSTraySnapshot(colorHex: "#2A5FCC", materialLabel: "PLA", colorName: "Cobalt Blue", remainingGrams: 880, remainingFraction: 0.88, isLow: false),
-                        // The worst case for this row deliberately: the longest real material
-                        // name Bambu reports, on the lightest swatch. Exercises both the label
-                        // shortening and the light-swatch contrast tone in every preview.
                         AMSTraySnapshot(colorHex: "#F2F2F2", materialLabel: "Support for PLA"),
                         AMSTraySnapshot(colorHex: nil, materialLabel: nil),
                         AMSTraySnapshot(colorHex: "#22C55E", materialLabel: "PLA"),
@@ -161,6 +165,7 @@ struct AMSProvider: AppIntentTimelineProvider {
                 ]
             ),
             PrinterAMSSnapshot(
+                printerID: "officep1s",
                 printerName: "Office P1S",
                 stateLabel: "Paused",
                 isPrinting: false,
@@ -176,8 +181,8 @@ struct AMSProvider: AppIntentTimelineProvider {
                     ]),
                 ]
             ),
-            // A rack printer's own AMS: seven slots, one per hotend, the fifth one feeding.
             PrinterAMSSnapshot(
+                printerID: "studiop3c",
                 printerName: "Studio P3C",
                 stateLabel: "Printing",
                 isPrinting: true,
@@ -199,23 +204,17 @@ struct AMSProvider: AppIntentTimelineProvider {
 
 // MARK: - Shared bits (also used by FilamentStockWidget)
 
-/// A printer's slots, every unit's in order, with what labels each.
 struct AMSSlot: Identifiable {
     let id: Int
     let tray: AMSTraySnapshot
-    /// "A1", "A2", "HT" — numbered among regular units only.
     let unitTag: String
-    /// 1-based within its unit.
     let number: Int
-    /// The first slot of a unit after the first, so a rack can draw a divider before it.
     let startsUnit: Bool
 }
 
 extension AMSUnitSnapshot {
-    /// A regular unit: numbered "A1", "A2", ... among the regular units only.
     var isRegular: Bool { !isHighTemp && !isRack }
 
-    /// "A1", "HT", or a rack AMS's own name ("AMS 3P").
     func tag(regularNumber: Int) -> String {
         if isRack { return displayName }
         return isHighTemp ? "HT" : "A\(regularNumber)"
@@ -223,6 +222,10 @@ extension AMSUnitSnapshot {
 }
 
 extension PrinterAMSSnapshot {
+    var deepLink: URL {
+        URL(string: "nozzlecast://printer/\(resolvedPrinterID)") ?? amsDeepLink
+    }
+
     var slots: [AMSSlot] {
         var out: [AMSSlot] = []
         var regular = 0
@@ -254,8 +257,6 @@ extension PrinterAMSSnapshot {
     }
     var hasSeveralUnits: Bool { min(amsUnits.count, maxUnitsPerPrinter) > 1 }
 
-    /// "Feeding slot 2", or "Feeding A2 · 3" on a printer with more than one unit; nil when no slot
-    /// is feeding.
     var feedingLabel: String? {
         var regular = 0
         for unit in amsUnits.prefix(maxUnitsPerPrinter) {
@@ -278,17 +279,17 @@ struct PrinterHeader: View {
     var trailingIsAccent = false
 
     private var dotColor: Color {
-        if printer.isPrinting { return accentBlue }
-        if printer.stateLabel.localizedCaseInsensitiveContains("pause") { return statusPaused }
-        return Color.white.opacity(0.3)
+        if printer.isPrinting { return WidgetPalette.statusPrinting }
+        if printer.stateLabel.localizedCaseInsensitiveContains("pause") { return WidgetPalette.statusWarning }
+        return WidgetPalette.textTertiary
     }
 
     var body: some View {
         HStack(spacing: 5) {
-            Circle().fill(dotColor).frame(width: 7, height: 7)
+            Circle().fill(dotColor).frame(width: 7, height: 7).widgetAccentable()
             Text(printer.printerName)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(WidgetPalette.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Spacer(minLength: 4)
@@ -298,72 +299,76 @@ struct PrinterHeader: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
-                    .foregroundStyle(trailingIsAccent ? accentLightBlue : Color.white.opacity(0.45))
+                    .foregroundStyle(trailingIsAccent ? WidgetPalette.statusPrinting : WidgetPalette.textTertiary)
+                    .widgetAccentable(trailingIsAccent)
             }
         }
     }
 }
 
-struct StaleStamp: View {
-    let capturedAt: Date?
-    /// Drops the leading "Updated" where space is short.
-    var compact: Bool = false
-
-    var body: some View {
-        Group {
-            // `.relative` on purpose: it keeps counting between timeline reloads, which are 30
-            // minutes apart, so the stamp can't claim "0 min ago" half an hour later.
-            if let capturedAt {
-                if compact {
-                    Text("\(capturedAt, style: .relative) ago")
-                } else {
-                    Text("Updated \(capturedAt, style: .relative) ago")
-                }
-            } else {
-                Text("No data yet")
-            }
-        }
-        .font(.caption2)
-        .monospacedDigit()
-        .lineLimit(1)
-        .minimumScaleFactor(0.9)
-        .foregroundStyle(Color.white.opacity(0.35))
-    }
-}
-
-/// The swatch for one slot: the spool's colour and effect, or a dashed outline when empty.
+/// The swatch for one slot: uses the pre-rendered `CGImage` when supplied so `.fullColor` keeps
+/// spool hues vivid in iOS 26 Clear and Tinted Home Screen modes.
 struct SlotSwatch<S: Shape>: View {
     var tray: AMSTraySnapshot
     var shape: S
+    var renderedImage: CGImage? = nil
+
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         if let hex = tray.colorHex {
-            FilamentSwatchView(colorHex: hex, alpha: tray.colorAlpha, extraColorHexes: tray.extraColorHexes, subtype: tray.subtype, effectType: tray.effectType)
-                .clipShape(shape)
-                .overlay(shape.stroke(Color.white.opacity(0.18), lineWidth: 0.75))
+            Group {
+                if let renderedImage {
+                    Image(decorative: renderedImage, scale: 1.0)
+                        .resizable()
+                        .interpolation(.high)
+                        .widgetAccentedRenderingMode(.fullColor)
+                } else {
+                    FilamentSwatchView(
+                        colorHex: hex,
+                        alpha: tray.colorAlpha,
+                        extraColorHexes: tray.extraColorHexes,
+                        subtype: tray.subtype,
+                        effectType: tray.effectType
+                    )
+                }
+            }
+            .clipShape(shape)
+            .overlay(
+                shape.stroke(
+                    WidgetPalette.barOutlineColor(hex: hex, colorScheme: colorScheme) ?? WidgetPalette.divider,
+                    lineWidth: 0.75
+                )
+            )
         } else {
-            shape.fill(Color.white.opacity(0.03))
-                .overlay(shape.stroke(Color.white.opacity(0.2), style: StrokeStyle(lineWidth: 1.2, dash: [3, 3])))
+            shape.fill(WidgetPalette.surfaceSubtle)
+                .overlay(
+                    shape.stroke(
+                        WidgetPalette.textTertiary.opacity(0.6),
+                        style: StrokeStyle(lineWidth: 1.2, dash: [3, 3])
+                    )
+                )
         }
     }
 }
 
 // MARK: - Spool Rack
 
-/// A slot drawn as a spool seen side-on: the filament's colour (and effect) as a ring round a dark
-/// hub. The feeding slot gets a glowing outer ring.
 private struct SpoolDisc: View {
     let tray: AMSTraySnapshot
+    var renderedImage: CGImage? = nil
+
+    @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
         ZStack {
-            SlotSwatch(tray: tray, shape: Circle())
+            SlotSwatch(tray: tray, shape: Circle(), renderedImage: renderedImage)
             if !tray.isEmpty, tray.colorHex != nil {
                 GeometryReader { proxy in
                     let hub = proxy.size.width * 0.36
                     Circle()
-                        .fill(Color(white: 0.16))
-                        .overlay(Circle().stroke(Color.black.opacity(0.4), lineWidth: 1))
+                        .fill(colorScheme == .dark ? Color(hex: "#161B26") : Color(hex: "#EEF2F8"))
+                        .overlay(Circle().stroke(Color.black.opacity(colorScheme == .dark ? 0.45 : 0.16), lineWidth: 1))
                         .frame(width: hub, height: hub)
                         .position(x: proxy.size.width / 2, y: proxy.size.height / 2)
                 }
@@ -373,37 +378,45 @@ private struct SpoolDisc: View {
         .padding(tray.isFeeding == true ? 3 : 0)
         .overlay {
             if tray.isFeeding == true {
-                Circle().stroke(accentLightBlue, lineWidth: 2)
-                    .shadow(color: accentBlue.opacity(0.9), radius: 5)
+                Circle()
+                    .stroke(WidgetPalette.statusPrinting, lineWidth: 2)
+                    .shadow(color: WidgetPalette.statusPrinting.opacity(0.75), radius: 4)
+                    .widgetAccentable()
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(tray.isEmpty ? String(localized: "Empty slot") : [tray.materialLabel, tray.colorName, tray.isFeeding == true ? String(localized: "feeding") : nil].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityLabel(
+            tray.isEmpty
+                ? String(localized: "Empty slot")
+                : [tray.materialLabel, tray.colorName, tray.isFeeding == true ? String(localized: "feeding") : nil]
+                    .compactMap { $0 }
+                    .joined(separator: ", ")
+        )
     }
 }
 
-/// One printer's slots in a row, each capped at `maxDisc`, with a divider between units and,
-/// optionally, the material under each.
 private struct SpoolRow: View {
     let printer: PrinterAMSSnapshot
+    let swatches: [String: CGImage]
     let maxDisc: CGFloat
     var showsMaterial = true
 
     var body: some View {
-        HStack(alignment: .top, spacing: 6) {
+        let isDense = printer.slots.count > 6
+        HStack(alignment: .top, spacing: isDense ? 4 : 6) {
             ForEach(printer.slots) { slot in
                 if slot.startsUnit {
-                    Rectangle().fill(Color.white.opacity(0.1)).frame(width: 1, height: maxDisc * 0.8)
+                    Rectangle().fill(WidgetPalette.divider).frame(width: 1, height: maxDisc * 0.8)
                 }
                 VStack(spacing: 4) {
-                    SpoolDisc(tray: slot.tray)
+                    SpoolDisc(tray: slot.tray, renderedImage: swatches[slot.tray.swatchCacheKey])
                         .frame(maxWidth: maxDisc, maxHeight: maxDisc)
                     if showsMaterial {
                         Text(slot.tray.isEmpty ? String(localized: "Empty") : (MaterialLabel.short(slot.tray.materialLabel) ?? "—"))
-                            .font(.system(size: 9.5, weight: .bold))
-                            .foregroundStyle(Color.white.opacity(slot.tray.isEmpty ? 0.35 : 0.6))
+                            .font(.system(size: isDense ? 8.5 : 9.5, weight: .bold))
+                            .foregroundStyle(slot.tray.isEmpty ? WidgetPalette.textTertiary : WidgetPalette.textSecondary)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.7)
+                            .minimumScaleFactor(0.55)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -412,9 +425,9 @@ private struct SpoolRow: View {
     }
 }
 
-/// Small: one printer, its slots as a grid of spools.
 private struct AMSSmallView: View {
     let printer: PrinterAMSSnapshot
+    let swatches: [String: CGImage]
 
     var body: some View {
         let slots = printer.slots
@@ -426,11 +439,12 @@ private struct AMSSmallView: View {
             PrinterHeader(printer: printer, trailing: "\(loaded)/\(slots.count)")
             Text(feeding ?? printer.stateLabel)
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(feeding != nil ? accentLightBlue : Color.white.opacity(0.45))
+                .foregroundStyle(feeding != nil ? WidgetPalette.statusPrinting : WidgetPalette.textTertiary)
                 .lineLimit(1)
+                .widgetAccentable(feeding != nil)
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 6) {
                 ForEach(slots) { slot in
-                    SpoolDisc(tray: slot.tray)
+                    SpoolDisc(tray: slot.tray, renderedImage: swatches[slot.tray.swatchCacheKey])
                         .frame(maxWidth: columns == 2 ? 42 : 30)
                 }
             }
@@ -439,10 +453,11 @@ private struct AMSSmallView: View {
     }
 }
 
-/// Medium: one printer with its materials, or two as compact rows.
 private struct AMSMediumView: View {
     let printers: [PrinterAMSSnapshot]
+    let swatches: [String: CGImage]
     let capturedAt: Date?
+    let now: Date
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -450,27 +465,41 @@ private struct AMSMediumView: View {
                 let feeding = printer.feedingLabel
                 PrinterHeader(printer: printer, trailing: feeding ?? printer.stateLabel, trailingIsAccent: feeding != nil)
                 Spacer(minLength: 0)
-                SpoolRow(printer: printer, maxDisc: 48)
-                Spacer(minLength: 0)
-                StaleStamp(capturedAt: capturedAt)
-            } else {
-                ForEach(Array(printers.prefix(2).enumerated()), id: \.offset) { index, printer in
-                    if index > 0 { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1) }
-                    let feeding = printer.feedingLabel
-                    VStack(alignment: .leading, spacing: 5) {
-                        PrinterHeader(printer: printer, trailing: feeding ?? printer.stateLabel, trailingIsAccent: feeding != nil)
-                        SpoolRow(printer: printer, maxDisc: 30, showsMaterial: false)
-                    }
-                }
+                SpoolRow(printer: printer, swatches: swatches, maxDisc: 48)
                 Spacer(minLength: 0)
                 HStack {
-                    StaleStamp(capturedAt: capturedAt, compact: true)
+                    StatusStamp(capturedAt: capturedAt, now: now, includePrefix: true)
+                    Spacer()
+                    Button(intent: RefreshWidgetsIntent()) {
+                        WidgetIconActionPill(systemName: "arrow.clockwise", size: 22)
+                    }
+                    .buttonStyle(.plain)
+                }
+            } else {
+                ForEach(Array(printers.prefix(2).enumerated()), id: \.offset) { index, printer in
+                    if index > 0 { Rectangle().fill(WidgetPalette.divider).frame(height: 1) }
+                    let feeding = printer.feedingLabel
+                    Link(destination: printer.deepLink) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            PrinterHeader(printer: printer, trailing: feeding ?? printer.stateLabel, trailingIsAccent: feeding != nil)
+                            SpoolRow(printer: printer, swatches: swatches, maxDisc: 30, showsMaterial: false)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+                Spacer(minLength: 0)
+                HStack(spacing: 6) {
+                    StatusStamp(capturedAt: capturedAt, now: now)
                     Spacer()
                     if printers.count > 2 {
                         Text("+^[\(printers.count - 2) printer](inflect: true)", comment: "AMS widget: printers that didn't fit")
                             .font(.caption2.weight(.semibold))
-                            .foregroundStyle(Color.white.opacity(0.5))
+                            .foregroundStyle(WidgetPalette.textSecondary)
                     }
+                    Button(intent: RefreshWidgetsIntent()) {
+                        WidgetIconActionPill(systemName: "arrow.clockwise", size: 22)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }
@@ -478,10 +507,11 @@ private struct AMSMediumView: View {
     }
 }
 
-/// Large: up to two printers as full racks, up to two more as one-line rows.
 private struct AMSLargeView: View {
     let printers: [PrinterAMSSnapshot]
+    let swatches: [String: CGImage]
     let capturedAt: Date?
+    let now: Date
 
     private var full: [PrinterAMSSnapshot] { Array(printers.prefix(2)) }
     private var compact: [PrinterAMSSnapshot] { Array(printers.dropFirst(2).prefix(2)) }
@@ -489,44 +519,113 @@ private struct AMSLargeView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 11) {
-            HStack {
+            HStack(spacing: 6) {
                 Text("AMS COLORS")
                     .font(.caption2.weight(.semibold))
                     .tracking(0.5)
-                    .foregroundStyle(Color.white.opacity(0.4))
+                    .foregroundStyle(WidgetPalette.textTertiary)
                 Spacer()
-                StaleStamp(capturedAt: capturedAt)
+                StatusStamp(capturedAt: capturedAt, now: now, includePrefix: true)
+                Button(intent: RefreshWidgetsIntent()) {
+                    WidgetIconActionPill(systemName: "arrow.clockwise", size: 22)
+                }
+                .buttonStyle(.plain)
             }
             ForEach(Array(full.enumerated()), id: \.offset) { index, printer in
-                if index > 0 { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1) }
+                if index > 0 { Rectangle().fill(WidgetPalette.divider).frame(height: 1) }
                 let feeding = printer.feedingLabel
-                VStack(alignment: .leading, spacing: 8) {
-                    PrinterHeader(printer: printer, trailing: feeding ?? printer.stateLabel, trailingIsAccent: feeding != nil)
-                    SpoolRow(printer: printer, maxDisc: 50)
+                Link(destination: printer.deepLink) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        PrinterHeader(printer: printer, trailing: feeding ?? printer.stateLabel, trailingIsAccent: feeding != nil)
+                        SpoolRow(printer: printer, swatches: swatches, maxDisc: 50)
+                    }
                 }
+                .buttonStyle(.plain)
             }
             ForEach(Array(compact.enumerated()), id: \.offset) { _, printer in
-                Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1)
-                HStack(spacing: 6) {
-                    Text(printer.printerName)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.white.opacity(0.75))
-                        .lineLimit(1)
-                    Text(printer.stateLabel)
-                        .font(.caption2)
-                        .foregroundStyle(Color.white.opacity(0.45))
-                        .lineLimit(1)
-                    Spacer(minLength: 4)
-                    ForEach(printer.slots.prefix(9)) { slot in
-                        SpoolDisc(tray: slot.tray).frame(width: 20, height: 20)
+                Rectangle().fill(WidgetPalette.divider).frame(height: 1)
+                Link(destination: printer.deepLink) {
+                    HStack(spacing: 6) {
+                        Text(printer.printerName)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(WidgetPalette.textPrimary)
+                            .lineLimit(1)
+                        Text(printer.stateLabel)
+                            .font(.caption2)
+                            .foregroundStyle(WidgetPalette.textTertiary)
+                            .lineLimit(1)
+                        Spacer(minLength: 4)
+                        ForEach(printer.slots.prefix(9)) { slot in
+                            SpoolDisc(tray: slot.tray, renderedImage: swatches[slot.tray.swatchCacheKey])
+                                .frame(width: 20, height: 20)
+                        }
                     }
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer(minLength: 0)
+            if hidden > 0 {
+                Text("+^[\(hidden) more printer](inflect: true)", comment: "AMS widget: printers that didn't fit")
+                    .font(.caption2)
+                    .foregroundStyle(WidgetPalette.textTertiary)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+private struct AMSExtraLargeView: View {
+    let printers: [PrinterAMSSnapshot]
+    let swatches: [String: CGImage]
+    let capturedAt: Date?
+    let now: Date
+
+    private let columns = [
+        GridItem(.flexible(), spacing: 14),
+        GridItem(.flexible(), spacing: 14),
+    ]
+
+    var body: some View {
+        let hidden = max(0, printers.count - 4)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 6) {
+                Text("AMS FLEET COLORS")
+                    .font(.caption2.weight(.semibold))
+                    .tracking(0.6)
+                    .foregroundStyle(WidgetPalette.textTertiary)
+                Spacer()
+                StatusStamp(capturedAt: capturedAt, now: now, includePrefix: true)
+                Button(intent: RefreshWidgetsIntent()) {
+                    WidgetIconActionPill(systemName: "arrow.clockwise", size: 22)
+                }
+                .buttonStyle(.plain)
+            }
+            LazyVGrid(columns: columns, spacing: 14) {
+                ForEach(Array(printers.prefix(4).enumerated()), id: \.offset) { _, printer in
+                    let feeding = printer.feedingLabel
+                    Link(destination: printer.deepLink) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            PrinterHeader(printer: printer, trailing: feeding ?? printer.stateLabel, trailingIsAccent: feeding != nil)
+                            SpoolRow(printer: printer, swatches: swatches, maxDisc: 44)
+                        }
+                        .padding(12)
+                        .background(
+                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .fill(WidgetPalette.surfaceSubtle)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .strokeBorder(WidgetPalette.divider, lineWidth: 0.75)
+                        )
+                    }
+                    .buttonStyle(.plain)
                 }
             }
             Spacer(minLength: 0)
             if hidden > 0 {
                 Text("+^[\(hidden) more printer](inflect: true)", comment: "AMS widget: printers that didn't fit")
                     .font(.caption2)
-                    .foregroundStyle(Color.white.opacity(0.4))
+                    .foregroundStyle(WidgetPalette.textTertiary)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -539,43 +638,49 @@ struct AMSWidgetEntryView: View {
     var entry: AMSEntry
     @Environment(\.widgetFamily) private var family
 
-    /// Printing printers first, so Small always shows the one that matters and Medium/Large's
-    /// bounded slice never silently drops the printer actually running a job.
     private var ordered: [PrinterAMSSnapshot] {
         entry.printers.sorted { $0.isPrinting && !$1.isPrinting }
     }
 
     var body: some View {
+        let singleDeepLink = (family == .systemSmall || (family == .systemMedium && ordered.count == 1))
+            ? ordered.first?.deepLink
+            : amsDeepLink
+        let ambient = ordered.contains(where: \.isPrinting) ? WidgetPalette.statusPrinting : WidgetPalette.accent
         Group {
             if ordered.isEmpty {
                 emptyState
             } else {
                 switch family {
                 case .systemSmall:
-                    AMSSmallView(printer: ordered[0])
+                    AMSSmallView(printer: ordered[0], swatches: entry.swatches)
                 case .systemLarge:
-                    AMSLargeView(printers: ordered, capturedAt: entry.capturedAt)
+                    AMSLargeView(printers: ordered, swatches: entry.swatches, capturedAt: entry.capturedAt, now: entry.date)
+                case .systemExtraLarge:
+                    AMSExtraLargeView(printers: ordered, swatches: entry.swatches, capturedAt: entry.capturedAt, now: entry.date)
                 default:
-                    AMSMediumView(printers: ordered, capturedAt: entry.capturedAt)
+                    AMSMediumView(printers: ordered, swatches: entry.swatches, capturedAt: entry.capturedAt, now: entry.date)
                 }
             }
         }
-        .containerBackground(widgetBG, for: .widget)
-        .widgetURL(amsDeepLink)
+        .containerBackground(for: .widget) {
+            WidgetBackgroundView(ambientTint: ambient)
+        }
+        .widgetURL(singleDeepLink)
     }
 
     private var emptyState: some View {
         VStack(spacing: 8) {
             Image(systemName: "printer")
                 .font(.title2)
-                .foregroundStyle(Color.white.opacity(0.3))
+                .foregroundStyle(WidgetPalette.textTertiary)
             Text("No printers yet")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(Color.white.opacity(0.75))
+                .foregroundStyle(WidgetPalette.textPrimary)
             Text("Open NozzleCast to connect a server")
                 .font(.caption2)
                 .multilineTextAlignment(.center)
-                .foregroundStyle(Color.white.opacity(0.4))
+                .foregroundStyle(WidgetPalette.textSecondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -592,7 +697,7 @@ struct AMSWidget: Widget {
         }
         .configurationDisplayName("AMS Colors")
         .description("Shows the filament loaded in every AMS slot.")
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge])
     }
 }
 
@@ -601,29 +706,23 @@ struct AMSWidget: Widget {
 #Preview("AMS – Small", as: .systemSmall) {
     AMSWidget()
 } timeline: {
-    // -3599s is the widest `.relative` gets: below an hour it prints two components
-    // ("59 min, 59 sec ago"), above it collapses to the shorter "1 hr, 2 min ago".
-    AMSEntry(date: .now, capturedAt: .now.addingTimeInterval(-3599), printers: AMSProvider.mockPrinters())
+    AMSEntry(date: .now, capturedAt: .now.addingTimeInterval(-240), printers: AMSProvider.mockPrinters())
 }
 
 #Preview("AMS – Medium", as: .systemMedium) {
     AMSWidget()
 } timeline: {
-    // -3599s is the widest `.relative` gets: below an hour it prints two components
-    // ("59 min, 59 sec ago"), above it collapses to the shorter "1 hr, 2 min ago".
-    AMSEntry(date: .now, capturedAt: .now.addingTimeInterval(-3599), printers: AMSProvider.mockPrinters())
+    AMSEntry(date: .now, capturedAt: .now.addingTimeInterval(-240), printers: AMSProvider.mockPrinters())
 }
 
 #Preview("AMS – Large", as: .systemLarge) {
     AMSWidget()
 } timeline: {
-    // -3599s is the widest `.relative` gets: below an hour it prints two components
-    // ("59 min, 59 sec ago"), above it collapses to the shorter "1 hr, 2 min ago".
-    AMSEntry(date: .now, capturedAt: .now.addingTimeInterval(-3599), printers: AMSProvider.mockPrinters())
+    AMSEntry(date: .now, capturedAt: .now.addingTimeInterval(-240), printers: AMSProvider.mockPrinters())
 }
 
-#Preview("AMS – Empty", as: .systemSmall) {
+#Preview("AMS – Extra Large", as: .systemExtraLarge) {
     AMSWidget()
 } timeline: {
-    AMSEntry(date: .now, capturedAt: nil, printers: [])
+    AMSEntry(date: .now, capturedAt: .now.addingTimeInterval(-240), printers: AMSProvider.mockPrinters())
 }
