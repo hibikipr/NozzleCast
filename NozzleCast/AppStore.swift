@@ -1544,7 +1544,9 @@ final class AppStore: @unchecked Sendable {
         }
     }
 
-    static func makeAMSSnapshots(printers: [Printer], spools: [Spool]) -> [PrinterAMSSnapshot] {
+    /// `previous` is the last saved set: a printer with no AMS units right now (offline, or its
+    /// status fetch failed) keeps the slots it last had rather than vanishing from the widget.
+    static func makeAMSSnapshots(printers: [Printer], spools: [Spool], previous: [PrinterAMSSnapshot] = []) -> [PrinterAMSSnapshot] {
         var spoolBySlot: [String: Spool] = [:]
         for spool in spools {
             if case .ams(let printerID, let amsIndex, let trayIndex) = spool.location {
@@ -1553,7 +1555,16 @@ final class AppStore: @unchecked Sendable {
         }
 
         return printers.compactMap { printer in
-            guard !printer.amsUnits.isEmpty else { return nil }
+            guard !printer.amsUnits.isEmpty else {
+                let bare = PrinterAMSSnapshot(
+                    printerID: PrintActivityAttributes.normalizedID(printer.name),
+                    printerName: printer.name,
+                    stateLabel: printer.state.label,
+                    isPrinting: printer.state == .printing,
+                    amsUnits: []
+                )
+                return bare.carryingForwardAMS(from: previous)
+            }
             let unitSnapshots = printer.amsUnits.enumerated().map { position, unit in
                 AMSUnitSnapshot(
                     // Numbered among regular units only, so an AMS-HT or a rack AMS in front of
@@ -2739,8 +2750,8 @@ final class AppStore: @unchecked Sendable {
     }
 
     private func saveAMSWidgetIfNeeded() {
-        let next = Self.makeAMSSnapshots(printers: printers, spools: spools)
         let previous = lastSavedAMSSnapshots ?? AMSWidgetStore.load()
+        let next = Self.makeAMSSnapshots(printers: printers, spools: spools, previous: previous)
         if AMSWidgetStore.lastSavedAt != nil, Self.amsSnapshotsEqual(previous, next) {
             lastSavedAMSSnapshots = previous
             return
