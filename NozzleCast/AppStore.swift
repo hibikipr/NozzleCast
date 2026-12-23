@@ -3136,7 +3136,8 @@ final class AppStore: @unchecked Sendable {
             cost: dto.cost,
             failureReason: dto.failureReason,
             verdict: dto.userVerdict.flatMap(PrintVerdict.init(rawValue:)),
-            acceptsVerdict: false
+            acceptsVerdict: false,
+            queueJobID: dto.queueItemId
         )
     }
 

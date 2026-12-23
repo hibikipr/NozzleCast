@@ -97,6 +97,9 @@ struct PrintRecord: Identifiable, Equatable {
     /// to the archive's *latest* run only, so an older run of a reprinted file couldn't carry its
     /// own. A print that failed or was cancelled already says how it came out.
     var acceptsVerdict: Bool
+    /// The queue job that started this print (Bambuddy 1.4.1+), nil when it wasn't queued or the server
+    /// doesn't say.
+    var queueJobID: Int? = nil
 
     /// How long after finishing a print still asks "How did it come out?" up front. Older
     /// unanswered prints can still be rated (long-press in History), they just don't nag — a

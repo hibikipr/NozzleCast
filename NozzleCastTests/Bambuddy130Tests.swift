@@ -75,3 +75,20 @@ struct AMSDryingTests {
         #expect(BambuddyAPIClient.serverDetail(fromBody: #"{"detail":[{"msg":"x"}]}"#) == nil)
     }
 }
+
+/// Bambuddy 1.4.1 adds `queue_item_id` to print-log rows.
+struct PrintLogQueueJobTests {
+    private func decode(_ extra: String) throws -> BambuddyPrintLogEntryDTO {
+        let json = #"{"id":9,"status":"completed","created_at":"2026-12-23T00:00:00"\#(extra)}"#
+        return try BambuddyAPIClient.makeDecoder().decode(BambuddyPrintLogEntryDTO.self, from: Data(json.utf8))
+    }
+
+    @Test func readsQueueItemID() throws {
+        #expect(try decode(#","queue_item_id":42"#).queueItemId == 42)
+    }
+
+    @Test func absentOrNullMeansNotQueued() throws {
+        #expect(try decode("").queueItemId == nil)
+        #expect(try decode(#","queue_item_id":null"#).queueItemId == nil)
+    }
+}

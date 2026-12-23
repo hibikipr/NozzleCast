@@ -503,6 +503,15 @@ private struct HistoryRow: View {
                     .foregroundStyle(NCColor.textSecondary)
 
                     PrintFacts(duration: record.duration, grams: record.filamentGrams, type: record.filamentType, colorHex: record.filamentColorHex)
+                    if let queueJobID = record.queueJobID {
+                        Label {
+                            Text("Queue job #\(queueJobID)", comment: "Print history row: the queue job that started this print (Bambuddy 1.4.1+)")
+                        } icon: {
+                            Image(systemName: "list.number")
+                        }
+                        .ncFont(size: 12, relativeTo: .caption)
+                        .foregroundStyle(NCColor.textSecondary)
+                    }
                     if let failureReason = record.failureReason, !failureReason.isEmpty {
                         Text(failureReason)
                             .ncFont(size: 12, relativeTo: .caption)

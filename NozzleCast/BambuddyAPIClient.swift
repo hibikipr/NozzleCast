@@ -527,6 +527,9 @@ nonisolated struct BambuddyPrintLogEntryDTO: Codable, Sendable {
     /// The user's "how did it come out" answer (Bambuddy #1898): good, reject, or nil.
     var userVerdict: String?
     var thumbnailPath: String?
+    /// The queue job that started this print (Bambuddy 1.4.1+); nil for a print started elsewhere and
+    /// absent on older servers and PrintBuddy.
+    var queueItemId: Int?
     var createdAt: String
 }
 
