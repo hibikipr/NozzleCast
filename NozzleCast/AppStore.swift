@@ -3129,7 +3129,7 @@ final class AppStore: @unchecked Sendable {
         }
     }
 
-    nonisolated static func mapQueueJob(_ dto: BambuddyQueueItemDTO, printerName: (Int) -> String? = { _ in nil }) -> QueueJob {
+    static func mapQueueJob(_ dto: BambuddyQueueItemDTO, printerName: (Int) -> String? = { _ in nil }) -> QueueJob {
         func trimmed(_ text: String?) -> String? {
             text.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
         }

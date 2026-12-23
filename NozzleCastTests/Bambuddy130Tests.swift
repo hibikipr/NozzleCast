@@ -94,6 +94,7 @@ struct PrintLogQueueJobTests {
 }
 
 /// The queue job a History row opens (`GET /queue/{id}`): finished jobs map too.
+@MainActor
 struct QueueJobMappingTests {
     private func decode(_ json: String) throws -> BambuddyQueueItemDTO {
         try BambuddyAPIClient.makeDecoder().decode(BambuddyQueueItemDTO.self, from: Data(json.utf8))
