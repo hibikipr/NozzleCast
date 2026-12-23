@@ -445,6 +445,7 @@ private struct HistoryRow: View {
     var record: PrintRecord
     @Environment(AppStore.self) private var store
     @State private var isEditingVerdict = false
+    @State private var openedQueueJob: QueueJobRef?
 
     private var needsTriage: Bool { record.acceptsVerdict && record.isAwaitingVerdict }
 
@@ -503,6 +504,20 @@ private struct HistoryRow: View {
                     .foregroundStyle(NCColor.textSecondary)
 
                     PrintFacts(duration: record.duration, grams: record.filamentGrams, type: record.filamentType, colorHex: record.filamentColorHex)
+                    if let queueJobID = record.queueJobID {
+                        Button {
+                            openedQueueJob = QueueJobRef(id: queueJobID)
+                        } label: {
+                            Label {
+                                Text("Queue job #\(queueJobID)", comment: "Print history row: the queue job that started this print (Bambuddy 1.4.1+). Tapping opens it.")
+                            } icon: {
+                                Image(systemName: "list.number")
+                            }
+                            .ncFont(size: 12, weight: .medium, relativeTo: .caption)
+                            .foregroundStyle(NCColor.accentLight)
+                        }
+                        .buttonStyle(.plain)
+                    }
                     if let failureReason = record.failureReason, !failureReason.isEmpty {
                         Text(failureReason)
                             .ncFont(size: 12, relativeTo: .caption)
@@ -523,6 +538,9 @@ private struct HistoryRow: View {
         }
         .padding(13)
         .glassCard(cornerRadius: 22, tint: needsTriage ? NCColor.accent : nil)
+        .sheet(item: $openedQueueJob) { ref in
+            QueueJobSheet(jobID: ref.id)
+        }
         .contextMenu {
             if record.acceptsVerdict {
                 Button { store.setVerdict(.good, forPrint: record.id) } label: {
@@ -613,6 +631,120 @@ private struct OutcomeBadge: View {
         Text(text)
             .ncFont(size: 11.5, weight: .semibold, relativeTo: .caption2)
             .foregroundStyle(color)
+    }
+}
+
+// MARK: - Queue job details
+
+/// Identifies the queue job a History row opens.
+struct QueueJobRef: Identifiable, Equatable {
+    var id: Int
+}
+
+/// What a queue job was and how it ended, opened from History's "Queue job #N". Bambuddy keeps finished
+/// jobs until someone deletes them, so a missing job gets a plain explanation instead of an error.
+private struct QueueJobSheet: View {
+    var jobID: Int
+    @Environment(AppStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var lookup: QueueJobLookup?
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                switch lookup {
+                case nil:
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                case .found(let job):
+                    QueueJobDetail(job: job)
+                case .gone:
+                    ContentUnavailableView(
+                        String(localized: "Job no longer in the queue", comment: "Queue job details: the job was deleted"),
+                        systemImage: "tray",
+                        description: Text("Bambuddy no longer has queue job #\(jobID). It was deleted, or your account can't see it.", comment: "Queue job details: explanation when the job can't be found")
+                    )
+                case .failed(let message):
+                    ContentUnavailableView(
+                        String(localized: "Couldn't load the job", comment: "Queue job details: the request failed"),
+                        systemImage: "exclamationmark.triangle",
+                        description: Text(message)
+                    )
+                }
+            }
+            .navigationTitle(Text("Queue job #\(jobID)", comment: "Queue job details title"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+            .task { lookup = await store.lookUpQueueJob(id: jobID) }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+private struct QueueJobDetail: View {
+    var job: QueueJob
+    @Environment(AppStore.self) private var store
+
+    private var statusText: String {
+        switch job.status {
+        case .pending: String(localized: "Waiting in the queue", comment: "Queue job status")
+        case .printing: String(localized: "Printing", comment: "Queue job status")
+        case .completed: String(localized: "Completed", comment: "Queue job status")
+        case .failed: String(localized: "Failed", comment: "Queue job status")
+        case .skipped: String(localized: "Skipped", comment: "Queue job status")
+        case .cancelled: String(localized: "Cancelled", comment: "Queue job status")
+        case .other(let raw): raw.capitalized
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .top, spacing: 12) {
+                    PrintThumbnailView(key: "qjob-\(job.id)", size: 72) { await store.queueJobThumbnail(job, maxPixelSize: 216) }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(job.name.humanizedJobTitle)
+                            .ncFont(size: 16, weight: .semibold, relativeTo: .headline)
+                            .foregroundStyle(NCColor.textPrimary)
+                        if let label = job.label {
+                            Label(label, systemImage: "tag.fill")
+                                .ncFont(size: 12.5, weight: .medium, relativeTo: .caption)
+                                .foregroundStyle(NCColor.accentLight)
+                        }
+                        PrintFacts(duration: job.duration, grams: job.filamentGrams, type: job.filamentType, colorHex: job.filamentColorHex)
+                    }
+                }
+                VStack(spacing: 0) {
+                    row(String(localized: "Status", comment: "Queue job details row"), statusText)
+                    row(String(localized: "Printer", comment: "Queue job details row"), job.destination)
+                    if let createdBy = job.createdBy { row(String(localized: "Queued by", comment: "Queue job details row"), createdBy) }
+                    if let startedAt = job.startedAt { row(String(localized: "Started", comment: "Queue job details row"), startedAt.formatted(date: .abbreviated, time: .shortened)) }
+                    if let finishedAt = job.finishedAt { row(String(localized: "Finished", comment: "Queue job details row"), finishedAt.formatted(date: .abbreviated, time: .shortened)) }
+                }
+                .padding(.horizontal, 13)
+                .glassCard(cornerRadius: 18)
+                if let error = job.errorMessage {
+                    Text(error)
+                        .ncFont(size: 12.5, relativeTo: .caption)
+                        .foregroundStyle(NCColor.statusError)
+                }
+            }
+            .padding(16)
+        }
+    }
+
+    private func row(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title).foregroundStyle(NCColor.textSecondary)
+            Spacer(minLength: 12)
+            Text(value).foregroundStyle(NCColor.textPrimary).multilineTextAlignment(.trailing)
+        }
+        .ncFont(size: 13.5, relativeTo: .subheadline)
+        .padding(.vertical, 10)
     }
 }
 

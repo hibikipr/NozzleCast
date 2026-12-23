@@ -3117,6 +3117,54 @@ final class AppStore: @unchecked Sendable {
         .sorted { ($0.status == .printing ? 0 : 1, $0.position) < ($1.status == .printing ? 0 : 1, $1.position) }
     }
 
+    /// Opens one queue job by its Bambuddy id, for History's "Queue job #N".
+    func lookUpQueueJob(id: Int) async -> QueueJobLookup {
+        guard isLive, let client else { return .gone }
+        do {
+            return .found(Self.mapQueueJob(try await client.queueItem(id: id), printerName: { [self] bbID in printer("bb-\(bbID)")?.name }))
+        } catch BambuddyAPIError.http(404, _) {
+            return .gone
+        } catch {
+            return .failed((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)
+        }
+    }
+
+    static func mapQueueJob(_ dto: BambuddyQueueItemDTO, printerName: (Int) -> String? = { _ in nil }) -> QueueJob {
+        func trimmed(_ text: String?) -> String? {
+            text.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
+        }
+        let destination = dto.printerId.flatMap(printerName)
+            ?? dto.printerName
+            ?? anyModelsLabel(dto.targetModel, extra: dto.extraTargetModels).map { String(localized: "Any \($0)", comment: "Queue job for any printer of a model, e.g. 'Any P1S'") }
+            ?? String(localized: "Any printer", comment: "Queue job with no printer chosen")
+        return QueueJob(
+            id: dto.id,
+            name: printDisplayName(dto.archiveName ?? dto.libraryFileName) ?? String(localized: "Print job \(dto.id)"),
+            destination: destination,
+            status: QueueJob.Status(dto.status),
+            label: trimmed(dto.label),
+            createdBy: trimmed(dto.createdByUsername),
+            startedAt: dto.startedAt.flatMap(parseBambuddyTimestamp),
+            finishedAt: dto.completedAt.flatMap(parseBambuddyTimestamp),
+            errorMessage: trimmed(dto.errorMessage),
+            duration: dto.printTimeSeconds.map(TimeInterval.init),
+            filamentGrams: dto.filamentUsedGrams,
+            filamentType: dto.filamentType,
+            filamentColorHex: dto.filamentColor,
+            thumbnail: dto.archiveId.map { .archive($0) } ?? dto.libraryFileId.map { .libraryFile($0) }
+        )
+    }
+
+    func queueJobThumbnail(_ job: QueueJob, maxPixelSize: CGFloat) async -> UIImage? {
+        guard let thumbnail = job.thumbnail else { return nil }
+        return await cachedPrintThumbnail(key: "qjob-\(job.id)", maxPixelSize: maxPixelSize) { client in
+            switch thumbnail {
+            case .archive(let id): try await client.archiveThumbnailData(archiveID: id)
+            case .libraryFile(let id): try await client.libraryFileThumbnailData(fileID: id)
+            }
+        }
+    }
+
     private func mapPrintRecord(_ dto: BambuddyPrintLogEntryDTO) -> PrintRecord {
         let printerID = dto.printerId.map { "bb-\($0)" }
         return PrintRecord(
@@ -3136,7 +3184,8 @@ final class AppStore: @unchecked Sendable {
             cost: dto.cost,
             failureReason: dto.failureReason,
             verdict: dto.userVerdict.flatMap(PrintVerdict.init(rawValue:)),
-            acceptsVerdict: false
+            acceptsVerdict: false,
+            queueJobID: dto.queueItemId
         )
     }
 
