@@ -60,6 +60,49 @@ struct QueuedPrint: Identifiable, Equatable {
     }
 }
 
+/// A queue job of any status, as the History screen opens it from "Queue job #N". Unlike `QueuedPrint`
+/// (only what is still to come) this includes finished, failed, skipped and cancelled jobs.
+struct QueueJob: Identifiable, Equatable {
+    enum Status: Equatable {
+        case pending, printing, completed, failed, skipped, cancelled, other(String)
+
+        init(_ raw: String) {
+            switch raw.lowercased() {
+            case "pending": self = .pending
+            case "printing": self = .printing
+            case "completed": self = .completed
+            case "failed": self = .failed
+            case "skipped": self = .skipped
+            case "cancelled", "canceled": self = .cancelled
+            default: self = .other(raw)
+            }
+        }
+    }
+
+    var id: Int
+    var name: String
+    var destination: String
+    var status: Status
+    var label: String?
+    var createdBy: String?
+    var startedAt: Date?
+    var finishedAt: Date?
+    var errorMessage: String?
+    var duration: TimeInterval?
+    var filamentGrams: Double?
+    var filamentType: String?
+    var filamentColorHex: String?
+    var thumbnail: QueuedPrint.Thumbnail?
+}
+
+/// What opening a queue job found. A job deleted from the queue, or one the caller may not see, is a
+/// normal outcome, not an error.
+enum QueueJobLookup: Equatable {
+    case found(QueueJob)
+    case gone
+    case failed(String)
+}
+
 /// One run in Bambuddy's print history. Reprints of the same file are separate records sharing an
 /// `archiveID`.
 struct PrintRecord: Identifiable, Equatable {

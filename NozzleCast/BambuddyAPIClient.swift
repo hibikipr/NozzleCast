@@ -504,6 +504,10 @@ nonisolated struct BambuddyQueueItemDTO: Codable, Sendable {
     var errorMessage: String?
     /// An optional tag the user gave the job, such as an order number (Bambuddy 1.3.3).
     var label: String?
+    var startedAt: String?
+    var completedAt: String?
+    /// Who queued the job, when the server has users.
+    var createdByUsername: String?
 }
 
 /// One row of Bambuddy's print log (`GET /print-log/`) — a single run of a print. Reprints of the
@@ -1032,6 +1036,12 @@ nonisolated struct BambuddyAPIClient: Sendable {
     /// The whole queue, every status — the caller picks out what's still to come.
     func queue() async throws -> [BambuddyQueueItemDTO] {
         try await get("/api/v1/queue/")
+    }
+
+    /// One job of any status, finished ones included (`GET /queue/{id}`). 404 when the job was deleted
+    /// from the queue or the caller may not see it.
+    func queueItem(id: Int) async throws -> BambuddyQueueItemDTO {
+        try await get("/api/v1/queue/\(id)")
     }
 
     /// Newest first.
