@@ -381,7 +381,7 @@ private struct StockAccessoryInlineView: View {
     var body: some View {
         let lowCount = printers.reduce(0) { $0 + $1.lowCount }
         if lowCount > 0 {
-            Label("\(lowCount) low spool\(lowCount == 1 ? "" : "s")", systemImage: "exclamationmark.triangle.fill")
+            Label("^[\(lowCount) low spool](inflect: true)", systemImage: "exclamationmark.triangle.fill")
         } else {
             Label("All spools stocked", systemImage: "circle.grid.cross.fill")
         }
