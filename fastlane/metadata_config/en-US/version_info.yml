@@ -5,14 +5,14 @@ description: |-
   LIVE ACTIVITIES THAT ACTUALLY UPDATE
   Start a print and NozzleCast puts a Live Activity on your Lock Screen and in the Dynamic Island — even if the app isn't open and your phone is locked. It shows real progress (not a rough estimate), a localized finish time, live temperatures, and a sharp cover image of the model, and keeps updating for the entire print.
 
-  WIDGETS FOR YOUR HOME SCREEN
-  Not a fan of Live Activities? The Print Status widget shows your print the same way: the model's cover, the printer, and a countdown that ticks on its own. Pick a printer per widget, or let it show the print that finishes soonest. The AMS Colors widget draws each slot as a spool in its filament's color and effect, and the Filament Stock widget keeps an eye on what's loaded.
+  WIDGETS FOR YOUR HOME SCREEN, LOCK SCREEN AND IPAD
+  Not a fan of Live Activities? The Print Status widget shows your print the same way: the model's cover, the printer, and a countdown that ticks on its own. Pick a printer per widget, or let it show the print that finishes soonest. The AMS Colors widget draws each slot as a spool in its filament's color and effect, and the Filament Stock widget keeps an eye on what's loaded. Widgets have a Liquid Glass look with dark and light themes, and also come for the Lock Screen and iPad. Control Center and the Action Button can scan a spool, switch the chamber light or open the camera.
 
   KNOW WHEN SOMETHING NEEDS ATTENTION
   A color-coded badge — yellow for a warning, red for an error — appears the moment your server reports an HMS issue serious enough to matter, matching the same severity your server's own dashboard shows. No more guessing whether "Paused" means a filament runout or nothing at all. Alerts arrive with a camera photo you can open full screen, and an alert you don't need can be muted with a swipe.
 
   YOUR WHOLE FARM AT A GLANCE
-  The Monitor tab shows every printer's state, job, progress, and AMS filament colors at once, with an animated picture of each printer showing what it's doing, including the Bambu Lab P3C and H3C. Choose from four card layouts, with the live camera while printing, the job's cover while paused, and the last print when idle. Tap in for full detail: temperatures, print controls, and per-slot filament info.
+  The Monitor tab shows every printer's state, job, progress, and AMS filament colors at once, with an animated picture of each printer showing what it's doing, including the Bambu Lab P3C and H3C. Choose from four card layouts, with the live camera while printing, the job's cover while paused, and the last print when idle. Tap in for full detail: temperatures, print controls, and per-slot filament info. With Developer LAN mode on, you can also start or stop AMS drying.
 
   MADE FOR IPHONE DUO
   NozzleCast supports iPhone Duo. With the Duo open, your printer list and the selected printer sit side by side. Partly open, the printer's live camera view stays pinned on top while the controls scroll below it. Closed, you get the familiar single-column layout.
@@ -21,7 +21,7 @@ description: |-
   Track every spool — material, color, brand, remaining weight, and whether it's loaded in an AMS or sitting in storage. Scan a spool's barcode or printed label with your camera to add it in seconds, entirely on-device, or put it on a spool reader connected to your server. Label scanning reads barcodes, SKUs and the label's own words, and sets the spool's finish, such as matte, silk or dual color.
 
   PRINT QUEUE AND HISTORY
-  See what's queued and why, start staged jobs, and find out before a job starts on filament that won't last. If your server holds a job over its filament, you can choose Print Anyway. Browse past prints with pictures, and mark how each one came out.
+  See what's queued and why, including every model of a multi-model job, start staged jobs, and find out before a job starts on filament that won't last. If your server holds a job over its filament, you can choose Print Anyway. Browse past prints with pictures, mark how each one came out, and open the queue job behind a print.
 
   IN YOUR LANGUAGE
   NozzleCast is available in English, Chinese (Simplified and Traditional), Dutch, French, German, Italian, Japanese, Korean, Polish, Portuguese (Brazil), Russian, Spanish, Swedish, Turkish and Ukrainian.
@@ -31,23 +31,26 @@ description: |-
 
   Requires an existing compatible self-hosted printer management server on your network. Live Activities and Lock Screen push updates require the optional nozzlecast-relay component.
 keywords: bambu,3d printing,filament,ams,print farm,live activity,h3c,p3c,spool,widget,inventory,siri,label
-promotional_text: Print spool labels on a KATASYMBOL E11 over Bluetooth, read Bambu Filament Codes from box labels, and close the Monitor attention banner per alert.
+promotional_text: New Liquid Glass icon, redesigned widgets for the Lock Screen, iPad and Control Center, and AMS drying controls right from the printer screen.
 marketing_url: https://nozzlecast.townsville.cc
 support_url: https://nozzlecast.townsville.cc
-whats_new: |-
-  LABEL PRINTING
-  • Experimental: print spool labels on a KATASYMBOL / Supvan E11 label printer over Bluetooth, in addition to the NIIMBOT D110_M. Choose it under Settings → Label Printer → Printer Type, tap Find Printer, then print a test label or use Print Label on a spool.
-  • This support hasn't been tested on a printer yet. If it doesn't work, open Label Printer → Troubleshooting → Debug Log and share the log with your report. It contains no account details or spool data.
-  • The E11 feeds the first and last 2 mm of a label blank and prints 11 mm of a 12 mm tape, so labels use a slightly smaller area.
+whats_new: |
+  NEW LOOK
+  • A new Liquid Glass app icon: a shaded copper heater coil on a glowing core. Settings shows it in the icon picker and About header.
 
-  SCANNING
-  • Reading a Bambu box label now picks up the five-digit Filament Code when the label shows it, so boxes whose barcode isn't in the databases can still be found.
-  • The Scan screen reopens on the add type you used last.
+  WIDGETS
+  • Widgets are redesigned with Obsidian Dark and Daylight Frost themes, full-color spool swatches on iOS 26 Clear and Tinted Home Screens, filament stock bars in true filament colors, minute-level "updated" stamps, and fixed nozzlecast:// links.
+  • New Lock Screen widgets, large iPad fleet widgets, and an Apple Watch Smart Stack layout for Live Activities.
+  • Refresh, toggle the chamber light or open the live camera right from a widget.
+  • New Control Center and Action Button controls: Scan Spool, Chamber Light and Live Camera.
+  • The AMS widget no longer says "No printers yet" when your server is connected but the printers are offline. Offline printers keep their last known filament slots, and a server with no AMS data shows "No AMS data yet". Open the app once after updating.
+  • Fixed alignment of offline and idle printer rows in the Print Status widget.
 
-  MONITOR AND ALERTS
-  • The attention banner on the Monitor tab now has a close button. A new or different warning, such as another HMS code, a pause turning into a failure, or another printer, brings it back.
-  • Pause, Stop, Home and RFID re-read are now hidden on a Bambu printer unless your server reports Developer LAN mode as on. They stay visible on Klipper, Prusa and other non-Bambu printers. A printer that has just connected may take a few seconds before the server knows its LAN mode.
-  • The "MQTT command verification failed" alert now tells you to turn on Developer LAN mode instead of showing Bambu's Studio-update wording, and it no longer appears for printers without Developer LAN mode.
+  AMS DRYING 
+  • Start or stop drying on AMS 2 Pro, AMS HT and rack AMS units from the printer screen. Temperature and time start from your Bambuddy server's drying plan.
+  • The buttons appear only when Developer LAN mode is on. Bambuddy 1.4 or later is needed.
+  • If you have Developer LAN mode on, please try it and report what happens.
 
-  SETTINGS
-  • Settings now shows a link to the NozzleCast website below the version number.
+  QUEUE AND HISTORY
+  • The Queue now shows every model of a multi-model job (Bambuddy 1.4.1).
+  • With Bambuddy 1.4.1 or later, a print that came from a queue job shows "Queue job #N" in History. Tap it to see the job's status, printer, who queued it, start and finish times, any error and the plate picture.
