@@ -163,6 +163,9 @@ final class AppStore: @unchecked Sendable {
         return BambuddyAPIClient(baseURL: url, apiKey: config.apiKey, inventory: inventoryBackend)
     }
 
+    /// The client for the 3D Filament Profiles barcode lookup, nil where the server has none (PrintBuddy).
+    var threeDFPClient: BambuddyAPIClient? { serverFlavor == .printbuddy ? nil : client }
+
     /// Which inventory the server is serving — Bambuddy's own, or Spoolman through Bambuddy's
     /// proxy. Re-detected periodically on refresh, so flipping Bambuddy's Spoolman switch is
     /// followed without any setting in the app; every spool and slot-assignment request goes
