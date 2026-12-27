@@ -494,11 +494,7 @@ struct LinkTagSpoolPicker: View {
         let untagged = store.spools
             .filter { !$0.hasTag && !$0.isArchived }
             .sorted { ($0.lastUsedAt ?? .distantPast) > ($1.lastUsedAt ?? .distantPast) }
-        let query = searchText.trimmingCharacters(in: .whitespaces)
-        guard !query.isEmpty else { return untagged }
-        return untagged.filter { spool in
-            [spool.material, spool.subtype ?? "", spool.colorName, spool.brand].contains { $0.localizedCaseInsensitiveContains(query) }
-        }
+        return untagged.filter { $0.matchesSearch(searchText) }
     }
 
     var body: some View {

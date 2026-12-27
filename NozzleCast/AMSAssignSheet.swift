@@ -50,16 +50,7 @@ struct AMSAssignSheet: View {
     @State private var filteredSpools: [Spool] = []
 
     private func recomputeFilteredSpools() {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !query.isEmpty else {
-            filteredSpools = store.spools
-            return
-        }
-        filteredSpools = store.spools.filter {
-            $0.colorName.localizedCaseInsensitiveContains(query)
-                || $0.brand.localizedCaseInsensitiveContains(query)
-                || $0.material.localizedCaseInsensitiveContains(query)
-        }
+        filteredSpools = store.spools.filter { $0.matchesSearch(searchText) }
     }
 
     private var unitLabel: String {
