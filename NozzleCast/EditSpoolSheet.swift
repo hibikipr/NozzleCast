@@ -89,6 +89,8 @@ struct EditSpoolSheet: View {
                     if !isSpoolman { tempSection }
                     notesSection
                     if current.materialNumber != nil || !current.suppliers.isEmpty { purchasingSection }
+                    // Saves as soon as a preset is chosen, not with this sheet's Save.
+                    SpoolPrinterProfilesSection(spool: current)
                     SpoolUsageSection(spoolID: spool.id)
                     removeSection
                 }
