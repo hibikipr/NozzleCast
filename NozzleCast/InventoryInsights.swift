@@ -52,6 +52,38 @@ struct SpoolPrinterProfiles: Equatable {
     var isEmpty: Bool { kProfiles.isEmpty && presets.isEmpty }
 }
 
+/// What the spool card's Printers section has to show: the pairings, or why it can't.
+enum SpoolPrinterProfilesState: Equatable {
+    /// Still asking. The section draws a spinner for it: a view with nothing to draw never runs
+    /// the `.task` that does the asking.
+    case loading
+    /// Nothing to ask for (demo data, no server), so the section stays out of the way.
+    case unavailable
+    case loaded(SpoolPrinterProfiles)
+    /// The server was asked and didn't answer usefully; the text says why, in a few words.
+    case failed(String)
+
+    /// A short reason for a failed read of both the K profiles and the presets, from the status
+    /// code of the first one: 403 is an API key without read access, 404 a server without the
+    /// routes (older Bambuddy, or a fork), anything else is shown as the server's own error.
+    static func reason(for error: Error) -> String {
+        if case BambuddyAPIError.http(let code, _) = error {
+            switch code {
+            case 401, 403:
+                return String(localized: "The server refused this key's request for profiles. The API key needs read access.", comment: "Printers section: the server answered 401 or 403")
+            case 404:
+                return String(localized: "This server doesn't offer spool profiles. They need a newer Bambuddy.", comment: "Printers section: the server answered 404")
+            default:
+                break
+            }
+        }
+        if case BambuddyAPIError.decoding = error {
+            return String(localized: "Couldn't read the server's answer about this spool's profiles.", comment: "Printers section: the response couldn't be decoded")
+        }
+        return String(localized: "Couldn't load this spool's profiles: \(error.localizedDescription)", comment: "Printers section: a request failed, with the error text")
+    }
+}
+
 /// A filament to buy, on Bambuddy's shopping list. Describes a SKU (material, brand, color), not
 /// a particular spool — buying it means adding a new spool.
 struct ShoppingListItem: Identifiable, Equatable {

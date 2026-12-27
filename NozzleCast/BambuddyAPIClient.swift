@@ -898,19 +898,26 @@ nonisolated struct BambuddyAPIClient: Sendable {
         try await get("/api/v1/inventory/spools/\(spoolID)/usage", query: [URLQueryItem(name: "limit", value: String(limit))])
     }
 
-    /// Built-in inventory only; Spoolman mode keeps these on separate routes that this doesn't read.
-    func spoolKProfiles(spoolID: Int) async throws -> [BambuddySpoolKProfileDTO] {
-        try await get("/api/v1/inventory/spools/\(spoolID)/k-profiles")
+    /// The per-spool routes live under `/inventory` for Bambuddy's own inventory and under
+    /// `/spoolman/inventory` in Spoolman mode, with the same row shapes.
+    private var spoolRoutesRoot: String {
+        switch inventory {
+        case .builtIn: "/api/v1/inventory"
+        case .spoolman: "/api/v1/spoolman/inventory"
+        }
     }
 
-    /// Built-in inventory only, like `spoolKProfiles`.
+    func spoolKProfiles(spoolID: Int) async throws -> [BambuddySpoolKProfileDTO] {
+        try await get("\(spoolRoutesRoot)/spools/\(spoolID)/k-profiles")
+    }
+
     func spoolFilamentPresets(spoolID: Int) async throws -> [BambuddySpoolPresetDTO] {
-        try await get("/api/v1/inventory/spools/\(spoolID)/filament-presets")
+        try await get("\(spoolRoutesRoot)/spools/\(spoolID)/filament-presets")
     }
 
     /// Replaces the spool's whole per-model preset set; callers send every row they want kept.
     func setSpoolFilamentPresets(spoolID: Int, rows: [BambuddySpoolPresetWriteDTO]) async throws {
-        _ = try await sendJSON("/api/v1/inventory/spools/\(spoolID)/filament-presets", method: "PUT", body: rows)
+        _ = try await sendJSON("\(spoolRoutesRoot)/spools/\(spoolID)/filament-presets", method: "PUT", body: rows)
     }
 
     func cloudFilamentPresets() async throws -> BambuddyCloudSettingsDTO {
