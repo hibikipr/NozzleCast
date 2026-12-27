@@ -610,6 +610,31 @@ struct Spool: Identifiable, Equatable {
 
     var isArchived: Bool { archivedAt != nil }
 
+    /// The spool ID a "#<number>" query asks for, or nil for any other query. Bambuddy treats it
+    /// as an exact lookup, while a plain number still matches any ID that contains it.
+    static func exactIDQuery(_ query: String) -> String? {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.hasPrefix("#"), trimmed.count > 1, trimmed.dropFirst().allSatisfy(\.isASCII),
+              trimmed.dropFirst().allSatisfy(\.isNumber) else { return nil }
+        return Int(trimmed.dropFirst()).map(String.init)
+    }
+
+    /// Whether the spool matches an inventory search, over the same fields as Bambuddy's inventory
+    /// search: ID, material, subtype, brand, color name, note, slicer filament name, storage
+    /// location, material number and suppliers. Case-insensitive; an empty query matches.
+    func matchesSearch(_ rawQuery: String) -> Bool {
+        let query = rawQuery.trimmingCharacters(in: .whitespacesAndNewlines)
+        if query.isEmpty { return true }
+        if let exact = Self.exactIDQuery(query) { return id == exact }
+        var storageName: String?
+        if case .storage(let name) = location { storageName = name }
+        let fields: [String?] = [id, material, brand, colorName, subtype, note, slicerFilamentID, storageName, materialNumber]
+        if fields.contains(where: { $0?.localizedCaseInsensitiveContains(query) ?? false }) { return true }
+        return suppliers.contains {
+            $0.name.localizedCaseInsensitiveContains(query) || ($0.articleNumber?.localizedCaseInsensitiveContains(query) ?? false)
+        }
+    }
+
     var remainingGrams: Int {
         let clampedPercent = min(max(remainingPercent, 0), 100)
         return Int((Double(max(0, netWeightGrams)) * Double(clampedPercent) / 100).rounded())
