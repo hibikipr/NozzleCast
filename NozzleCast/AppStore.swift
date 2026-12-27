@@ -3315,6 +3315,34 @@ final class AppStore: @unchecked Sendable {
         }
     }
 
+    /// The K profiles and per-model slicer presets Bambuddy keeps for a spool. Nil when there's
+    /// nothing to ask for (demo data, Spoolman mode) or both reads failed, so the card hides the
+    /// section instead of claiming the spool has none.
+    func spoolPrinterProfiles(_ spoolID: String) async -> SpoolPrinterProfiles? {
+        guard !isShowingDemoData, inventoryBackend == .builtIn, let client, let bbID = bambuddyID(spoolID) else { return nil }
+        async let kRows = try? client.spoolKProfiles(spoolID: bbID)
+        async let presetRows = try? client.spoolFilamentPresets(spoolID: bbID)
+        let (k, presets) = await (kRows, presetRows)
+        guard k != nil || presets != nil else { return nil }
+        let kProfiles = (k ?? []).map { dto in
+            SpoolKProfile(
+                printerID: "bb-\(dto.printerId)",
+                printerName: printer("bb-\(dto.printerId)")?.name ?? String(localized: "Printer \(dto.printerId)", comment: "Fallback name for a printer the app doesn't know, by its Bambuddy id"),
+                extruder: dto.extruder ?? 0,
+                nozzleDiameter: dto.nozzleDiameter ?? "",
+                kValue: dto.kValue,
+                name: dto.name
+            )
+        }
+        .sorted { ($0.printerName, $0.extruder, $0.nozzleDiameter) < ($1.printerName, $1.extruder, $1.nozzleDiameter) }
+        let modelPresets = (presets ?? []).compactMap { dto -> SpoolModelPreset? in
+            guard let name = [dto.slicerFilamentName, dto.slicerFilament].compactMap({ $0 }).first(where: { !$0.isEmpty }) else { return nil }
+            return SpoolModelPreset(printerModel: dto.printerModel, nozzleDiameter: dto.nozzleDiameter ?? "", presetName: name)
+        }
+        .sorted { ($0.printerModel, $0.nozzleDiameter) < ($1.printerModel, $1.nozzleDiameter) }
+        return SpoolPrinterProfiles(kProfiles: kProfiles, presets: modelPresets)
+    }
+
     private static func mapShoppingListItem(_ dto: BambuddyShoppingListItemDTO) -> ShoppingListItem {
         ShoppingListItem(
             id: "shop-\(dto.id)",
