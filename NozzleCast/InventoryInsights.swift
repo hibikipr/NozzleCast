@@ -41,6 +41,8 @@ struct SpoolModelPreset: Identifiable, Equatable {
     var nozzleDiameter: String
     /// The preset's name when Bambuddy stored one, else its raw id.
     var presetName: String
+    /// What Bambuddy stored in `slicer_filament`, to mark the current choice in the picker.
+    var presetCode: String? = nil
 }
 
 /// What Bambuddy pairs a spool with per printer. Shown on the spool card.

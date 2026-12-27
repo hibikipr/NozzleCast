@@ -557,9 +557,13 @@ an unrecognised model always falls back to `PrinterGeneric` rather than the syst
   measured on one hotend; slicer presets are keyed on the printer *model* and nozzle size, with the
   spool's own preset as fallback. Both come from `GET /inventory/spools/{id}/k-profiles` and
   `.../filament-presets` (built-in inventory only; Spoolman mode has separate routes and hides the
-  section). Writing is deliberately not here yet: both `PUT`s replace the whole set, so a client with
-  a stale list would silently delete another printer's profiles, and choosing a preset needs
-  Bambuddy's cloud, local and built-in preset catalogues.
+  section). K profiles are display-only: a K value is per hotend, so the app never copies or edits
+  one. A slicer preset row can be chosen from a picker that merges Bambuddy's three preset sources
+  the way its own spool form does (Bambu Cloud settings, imported local presets, the built-in
+  filament table), each stored under that source's own id (`SpoolPresetCatalog` in
+  `NozzleCastShared`). The `PUT` replaces the spool's whole per-model set, so saving first re-reads
+  the current rows and sends every other row back unchanged; a source the server can't provide
+  (Bambu Cloud when signed out) is named in the picker instead of failing it.
 - **Non-features.** No NIIMBOT account or cloud templates, no support for other NIIMBOT models beyond
   the D110 family, no background printing. Labels are rendered locally from the spool's own fields.
 

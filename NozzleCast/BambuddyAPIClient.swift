@@ -301,6 +301,41 @@ nonisolated struct BambuddySpoolPresetDTO: Decodable, Sendable {
     var slicerFilamentName: String?
 }
 
+/// The filament presets of a Bambu Cloud account (`GET /cloud/settings`; the other slots are ignored).
+/// 401 when the server isn't signed in to Bambu Cloud.
+nonisolated struct BambuddyCloudSettingsDTO: Decodable, Sendable {
+    nonisolated struct Preset: Decodable, Sendable {
+        var settingId: String
+        var name: String
+        var isCustom: Bool?
+        var filamentId: String?
+    }
+    var filament: [Preset]?
+}
+
+/// Imported OrcaSlicer / Bambu Studio presets (`GET /local-presets/`; filament slot only).
+nonisolated struct BambuddyLocalPresetsDTO: Decodable, Sendable {
+    nonisolated struct Preset: Decodable, Sendable {
+        var id: Int
+        var name: String
+    }
+    var filament: [Preset]?
+}
+
+/// A row of Bambuddy's built-in filament table (`GET /cloud/builtin-filaments`).
+nonisolated struct BambuddyBuiltinFilamentDTO: Decodable, Sendable {
+    var filamentId: String
+    var name: String
+}
+
+/// One row of `PUT /inventory/spools/{id}/filament-presets`, which replaces the spool's whole set.
+nonisolated struct BambuddySpoolPresetWriteDTO: Encodable, Sendable {
+    var printerModel: String
+    var nozzleDiameter: String
+    var slicerFilament: String?
+    var slicerFilamentName: String?
+}
+
 /// An entry on Bambuddy's filament shopping list — a SKU to buy, not a spool.
 nonisolated struct BambuddyShoppingListItemDTO: Codable, Sendable {
     var id: Int
@@ -871,6 +906,23 @@ nonisolated struct BambuddyAPIClient: Sendable {
     /// Built-in inventory only, like `spoolKProfiles`.
     func spoolFilamentPresets(spoolID: Int) async throws -> [BambuddySpoolPresetDTO] {
         try await get("/api/v1/inventory/spools/\(spoolID)/filament-presets")
+    }
+
+    /// Replaces the spool's whole per-model preset set; callers send every row they want kept.
+    func setSpoolFilamentPresets(spoolID: Int, rows: [BambuddySpoolPresetWriteDTO]) async throws {
+        _ = try await sendJSON("/api/v1/inventory/spools/\(spoolID)/filament-presets", method: "PUT", body: rows)
+    }
+
+    func cloudFilamentPresets() async throws -> BambuddyCloudSettingsDTO {
+        try await get("/api/v1/cloud/settings")
+    }
+
+    func localFilamentPresets() async throws -> BambuddyLocalPresetsDTO {
+        try await get("/api/v1/local-presets/")
+    }
+
+    func builtinFilaments() async throws -> [BambuddyBuiltinFilamentDTO] {
+        try await get("/api/v1/cloud/builtin-filaments")
     }
 
     /// Newest first. The same list in both inventory modes.

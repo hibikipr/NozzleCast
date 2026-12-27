@@ -1,35 +1,80 @@
 import SwiftUI
 import NozzleCastShared
 
-/// What Bambuddy pairs a spool with per printer: its K profiles (pressure advance, one per hotend)
-/// and its slicer presets per printer model. Read-only. Hidden where Bambuddy keeps neither (demo
-/// data, Spoolman mode) and when the spool has no pairing at all, so a spool nobody configured
-/// doesn't grow an empty box.
+/// What Bambuddy pairs a spool with per printer: its K profiles (pressure advance, one per hotend,
+/// read-only) and its slicer presets per printer model, which can be chosen from here. Hidden
+/// where Bambuddy keeps neither (demo data, Spoolman mode).
 struct SpoolPrinterProfilesSection: View {
     let spool: Spool
 
     @Environment(AppStore.self) private var store
     @State private var profiles: SpoolPrinterProfiles?
+    @State private var pickerTarget: PresetTarget?
+
+    /// One per-model preset row being chosen: a printer model and a nozzle size (empty: any).
+    struct PresetTarget: Identifiable {
+        var model: String
+        var nozzleDiameter: String
+        var currentCode: String?
+        var id: String { "\(model)/\(nozzleDiameter)" }
+    }
 
     var body: some View {
         Group {
-            if let profiles, !profiles.isEmpty {
+            if let profiles {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Printers", comment: "Spool card section: the K profiles and slicer presets this spool uses per printer").sectionEyebrow()
-                    let rows = entries(for: profiles)
-                    VStack(spacing: 0) {
-                        ForEach(rows) { entry in
-                            row(title: entry.title, subtitle: entry.subtitle, value: entry.value)
-                            if entry.id != rows.last?.id { divider }
+                    if !profiles.isEmpty {
+                        let rows = entries(for: profiles)
+                        VStack(spacing: 0) {
+                            ForEach(rows) { entry in
+                                if let target = entry.target {
+                                    Button { pickerTarget = target } label: {
+                                        row(title: entry.title, subtitle: entry.subtitle, value: entry.value)
+                                    }
+                                    .buttonStyle(.plain)
+                                } else {
+                                    row(title: entry.title, subtitle: entry.subtitle, value: entry.value)
+                                }
+                                if entry.id != rows.last?.id { divider }
+                            }
                         }
+                        .padding(.horizontal, 14)
+                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(NCColor.cardFill))
                     }
-                    .padding(.horizontal, 14)
-                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(NCColor.cardFill))
+                    addPresetMenu
                 }
             }
         }
-        .task(id: spool.id) {
-            profiles = await store.spoolPrinterProfiles(spool.id)
+        .task(id: spool.id) { await reload() }
+        .sheet(item: $pickerTarget) { target in
+            SpoolPresetPickerSheet(spoolID: spool.id, target: target) {
+                Task { await reload() }
+            }
+        }
+    }
+
+    private func reload() async {
+        profiles = await store.spoolPrinterProfiles(spool.id)
+    }
+
+    /// Models of the user's own printers, each once, in the order the printers are listed.
+    private var printerModels: [String] {
+        var seen = Set<String>()
+        return store.printers.map(\.model).filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
+
+    @ViewBuilder private var addPresetMenu: some View {
+        if !printerModels.isEmpty {
+            Menu {
+                ForEach(printerModels, id: \.self) { model in
+                    Button(model) { pickerTarget = PresetTarget(model: model, nozzleDiameter: "", currentCode: nil) }
+                }
+            } label: {
+                Label(String(localized: "Choose a slicer preset for a printer model", comment: "Spool card: opens a menu of the user's printer models, then the preset picker"), systemImage: "plus.circle")
+                    .ncFont(size: 14, relativeTo: .subheadline)
+                    .foregroundStyle(NCColor.accentLight)
+            }
         }
     }
 
@@ -42,11 +87,16 @@ struct SpoolPrinterProfilesSection: View {
         var title: String
         var subtitle: String?
         var value: String
+        /// Set on a slicer preset row, which can be tapped to choose another preset.
+        var target: PresetTarget?
     }
 
     private func entries(for profiles: SpoolPrinterProfiles) -> [Entry] {
-        profiles.kProfiles.map { Entry(id: "k/\($0.id)", title: kTitle($0, in: profiles), subtitle: $0.name, value: kValue($0.kValue)) }
-            + profiles.presets.map { Entry(id: "p/\($0.id)", title: presetTitle($0), subtitle: nil, value: $0.presetName) }
+        profiles.kProfiles.map { Entry(id: "k/\($0.id)", title: kTitle($0, in: profiles), subtitle: $0.name, value: kValue($0.kValue), target: nil) }
+            + profiles.presets.map {
+                Entry(id: "p/\($0.id)", title: presetTitle($0), subtitle: nil, value: $0.presetName,
+                      target: PresetTarget(model: $0.printerModel, nozzleDiameter: $0.nozzleDiameter, currentCode: $0.presetCode))
+            }
     }
 
     /// "Printer · 0.4 mm", with the hotend numbered only on a printer that has K profiles for more than one.
@@ -92,5 +142,150 @@ struct SpoolPrinterProfilesSection: View {
                 .lineLimit(1)
         }
         .padding(.vertical, 10)
+    }
+}
+
+
+/// Chooses the slicer preset a spool uses on one printer model: every Bambu Cloud, imported local
+/// and built-in filament preset, with the ones whose name says they're for this model first.
+/// Saving replaces only this model's row; see `AppStore.setSpoolModelPreset`.
+struct SpoolPresetPickerSheet: View {
+    let spoolID: String
+    let target: SpoolPrinterProfilesSection.PresetTarget
+    let onSaved: () -> Void
+
+    @Environment(AppStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    @State private var options: [SpoolPresetOption]?
+    @State private var unavailable: [SpoolPresetOption.Source] = []
+    @State private var loadFailed = false
+    @State private var search = ""
+    @State private var isSaving = false
+    @State private var errorMessage: String?
+
+    private var filtered: [SpoolPresetOption] {
+        let term = search.trimmingCharacters(in: .whitespaces)
+        guard let options else { return [] }
+        return term.isEmpty ? options : options.filter { $0.name.localizedCaseInsensitiveContains(term) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if let options {
+                    if !unavailable.isEmpty {
+                        Section {
+                            Text(unavailableNote)
+                                .ncFont(size: 12, relativeTo: .caption)
+                                .foregroundStyle(NCColor.textTertiary)
+                        }
+                    }
+                    if target.currentCode != nil {
+                        Section {
+                            Button(role: .destructive) { save(nil) } label: {
+                                Text("Use the spool's own preset", comment: "Picker: removes this printer model's preset so the spool's own applies")
+                            }
+                        }
+                    }
+                    let suggested = filtered.filter { SpoolPresetCatalog.isSuggested($0.name, forModel: target.model) }
+                    if !suggested.isEmpty {
+                        Section(String(localized: "For \(target.model)", comment: "Picker section: presets whose name says they're for this printer model")) {
+                            ForEach(suggested) { optionRow($0) }
+                        }
+                    }
+                    Section(String(localized: "All presets", comment: "Picker section: every filament preset")) {
+                        ForEach(filtered) { optionRow($0) }
+                    }
+                    if options.isEmpty {
+                        Text("No filament presets found on the server.", comment: "Picker: all three preset sources came back empty")
+                            .foregroundStyle(NCColor.textTertiary)
+                    }
+                } else if loadFailed {
+                    Text("Couldn't load presets from Bambuddy.", comment: "Picker: none of the three preset sources could be read")
+                        .foregroundStyle(NCColor.textTertiary)
+                } else {
+                    ProgressView().frame(maxWidth: .infinity)
+                }
+            }
+            .searchable(text: $search, prompt: Text("Search presets", comment: "Picker search field"))
+            .disabled(isSaving)
+            .navigationTitle(Text(verbatim: title))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: { Text("Cancel", comment: "Closes the preset picker") }
+                }
+            }
+            .alert(
+                String(localized: "Couldn't save the preset", comment: "Picker error title"),
+                isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })
+            ) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(errorMessage ?? "")
+            }
+        }
+        .task {
+            if let result = await store.spoolPresetOptions() {
+                options = result.options
+                unavailable = result.unavailable
+            } else {
+                loadFailed = true
+            }
+        }
+    }
+
+    private var title: String {
+        target.nozzleDiameter.isEmpty ? target.model : "\(target.model) · \(target.nozzleDiameter) mm"
+    }
+
+    private var unavailableNote: String {
+        let names = unavailable.map { source -> String in
+            switch source {
+            case .cloud: String(localized: "Bambu Cloud", comment: "Preset source; needs the server signed in to Bambu Cloud")
+            case .local: String(localized: "imported", comment: "Preset source: presets imported into Bambuddy")
+            case .builtin: String(localized: "built-in", comment: "Preset source: Bambuddy's built-in filament table")
+            }
+        }
+        return String(localized: "Not available: \(names.joined(separator: ", ")) presets.", comment: "Picker note listing preset sources the server couldn't provide")
+    }
+
+    private func optionRow(_ option: SpoolPresetOption) -> some View {
+        Button { save(option) } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(option.name).foregroundStyle(NCColor.textPrimary)
+                    Text(sourceLabel(option.source))
+                        .ncFont(size: 12, relativeTo: .caption)
+                        .foregroundStyle(NCColor.textTertiary)
+                }
+                Spacer()
+                if option.code == target.currentCode {
+                    Image(systemName: "checkmark").foregroundStyle(NCColor.accentLight)
+                }
+            }
+        }
+    }
+
+    private func sourceLabel(_ source: SpoolPresetOption.Source) -> String {
+        switch source {
+        case .cloud: String(localized: "Bambu Cloud", comment: "Preset source label")
+        case .local: String(localized: "Imported", comment: "Preset source label: imported into Bambuddy")
+        case .builtin: String(localized: "Built-in", comment: "Preset source label: Bambuddy's built-in table")
+        }
+    }
+
+    private func save(_ option: SpoolPresetOption?) {
+        isSaving = true
+        Task {
+            let error = await store.setSpoolModelPreset(spoolID: spoolID, model: target.model, nozzleDiameter: target.nozzleDiameter, option: option)
+            isSaving = false
+            if let error {
+                errorMessage = error
+            } else {
+                onSaved()
+                dismiss()
+            }
+        }
     }
 }

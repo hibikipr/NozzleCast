@@ -3337,10 +3337,54 @@ final class AppStore: @unchecked Sendable {
         .sorted { ($0.printerName, $0.extruder, $0.nozzleDiameter) < ($1.printerName, $1.extruder, $1.nozzleDiameter) }
         let modelPresets = (presets ?? []).compactMap { dto -> SpoolModelPreset? in
             guard let name = [dto.slicerFilamentName, dto.slicerFilament].compactMap({ $0 }).first(where: { !$0.isEmpty }) else { return nil }
-            return SpoolModelPreset(printerModel: dto.printerModel, nozzleDiameter: dto.nozzleDiameter ?? "", presetName: name)
+            return SpoolModelPreset(printerModel: dto.printerModel, nozzleDiameter: dto.nozzleDiameter ?? "", presetName: name, presetCode: dto.slicerFilament)
         }
         .sorted { ($0.printerModel, $0.nozzleDiameter) < ($1.printerModel, $1.nozzleDiameter) }
         return SpoolPrinterProfiles(kProfiles: kProfiles, presets: modelPresets)
+    }
+
+    /// Every filament preset a spool can be paired with, from the three places Bambuddy's spool form
+    /// reads. A source that can't be read (Bambu Cloud when the server isn't signed in, say) is
+    /// reported in `unavailable` rather than failing the list. Nil when none could be read.
+    func spoolPresetOptions() async -> (options: [SpoolPresetOption], unavailable: [SpoolPresetOption.Source])? {
+        guard let client else { return nil }
+        async let cloudRows = try? client.cloudFilamentPresets()
+        async let localRows = try? client.localFilamentPresets()
+        async let builtinRows = try? client.builtinFilaments()
+        let (cloud, local, builtin) = await (cloudRows, localRows, builtinRows)
+        var unavailable: [SpoolPresetOption.Source] = []
+        if cloud == nil { unavailable.append(.cloud) }
+        if local == nil { unavailable.append(.local) }
+        if builtin == nil { unavailable.append(.builtin) }
+        guard unavailable.count < 3 else { return nil }
+        let options = SpoolPresetCatalog.options(
+            cloud: (cloud?.filament ?? []).map { ($0.settingId, $0.name, $0.filamentId, $0.isCustom ?? false) },
+            local: (local?.filament ?? []).map { ($0.id, $0.name) },
+            builtin: (builtin ?? []).map { ($0.filamentId, $0.name) }
+        )
+        return (options, unavailable)
+    }
+
+    /// Pairs the spool with `option` for one printer model and nozzle size (empty size: any nozzle),
+    /// or clears that row when `option` is nil. Bambuddy replaces the spool's whole set on save, so
+    /// the current rows are read fresh first and every other row is sent back unchanged. Returns an
+    /// error message, or nil on success.
+    func setSpoolModelPreset(spoolID: String, model: String, nozzleDiameter: String, option: SpoolPresetOption?) async -> String? {
+        guard !isShowingDemoData, inventoryBackend == .builtIn, let client, let bbID = bambuddyID(spoolID) else {
+            return String(localized: "This needs a connected Bambuddy server.", comment: "Error when saving a spool preset without a live server")
+        }
+        do {
+            let current = try await client.spoolFilamentPresets(spoolID: bbID).map {
+                SpoolModelPresetRow(printerModel: $0.printerModel, nozzleDiameter: $0.nozzleDiameter ?? "", slicerFilament: $0.slicerFilament, slicerFilamentName: $0.slicerFilamentName)
+            }
+            let rows = SpoolPresetCatalog.rows(replacing: current, model: model, diameter: nozzleDiameter, with: option)
+            try await client.setSpoolFilamentPresets(spoolID: bbID, rows: rows.map {
+                BambuddySpoolPresetWriteDTO(printerModel: $0.printerModel, nozzleDiameter: $0.nozzleDiameter, slicerFilament: $0.slicerFilament, slicerFilamentName: $0.slicerFilamentName)
+            })
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
     }
 
     private static func mapShoppingListItem(_ dto: BambuddyShoppingListItemDTO) -> ShoppingListItem {
