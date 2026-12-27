@@ -8,7 +8,7 @@ struct SpoolPrinterProfilesSection: View {
     let spool: Spool
 
     @Environment(AppStore.self) private var store
-    @State private var state: SpoolPrinterProfilesState = .unavailable
+    @State private var state: SpoolPrinterProfilesState = .loading
     @State private var pickerTarget: PresetTarget?
 
     /// One per-model preset row being chosen: a printer model and a nozzle size (empty: any).
@@ -21,7 +21,10 @@ struct SpoolPrinterProfilesSection: View {
 
     var body: some View {
         Group {
-            if case .failed(let reason) = state {
+            if case .loading = state {
+                // Not optional: with nothing drawn, SwiftUI never starts this view's `.task`.
+                ProgressView().tint(NCColor.accentLight).frame(maxWidth: .infinity)
+            } else if case .failed(let reason) = state {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Printers", comment: "Spool card section: the K profiles and slicer presets this spool uses per printer").sectionEyebrow()
                     Text(reason)

@@ -54,6 +54,9 @@ struct SpoolPrinterProfiles: Equatable {
 
 /// What the spool card's Printers section has to show: the pairings, or why it can't.
 enum SpoolPrinterProfilesState: Equatable {
+    /// Still asking. The section draws a spinner for it: a view with nothing to draw never runs
+    /// the `.task` that does the asking.
+    case loading
     /// Nothing to ask for (demo data, no server), so the section stays out of the way.
     case unavailable
     case loaded(SpoolPrinterProfiles)
