@@ -9,26 +9,36 @@ import UIKit
 /// Pure drawing: no UIGraphicsImageRenderer, no screen scale, one canvas pixel per bitmap pixel.
 nonisolated enum SpoolLabelRenderer {
 
+    private static func textAttributes(font: UIFont, includeColor: Bool) -> [NSAttributedString.Key: Any] {
+        var attributes: [NSAttributedString.Key: Any] = [
+            .font: font
+        ]
+        if includeColor {
+            attributes[.foregroundColor] = UIColor.black
+        }
+        return attributes
+    }
+
     // MARK: - Layout
 
     /// Text width in canvas pixels, using the label font (a pixel is a point at scale 1).
-    static func measurer() -> LabelTextMeasurer {
-        return { (text: String, fontSize: Double, bold: Bool) -> Double in
-            let font: UIFont = LabelFonts.font(size: fontSize, bold: bold)
-            let size: CGSize = (text as NSString).size(withAttributes: [NSAttributedString.Key.font: font])
-            return Double(size.width)
+    static func measurer() -> WeightedLabelTextMeasurer {
+        return { (text: String, fontSize: Double, weight: LabelFontWeight) -> Double in
+            let font: UIFont = LabelFonts.font(size: fontSize, weight: weight)
+            let size: CGSize = (text as NSString).size(withAttributes: textAttributes(font: font, includeColor: false))
+            return ceil(Double(size.width))
         }
     }
 
     static func makeLayout(content: SpoolLabelContent, size: LabelSize, options: SpoolLabelOptions) -> SpoolLabelLayout {
-        return SpoolLabelLayout.make(content: content, size: size, options: options, measure: measurer())
+        return SpoolLabelLayout.make(content: content, size: size, options: options, measureWeighted: measurer())
     }
 
     // MARK: - Rendering
 
     /// Draws `layout` (and the QR code, when the layout reserved a frame and `qrPayload` is non-empty,
     /// and the brand logo, when the layout reserved a frame and `logo` is given).
-    static func render(layout: SpoolLabelLayout, qrPayload: String?, logo: CGImage? = nil, threshold: UInt8 = 160) -> LabelBitmap {
+    static func render(layout: SpoolLabelLayout, qrPayload: String?, logo: CGImage? = nil, threshold: UInt8 = 124) -> LabelBitmap {
         let width: Int = max(0, layout.canvasWidth)
         let height: Int = max(0, layout.canvasHeight)
         if width == 0 || height == 0 {
@@ -136,20 +146,27 @@ nonisolated enum SpoolLabelRenderer {
     /// `context` must already be flipped to a top-left origin.
     private static func drawText(_ lines: [PlacedLabelText], in context: CGContext) {
         if lines.isEmpty { return }
+        context.saveGState()
+        context.setAllowsAntialiasing(true)
+        context.setShouldAntialias(true)
+        context.setAllowsFontSmoothing(false)
+        context.setShouldSmoothFonts(false)
+        context.setAllowsFontSubpixelPositioning(false)
+        context.setShouldSubpixelPositionFonts(false)
+        context.setAllowsFontSubpixelQuantization(false)
+        context.setShouldSubpixelQuantizeFonts(false)
         UIGraphicsPushContext(context)
         for line in lines {
             if line.text.isEmpty { continue }
-            let font: UIFont = LabelFonts.font(size: line.fontSize, bold: line.bold)
-            let attributes: [NSAttributedString.Key: Any] = [
-                NSAttributedString.Key.font: font,
-                NSAttributedString.Key.foregroundColor: UIColor.black
-            ]
+            let font: UIFont = LabelFonts.font(size: line.fontSize, weight: line.weight)
+            let attributes = textAttributes(font: font, includeColor: true)
             let lineHeight: CGFloat = font.lineHeight
-            let originX: CGFloat = CGFloat(line.frame.x)
-            let originY: CGFloat = CGFloat(line.frame.y) + (CGFloat(line.frame.height) - lineHeight) / 2
+            let originX: CGFloat = CGFloat(line.frame.x).rounded()
+            let originY: CGFloat = (CGFloat(line.frame.y) + (CGFloat(line.frame.height) - lineHeight) / 2).rounded()
             (line.text as NSString).draw(at: CGPoint(x: originX, y: originY), withAttributes: attributes)
         }
         UIGraphicsPopContext()
+        context.restoreGState()
     }
 
     /// Scales `logo` into `frame` with smooth resampling; the threshold then turns it to 1-bit with

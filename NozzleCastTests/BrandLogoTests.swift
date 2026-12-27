@@ -86,6 +86,9 @@ struct BrandLogoTests {
 
     @Test func labelFontsAreBundledAndRegistered() {
         #expect(LabelFonts.isAvailable)
+        #expect(LabelFonts.font(size: 20, weight: .bold).fontName == LabelFonts.boldName)
+        #expect(LabelFonts.font(size: 20, weight: .semibold).fontName == LabelFonts.semiboldName)
+        #expect(LabelFonts.font(size: 20, weight: .regular).fontName == LabelFonts.regularName)
         #expect(LabelFonts.font(size: 20, bold: true).fontName == LabelFonts.boldName)
         #expect(LabelFonts.font(size: 20, bold: false).fontName == LabelFonts.regularName)
     }

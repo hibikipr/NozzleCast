@@ -57,26 +57,27 @@ final class SpoolLabelLayoutTests: XCTestCase {
 
     // MARK: - Line slots and font sizes
 
-    func testThreeLinesGetEqualSlotsAndDoNotOverlap() {
+    func testThreeLinesGetWeightedSlotsAndDoNotOverlap() {
         let content = SpoolLabelContent(brand: "Bambu", materialLine: "PLA Basic", colorName: "Black")
         let layout = makeLayout(content)
 
         XCTAssertEqual(layout.lines.map { $0.text }, ["Bambu", "PLA Basic", "Black"])
         XCTAssertEqual(layout.lines.map { $0.bold }, [true, true, false])
+        XCTAssertEqual(layout.lines.map { $0.weight }, [.semibold, .bold, .regular])
 
-        // Inner height is 96 - 2 * 4 = 88, so each of the three slots is 88 / 3.
-        let expectedSlot: Double = 88.0 / 3.0
+        // Inner height is 96 - 2 * 4 = 88, split proportionally: brand 24, material 34, color 30.
+        let expectedSlots: [Double] = [24, 34, 30]
+        XCTAssertEqual(layout.lines.map { $0.frame.height }, expectedSlots)
+        XCTAssertEqual(expectedSlots.reduce(0, +), 88, accuracy: epsilon)
         for placed in layout.lines {
-            XCTAssertEqual(placed.frame.height, expectedSlot, accuracy: epsilon)
             XCTAssertEqual(placed.frame.x, 4, accuracy: epsilon)
             XCTAssertEqual(placed.frame.width, 168, accuracy: epsilon)
             XCTAssertFalse(placed.wasTruncated)
         }
 
-        // Font starts at min(30, slot * 0.85) = 24.93, floored to 24. Every line fits, so it stays there.
-        for placed in layout.lines {
-            XCTAssertEqual(placed.fontSize, 24, accuracy: epsilon)
-        }
+        // Starting fonts: brand floor(24 * 0.80) = 19, material floor(34 * 0.78) = 26, color floor(30 * 0.68) = 20.
+        // Every line fits, so material leads the hierarchy over color and brand.
+        XCTAssertEqual(layout.lines.map { $0.fontSize }, [19, 26, 20])
 
         // Stacked top to bottom with no overlap.
         for index in 0..<(layout.lines.count - 1) {
@@ -100,6 +101,29 @@ final class SpoolLabelLayoutTests: XCTestCase {
         XCTAssertFalse(brand.wasTruncated)
     }
 
+    func testLongMaterialCapsBrandAndColorFontSizes() {
+        var options = SpoolLabelOptions()
+        options.includeQR = true
+        options.qrPayload = "nozzlecast://spool/42"
+        let content = SpoolLabelContent(brand: "Bambu Lab", materialLine: "Support for PLA", colorName: "Clear")
+        let layout = makeLayout(content, size: .d110_12x22, options: options)
+
+        let brand = layout.lines[0]
+        let material = layout.lines[1]
+        let color = layout.lines[2]
+
+        // Material shrinks for the narrow QR text area; brand stays smaller than material and
+        // color never exceeds material (floored at minFontSize = 12).
+        XCTAssertLessThan(material.fontSize, 26)
+        if material.fontSize > options.minFontSize {
+            XCTAssertLessThan(brand.fontSize, material.fontSize)
+        } else {
+            XCTAssertEqual(brand.fontSize, options.minFontSize, accuracy: epsilon)
+        }
+        XCTAssertLessThanOrEqual(color.fontSize, material.fontSize)
+        assertInsideCanvas(layout)
+    }
+
     func testLongBrandShrinksThenTruncatesWithEllipsis() {
         let longBrand: String = String(repeating: "Supercalifragilistic", count: 3)
         let content = SpoolLabelContent(brand: longBrand, materialLine: "PLA Basic", colorName: "Black")
@@ -107,7 +131,7 @@ final class SpoolLabelLayoutTests: XCTestCase {
         let brand = layout.lines[0]
 
         XCTAssertTrue(brand.wasTruncated)
-        XCTAssertEqual(brand.fontSize, 14, accuracy: epsilon)
+        XCTAssertEqual(brand.fontSize, 12, accuracy: epsilon)
         XCTAssertTrue(brand.text.hasSuffix("\u{2026}"))
         XCTAssertLessThan(brand.text.count, longBrand.count)
         XCTAssertLessThanOrEqual(measure(brand.text, brand.fontSize, brand.bold), brand.frame.width + epsilon)
@@ -119,12 +143,17 @@ final class SpoolLabelLayoutTests: XCTestCase {
         let layout = makeLayout(content)
 
         XCTAssertEqual(layout.lines.map { $0.text }, ["Bambu", "PLA Basic"])
-        // 88 / 2 = 44 px slots, which is bigger than the 29.3 px slots of three lines.
-        for placed in layout.lines {
-            XCTAssertEqual(placed.frame.height, 44, accuracy: epsilon)
-            // min(30, 44 * 0.85) = 30, the maximum.
-            XCTAssertEqual(placed.fontSize, 30, accuracy: epsilon)
-        }
+        XCTAssertEqual(layout.lines.map { $0.weight }, [.semibold, .bold])
+        // Weighted slots across 88 px (0.27 vs 0.39): brand 36 px, material 52 px.
+        let brand = layout.lines[0]
+        let material = layout.lines[1]
+        XCTAssertEqual(brand.frame.height, 36, accuracy: epsilon)
+        XCTAssertEqual(material.frame.height, 52, accuracy: epsilon)
+        XCTAssertGreaterThan(brand.frame.height, 24)
+        XCTAssertGreaterThan(material.frame.height, 34)
+        XCTAssertGreaterThan(material.frame.height, brand.frame.height)
+        XCTAssertEqual(brand.frame.height + material.frame.height, 88, accuracy: epsilon)
+        XCTAssertLessThanOrEqual(brand.frame.y + brand.frame.height, material.frame.y + epsilon)
     }
 
     func testWhitespaceOnlyBrandIsOmitted() {
@@ -157,6 +186,7 @@ final class SpoolLabelLayoutTests: XCTestCase {
 
         XCTAssertEqual(layout.lines.map { $0.text }, ["Bambu", "PLA Basic", "Black", "#1234abcd"])
         XCTAssertEqual(layout.lines.map { $0.bold }, [true, true, false, true])
+        XCTAssertEqual(layout.lines.map { $0.weight }, [.semibold, .bold, .regular, .semibold])
         for placed in layout.lines {
             XCTAssertFalse(placed.wasTruncated)
         }

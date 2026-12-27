@@ -123,4 +123,30 @@ struct SpoolLabelRendererTests {
         let payloads = detector.features(in: CIImage(cgImage: image)).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
         #expect(payloads == [SpoolLabelContent.spoolDeepLink(id: "42")])
     }
+
+    @Test func supportForPLAFitsWithoutTruncationOn12x22WithQR() throws {
+        let content = SpoolLabelContent(
+            brand: "Bambu Lab",
+            materialLine: "Support for PLA",
+            colorName: "Clear",
+            spoolID: "42"
+        )
+        let options = SpoolLabelOptions(
+            includeQR: true,
+            qrPayload: SpoolLabelContent.spoolDeepLink(id: "42"),
+            showSpoolID: false
+        )
+        let layout = SpoolLabelRenderer.makeLayout(content: content, size: .d110_12x22, options: options)
+        #expect(layout.lines.map(\.text) == ["Bambu Lab", "Support for PLA", "Clear"])
+        #expect(layout.lines.map(\.weight) == [.semibold, .bold, .regular])
+        #expect(layout.lines.allSatisfy { !$0.wasTruncated })
+        #expect(layout.lines[0].fontSize < layout.lines[1].fontSize)
+        #expect(layout.lines[2].fontSize <= layout.lines[1].fontSize)
+
+        let bitmap = SpoolLabelRenderer.render(layout: layout, qrPayload: options.qrPayload)
+        let image = try #require(SpoolLabelRenderer.previewImage(bitmap, scale: 3))
+        let detector = try #require(CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]))
+        let payloads = detector.features(in: CIImage(cgImage: image)).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
+        #expect(payloads == [SpoolLabelContent.spoolDeepLink(id: "42")])
+    }
 }

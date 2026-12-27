@@ -93,7 +93,7 @@ public struct SpoolLabelOptions: Equatable, Sendable {
         qrPayload: String? = nil,
         showSpoolID: Bool = false,
         margin: Double = 4,
-        minFontSize: Double = 14,
+        minFontSize: Double = 12,
         maxFontSize: Double = 30,
         brandHeader: Bool = false,
         brandLogoAspectRatio: Double? = nil
@@ -109,8 +109,18 @@ public struct SpoolLabelOptions: Equatable, Sendable {
     }
 }
 
+/// Semantic font weight for a label text line.
+public enum LabelFontWeight: Equatable, Hashable, Sendable {
+    case regular
+    case semibold
+    case bold
+}
+
 /// Returns the rendered width in pixels of `text` at `fontSize`.
 public typealias LabelTextMeasurer = @Sendable (_ text: String, _ fontSize: Double, _ bold: Bool) -> Double
+
+/// Returns the rendered width in pixels of `text` at `fontSize` for a specific semantic weight.
+public typealias WeightedLabelTextMeasurer = @Sendable (_ text: String, _ fontSize: Double, _ weight: LabelFontWeight) -> Double
 
 /// A rectangle on the canvas, in pixels, with its origin at the top left.
 public struct LabelRect: Equatable, Sendable {
@@ -132,15 +142,24 @@ public struct PlacedLabelText: Equatable, Sendable {
     /// The text to draw. May be shortened with a trailing ellipsis.
     public var text: String
     public var bold: Bool
+    public var weight: LabelFontWeight
     public var fontSize: Double
     /// The text box. Its height is the line's slot height.
     public var frame: LabelRect
     /// True when `text` was shortened to fit.
     public var wasTruncated: Bool
 
-    public init(text: String, bold: Bool, fontSize: Double, frame: LabelRect, wasTruncated: Bool) {
+    public init(
+        text: String,
+        bold: Bool,
+        fontSize: Double,
+        frame: LabelRect,
+        wasTruncated: Bool,
+        weight: LabelFontWeight? = nil
+    ) {
         self.text = text
         self.bold = bold
+        self.weight = weight ?? (bold ? .bold : .regular)
         self.fontSize = fontSize
         self.frame = frame
         self.wasTruncated = wasTruncated
@@ -206,6 +225,17 @@ public struct SpoolLabelLayout: Equatable, Sendable {
         options: SpoolLabelOptions,
         measure: LabelTextMeasurer
     ) -> SpoolLabelLayout {
+        make(content: content, size: size, options: options) { text, fontSize, weight in
+            measure(text, fontSize, weight != .regular)
+        }
+    }
+
+    public static func make(
+        content: SpoolLabelContent,
+        size: LabelSize,
+        options: SpoolLabelOptions,
+        measureWeighted measure: WeightedLabelTextMeasurer
+    ) -> SpoolLabelLayout {
         let canvasW: Double = Double(size.canvasWidthPx)
         let canvasH: Double = Double(size.canvasHeightPx)
 
@@ -250,46 +280,96 @@ public struct SpoolLabelLayout: Equatable, Sendable {
             )
         }
 
-        // Text lines. Every line gets the same slot height and starts at the same font size.
+        // Text lines. Each semantic field receives a proportional slot and font scale so the
+        // material line leads the hierarchy instead of letting a short colour name dominate.
+        // Fit the material line first so a width-constrained material caps brand and colour too.
         var lines: [PlacedLabelText] = []
-        let count: Int = fields.count
-        if count > 0 {
-            let slot: Double = innerH / Double(count)
+        if !fields.isEmpty {
             let minFont: Double = options.minFontSize
-            let fontCap: Double = min(options.maxFontSize, slot * 0.85)
-            let startFont: Double = max(minFont, fontCap.rounded(.down))
+            let totalWeight: Double = fields.reduce(0) { $0 + $1.slotWeight }
+            var y: Double = margin
+            let bottom: Double = margin + innerH
 
+            var frames: [LabelRect] = []
+            var startFonts: [Double] = []
             for (index, field) in fields.enumerated() {
-                let start: Double = startFont
+                let slot: Double
+                if index == fields.count - 1 {
+                    slot = max(0, bottom - y)
+                } else {
+                    slot = max(0, (innerH * field.slotWeight / totalWeight).rounded())
+                }
+                let fontCap: Double = min(options.maxFontSize, slot * field.fontScale)
+                let startFont: Double = max(minFont, fontCap.rounded(.down))
 
-                let frame = LabelRect(
+                frames.append(LabelRect(
                     x: margin,
-                    y: margin + Double(index) * slot,
+                    y: y,
                     width: textWidth,
                     height: slot
+                ))
+                startFonts.append(startFont)
+                y += slot
+            }
+
+            var fittedResults: [PlacedLabelText?] = Array(repeating: nil, count: fields.count)
+            var materialFontSize: Double? = nil
+
+            if let materialIndex = fields.firstIndex(where: { $0.kind == .material }) {
+                let field = fields[materialIndex]
+                let placed = fitted(
+                    field.text,
+                    weight: field.weight,
+                    start: startFonts[materialIndex],
+                    minFont: minFont,
+                    maxWidth: textWidth,
+                    measure: measure
                 )
+                materialFontSize = placed.fontSize
+                fittedResults[materialIndex] = PlacedLabelText(
+                    text: placed.text,
+                    bold: field.bold,
+                    fontSize: placed.fontSize,
+                    frame: frames[materialIndex],
+                    wasTruncated: placed.wasTruncated,
+                    weight: field.weight
+                )
+            }
+
+            for (index, field) in fields.enumerated() where fittedResults[index] == nil {
+                var startFont: Double = startFonts[index]
+                if let materialFontSize {
+                    switch field.kind {
+                    case .brand:
+                        startFont = min(startFont, max(minFont, materialFontSize - 1))
+                    case .color, .spoolID:
+                        startFont = min(startFont, max(minFont, materialFontSize))
+                    case .material:
+                        break
+                    }
+                }
 
                 // Shrink one pixel at a time until the text fits or the minimum is reached.
-                var fontSize: Double = start
-                while fontSize > minFont && measure(field.text, fontSize, field.bold) > textWidth {
-                    fontSize = max(minFont, fontSize - 1)
-                }
+                let placed = fitted(
+                    field.text,
+                    weight: field.weight,
+                    start: startFont,
+                    minFont: minFont,
+                    maxWidth: textWidth,
+                    measure: measure
+                )
 
-                var text: String = field.text
-                var wasTruncated: Bool = false
-                if measure(text, fontSize, field.bold) > textWidth {
-                    text = truncate(text, fontSize: fontSize, bold: field.bold, maxWidth: textWidth, measure: measure)
-                    wasTruncated = true
-                }
-
-                lines.append(PlacedLabelText(
-                    text: text,
+                fittedResults[index] = PlacedLabelText(
+                    text: placed.text,
                     bold: field.bold,
-                    fontSize: fontSize,
-                    frame: frame,
-                    wasTruncated: wasTruncated
-                ))
+                    fontSize: placed.fontSize,
+                    frame: frames[index],
+                    wasTruncated: placed.wasTruncated,
+                    weight: field.weight
+                )
             }
+
+            lines = fittedResults.compactMap { $0 }
         }
 
         return SpoolLabelLayout(
@@ -310,7 +390,7 @@ public struct SpoolLabelLayout: Equatable, Sendable {
         size: LabelSize,
         options: SpoolLabelOptions,
         margin: Double,
-        measure: LabelTextMeasurer,
+        measure: WeightedLabelTextMeasurer,
         qrOmittedReason: String?
     ) -> SpoolLabelLayout {
         let canvasW: Double = Double(size.canvasWidthPx)
@@ -345,14 +425,15 @@ public struct SpoolLabelLayout: Equatable, Sendable {
                 usedRight = logoW
             } else {
                 let fontMin: Double = min(minFont, headerFont)
-                let placed = fitted(brand, bold: true, start: headerFont, minFont: fontMin, maxWidth: brandBoxW, measure: measure)
-                let width: Double = min(brandBoxW, measure(placed.text, placed.fontSize, true))
+                let placed = fitted(brand, weight: .semibold, start: headerFont, minFont: fontMin, maxWidth: brandBoxW, measure: measure)
+                let width: Double = min(brandBoxW, measure(placed.text, placed.fontSize, .semibold))
                 brandLine = PlacedLabelText(
                     text: placed.text,
                     bold: true,
                     fontSize: placed.fontSize,
                     frame: LabelRect(x: right - width, y: margin, width: width, height: headerH),
-                    wasTruncated: placed.wasTruncated
+                    wasTruncated: placed.wasTruncated,
+                    weight: .semibold
                 )
                 usedRight = width
             }
@@ -372,14 +453,16 @@ public struct SpoolLabelLayout: Equatable, Sendable {
         let cornerW: Double = innerW - usedRight - (usedRight > 0 ? margin : 0)
         let cornerMin: Double = min(minFont, headerFont)
         if !cornerText.isEmpty && cornerW >= cornerMin * 2 {
-            let placed = fitted(cornerText, bold: cornerBold, start: headerFont, minFont: cornerMin, maxWidth: cornerW, measure: measure)
+            let cornerWeight: LabelFontWeight = cornerBold ? .semibold : .regular
+            let placed = fitted(cornerText, weight: cornerWeight, start: headerFont, minFont: cornerMin, maxWidth: cornerW, measure: measure)
             if !placed.text.isEmpty {
                 lines.append(PlacedLabelText(
                     text: placed.text,
                     bold: cornerBold,
                     fontSize: placed.fontSize,
                     frame: LabelRect(x: margin, y: margin, width: cornerW, height: headerH),
-                    wasTruncated: placed.wasTruncated
+                    wasTruncated: placed.wasTruncated,
+                    weight: cornerWeight
                 ))
             }
         }
@@ -388,27 +471,35 @@ public struct SpoolLabelLayout: Equatable, Sendable {
         }
 
         // Body: material (bold) and colour name (regular). One of them alone takes the whole body.
-        var body: [(text: String, bold: Bool)] = []
+        var body: [(kind: LabelFieldKind, text: String, bold: Bool, weight: LabelFontWeight)] = []
         let material: String = trimmed(content.materialLine)
-        if !material.isEmpty { body.append((material, true)) }
+        if !material.isEmpty { body.append((.material, material, true, .bold)) }
         let color: String = trimmed(content.colorName)
-        if !color.isEmpty { body.append((color, false)) }
+        if !color.isEmpty { body.append((.color, color, false, .regular)) }
 
         let bodyTop: Double = margin + headerH
         let bodyH: Double = innerH - headerH
         var y: Double = bodyTop
+        var materialFontSize: Double? = nil
         for (index, field) in body.enumerated() {
             let slot: Double = body.count == 1
                 ? bodyH
                 : (index == 0 ? (bodyH * headerMaterialFraction).rounded() : bodyH - (bodyH * headerMaterialFraction).rounded())
-            let start: Double = max(minFont, min(options.maxFontSize, (slot * 0.9).rounded(.down)))
-            let placed = fitted(field.text, bold: field.bold, start: start, minFont: minFont, maxWidth: innerW, measure: measure)
+            var start: Double = max(minFont, min(options.maxFontSize, (slot * 0.9).rounded(.down)))
+            if field.kind == .color, let materialFontSize {
+                start = min(start, max(minFont, materialFontSize))
+            }
+            let placed = fitted(field.text, weight: field.weight, start: start, minFont: minFont, maxWidth: innerW, measure: measure)
+            if field.kind == .material {
+                materialFontSize = placed.fontSize
+            }
             lines.append(PlacedLabelText(
                 text: placed.text,
                 bold: field.bold,
                 fontSize: placed.fontSize,
                 frame: LabelRect(x: margin, y: y, width: innerW, height: slot),
-                wasTruncated: placed.wasTruncated
+                wasTruncated: placed.wasTruncated,
+                weight: field.weight
             ))
             y += slot
         }
@@ -426,18 +517,18 @@ public struct SpoolLabelLayout: Equatable, Sendable {
     /// Shrinks `text` one pixel at a time from `start` until it fits, then truncates it.
     private static func fitted(
         _ text: String,
-        bold: Bool,
+        weight: LabelFontWeight,
         start: Double,
         minFont: Double,
         maxWidth: Double,
-        measure: LabelTextMeasurer
+        measure: WeightedLabelTextMeasurer
     ) -> (text: String, fontSize: Double, wasTruncated: Bool) {
         var fontSize: Double = max(minFont, start)
-        while fontSize > minFont && measure(text, fontSize, bold) > maxWidth {
+        while fontSize > minFont && measure(text, fontSize, weight) > maxWidth {
             fontSize = max(minFont, fontSize - 1)
         }
-        if measure(text, fontSize, bold) > maxWidth {
-            return (truncate(text, fontSize: fontSize, bold: bold, maxWidth: maxWidth, measure: measure), fontSize, true)
+        if measure(text, fontSize, weight) > maxWidth {
+            return (truncate(text, fontSize: fontSize, weight: weight, maxWidth: maxWidth, measure: measure), fontSize, true)
         }
         return (text, fontSize, false)
     }
@@ -449,17 +540,17 @@ public struct SpoolLabelLayout: Equatable, Sendable {
 
         let brand: String = trimmed(content.brand)
         if !brand.isEmpty {
-            fields.append(LabelField(text: brand, bold: true))
+            fields.append(LabelField(kind: .brand, text: brand, bold: true, weight: .semibold, slotWeight: 0.27, fontScale: 0.80))
         }
 
         let material: String = trimmed(content.materialLine)
         if !material.isEmpty {
-            fields.append(LabelField(text: material, bold: true))
+            fields.append(LabelField(kind: .material, text: material, bold: true, weight: .bold, slotWeight: 0.39, fontScale: 0.78))
         }
 
         let color: String = trimmed(content.colorName)
         if !color.isEmpty {
-            fields.append(LabelField(text: color, bold: false))
+            fields.append(LabelField(kind: .color, text: color, bold: false, weight: .regular, slotWeight: 0.34, fontScale: 0.68))
         }
 
         if options.showSpoolID, let spoolRaw = content.spoolID {
@@ -467,7 +558,7 @@ public struct SpoolLabelLayout: Equatable, Sendable {
             let withoutHash: String = String(trimmed(spoolRaw).drop(while: { $0 == "#" }))
             let spoolNumber: String = trimmed(withoutHash)
             if !spoolNumber.isEmpty {
-                fields.append(LabelField(text: "#" + spoolNumber, bold: true))
+                fields.append(LabelField(kind: .spoolID, text: "#" + spoolNumber, bold: true, weight: .semibold, slotWeight: 0.24, fontScale: 0.75))
             }
         }
 
@@ -479,9 +570,9 @@ public struct SpoolLabelLayout: Equatable, Sendable {
     private static func truncate(
         _ text: String,
         fontSize: Double,
-        bold: Bool,
+        weight: LabelFontWeight,
         maxWidth: Double,
-        measure: LabelTextMeasurer
+        measure: WeightedLabelTextMeasurer
     ) -> String {
         let ellipsis: String = "\u{2026}"
         let characters: [Character] = Array(text)
@@ -489,12 +580,12 @@ public struct SpoolLabelLayout: Equatable, Sendable {
         while keep > 0 {
             let prefix: String = trimmed(String(characters[0..<keep]))
             let candidate: String = prefix + ellipsis
-            if measure(candidate, fontSize, bold) <= maxWidth {
+            if measure(candidate, fontSize, weight) <= maxWidth {
                 return candidate
             }
             keep -= 1
         }
-        return measure(ellipsis, fontSize, bold) <= maxWidth ? ellipsis : ""
+        return measure(ellipsis, fontSize, weight) <= maxWidth ? ellipsis : ""
     }
 
     private static func trimmed(_ value: String) -> String {
@@ -502,8 +593,19 @@ public struct SpoolLabelLayout: Equatable, Sendable {
     }
 }
 
+fileprivate enum LabelFieldKind: Equatable {
+    case brand
+    case material
+    case color
+    case spoolID
+}
+
 /// A non-empty text field waiting to be placed.
 fileprivate struct LabelField: Equatable {
+    var kind: LabelFieldKind
     var text: String
     var bold: Bool
+    var weight: LabelFontWeight
+    var slotWeight: Double
+    var fontScale: Double
 }
