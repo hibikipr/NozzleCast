@@ -552,7 +552,7 @@ an unrecognised model always falls back to `PrinterGeneric` rather than the syst
   confirmations as every other assign (see "Assign vs. configure"), plus one when the slot holds
   another spool. Suggested slots are trays the printer reports loaded but unassigned, in the same
   material family and a near colour (`SlotSuggestion` in `NozzleCastShared`).
-- **The spool card shows what Bambuddy pairs a spool with per printer, read-only.** K profiles
+- **The spool card and the edit sheet show what Bambuddy pairs a spool with per printer.** K profiles
   (pressure advance) are keyed on an individual printer, extruder and nozzle, because a K value is
   measured on one hotend; slicer presets are keyed on the printer *model* and nozzle size, with the
   spool's own preset as fallback. Both come from `GET /inventory/spools/{id}/k-profiles` and
