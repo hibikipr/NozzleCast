@@ -120,12 +120,7 @@ struct InventoryView: View {
             case .tpu: matchesFilter = Self.material(spool.material, isIn: .tpu)
             }
 
-            let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-            let matchesSearch = query.isEmpty
-                || spool.colorName.localizedCaseInsensitiveContains(query)
-                || spool.brand.localizedCaseInsensitiveContains(query)
-                || spool.material.localizedCaseInsensitiveContains(query)
-                || (spool.materialNumber?.localizedCaseInsensitiveContains(query) ?? false)
+            let matchesSearch = spool.matchesSearch(searchText)
 
             return matchesFilter && matchesSearch
         }
