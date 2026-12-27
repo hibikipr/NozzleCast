@@ -52,3 +52,18 @@ struct SpoolPresetWriteTests {
         #expect(try BambuddyAPIClient.makeDecoder().decode([BambuddyBuiltinFilamentDTO].self, from: builtin).first?.filamentId == "GFA00")
     }
 }
+
+struct SpoolPrinterProfilesReasonTests {
+    @Test func refusedKeyAndOldServerGetDifferentReasons() {
+        let refused = SpoolPrinterProfilesState.reason(for: BambuddyAPIError.http(403, "Forbidden"))
+        let missing = SpoolPrinterProfilesState.reason(for: BambuddyAPIError.http(404, "Not Found"))
+        #expect(refused != missing)
+        #expect(refused == SpoolPrinterProfilesState.reason(for: BambuddyAPIError.http(401, "")))
+        #expect(!refused.isEmpty && !missing.isEmpty)
+    }
+
+    @Test func otherFailuresCarryTheErrorText() {
+        let reason = SpoolPrinterProfilesState.reason(for: BambuddyAPIError.http(500, "boom"))
+        #expect(reason.contains("500"))
+    }
+}

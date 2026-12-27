@@ -3318,15 +3318,27 @@ final class AppStore: @unchecked Sendable {
         }
     }
 
-    /// The K profiles and per-model slicer presets Bambuddy keeps for a spool. Nil when there's
-    /// nothing to ask for (demo data, Spoolman mode) or both reads failed, so the card hides the
-    /// section instead of claiming the spool has none.
-    func spoolPrinterProfiles(_ spoolID: String) async -> SpoolPrinterProfiles? {
-        guard !isShowingDemoData, inventoryBackend == .builtIn, let client, let bbID = bambuddyID(spoolID) else { return nil }
-        async let kRows = try? client.spoolKProfiles(spoolID: bbID)
-        async let presetRows = try? client.spoolFilamentPresets(spoolID: bbID)
-        let (k, presets) = await (kRows, presetRows)
-        guard k != nil || presets != nil else { return nil }
+    /// Runs a read and keeps either its value or its error, so two reads can run side by side and
+    /// each failure still be told apart.
+    private nonisolated static func attempt<T: Sendable>(_ work: @Sendable () async throws -> T) async -> (value: T?, error: Error?) {
+        do { return (try await work(), nil) } catch { return (nil, error) }
+    }
+
+    /// The K profiles and per-model slicer presets Bambuddy keeps for a spool, in either inventory
+    /// mode. `.unavailable` when there's nothing to ask (demo data, no server); `.failed` with a
+    /// reason when both reads failed, so the card says so instead of silently showing nothing.
+    func spoolPrinterProfiles(_ spoolID: String) async -> SpoolPrinterProfilesState {
+        guard !isShowingDemoData, let client, let bbID = bambuddyID(spoolID) else { return .unavailable }
+        async let kOutcome = Self.attempt { try await client.spoolKProfiles(spoolID: bbID) }
+        async let presetOutcome = Self.attempt { try await client.spoolFilamentPresets(spoolID: bbID) }
+        let (kRead, presetRead) = await (kOutcome, presetOutcome)
+        let k = kRead.value
+        let presets = presetRead.value
+        if k == nil, presets == nil {
+            let error = kRead.error ?? presetRead.error
+            AppLog.network.error("spool profiles failed: \(String(describing: error), privacy: .private)")
+            return .failed(error.map(SpoolPrinterProfilesState.reason(for:)) ?? String(localized: "Couldn't load this spool's profiles.", comment: "Printers section: a request failed with no error text"))
+        }
         let kProfiles = (k ?? []).map { dto in
             SpoolKProfile(
                 printerID: "bb-\(dto.printerId)",
@@ -3343,7 +3355,7 @@ final class AppStore: @unchecked Sendable {
             return SpoolModelPreset(printerModel: dto.printerModel, nozzleDiameter: dto.nozzleDiameter ?? "", presetName: name, presetCode: dto.slicerFilament)
         }
         .sorted { ($0.printerModel, $0.nozzleDiameter) < ($1.printerModel, $1.nozzleDiameter) }
-        return SpoolPrinterProfiles(kProfiles: kProfiles, presets: modelPresets)
+        return .loaded(SpoolPrinterProfiles(kProfiles: kProfiles, presets: modelPresets))
     }
 
     /// Every filament preset a spool can be paired with, from the three places Bambuddy's spool form
@@ -3373,7 +3385,7 @@ final class AppStore: @unchecked Sendable {
     /// the current rows are read fresh first and every other row is sent back unchanged. Returns an
     /// error message, or nil on success.
     func setSpoolModelPreset(spoolID: String, model: String, nozzleDiameter: String, option: SpoolPresetOption?) async -> String? {
-        guard !isShowingDemoData, inventoryBackend == .builtIn, let client, let bbID = bambuddyID(spoolID) else {
+        guard !isShowingDemoData, let client, let bbID = bambuddyID(spoolID) else {
             return String(localized: "This needs a connected Bambuddy server.", comment: "Error when saving a spool preset without a live server")
         }
         do {

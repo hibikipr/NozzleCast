@@ -2,13 +2,13 @@ import SwiftUI
 import NozzleCastShared
 
 /// What Bambuddy pairs a spool with per printer: its K profiles (pressure advance, one per hotend,
-/// read-only) and its slicer presets per printer model, which can be chosen from here. Hidden
-/// where Bambuddy keeps neither (demo data, Spoolman mode).
+/// read-only) and its slicer presets per printer model, which can be chosen from here. Hidden for
+/// demo data; when the server can't be read, it says why instead of vanishing.
 struct SpoolPrinterProfilesSection: View {
     let spool: Spool
 
     @Environment(AppStore.self) private var store
-    @State private var profiles: SpoolPrinterProfiles?
+    @State private var state: SpoolPrinterProfilesState = .unavailable
     @State private var pickerTarget: PresetTarget?
 
     /// One per-model preset row being chosen: a printer model and a nozzle size (empty: any).
@@ -21,7 +21,14 @@ struct SpoolPrinterProfilesSection: View {
 
     var body: some View {
         Group {
-            if let profiles {
+            if case .failed(let reason) = state {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Printers", comment: "Spool card section: the K profiles and slicer presets this spool uses per printer").sectionEyebrow()
+                    Text(reason)
+                        .ncFont(size: 13, relativeTo: .footnote)
+                        .foregroundStyle(NCColor.textTertiary)
+                }
+            } else if case .loaded(let profiles) = state {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Printers", comment: "Spool card section: the K profiles and slicer presets this spool uses per printer").sectionEyebrow()
                     if !profiles.isEmpty {
@@ -55,7 +62,7 @@ struct SpoolPrinterProfilesSection: View {
     }
 
     private func reload() async {
-        profiles = await store.spoolPrinterProfiles(spool.id)
+        state = await store.spoolPrinterProfiles(spool.id)
     }
 
     /// Models of the user's own printers, each once, in the order the printers are listed.

@@ -567,8 +567,7 @@ an unrecognised model always falls back to `PrinterGeneric` rather than the syst
   (pressure advance) are keyed on an individual printer, extruder and nozzle, because a K value is
   measured on one hotend; slicer presets are keyed on the printer *model* and nozzle size, with the
   spool's own preset as fallback. Both come from `GET /inventory/spools/{id}/k-profiles` and
-  `.../filament-presets` (built-in inventory only; Spoolman mode has separate routes and hides the
-  section). K profiles are display-only: a K value is per hotend, so the app never copies or edits
+  `.../filament-presets` (under `/spoolman/inventory` in Spoolman mode, same row shapes). When the server can't be read, the section says why (refused key, older server, bad answer) instead of disappearing; only demo data hides it. K profiles are display-only: a K value is per hotend, so the app never copies or edits
   one. A slicer preset row can be chosen from a picker that merges Bambuddy's three preset sources
   the way its own spool form does (Bambu Cloud settings, imported local presets, the built-in
   filament table), each stored under that source's own id (`SpoolPresetCatalog` in
