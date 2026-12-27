@@ -3381,10 +3381,25 @@ final class AppStore: @unchecked Sendable {
     }
 
     /// Pairs the spool with `option` for one printer model and nozzle size (empty size: any nozzle),
-    /// or clears that row when `option` is nil. Bambuddy replaces the spool's whole set on save, so
-    /// the current rows are read fresh first and every other row is sent back unchanged. Returns an
-    /// error message, or nil on success.
+    /// or clears that row when `option` is nil. Returns an error message, or nil on success.
     func setSpoolModelPreset(spoolID: String, model: String, nozzleDiameter: String, option: SpoolPresetOption?) async -> String? {
+        await editSpoolPresetRows(spoolID: spoolID) {
+            SpoolPresetCatalog.rows(replacing: $0, model: model, diameter: nozzleDiameter, with: option)
+        }
+    }
+
+    /// Moves one printer model's preset from one nozzle size to another (either may be empty for
+    /// "any nozzle"), keeping the preset. Returns an error message, or nil on success.
+    func moveSpoolModelPreset(spoolID: String, model: String, from: String, to: String) async -> String? {
+        await editSpoolPresetRows(spoolID: spoolID) {
+            SpoolPresetCatalog.rows(moving: $0, model: model, from: from, to: to)
+        }
+    }
+
+    /// Bambuddy replaces the spool's whole per-model set on save, so the current rows are read
+    /// fresh first, `edit` changes them, and every row is sent back (a stale list would delete
+    /// another printer's preset).
+    private func editSpoolPresetRows(spoolID: String, edit: ([SpoolModelPresetRow]) -> [SpoolModelPresetRow]) async -> String? {
         guard !isShowingDemoData, let client, let bbID = bambuddyID(spoolID) else {
             return String(localized: "This needs a connected Bambuddy server.", comment: "Error when saving a spool preset without a live server")
         }
@@ -3392,8 +3407,7 @@ final class AppStore: @unchecked Sendable {
             let current = try await client.spoolFilamentPresets(spoolID: bbID).map {
                 SpoolModelPresetRow(printerModel: $0.printerModel, nozzleDiameter: $0.nozzleDiameter ?? "", slicerFilament: $0.slicerFilament, slicerFilamentName: $0.slicerFilamentName)
             }
-            let rows = SpoolPresetCatalog.rows(replacing: current, model: model, diameter: nozzleDiameter, with: option)
-            try await client.setSpoolFilamentPresets(spoolID: bbID, rows: rows.map {
+            try await client.setSpoolFilamentPresets(spoolID: bbID, rows: edit(current).map {
                 BambuddySpoolPresetWriteDTO(printerModel: $0.printerModel, nozzleDiameter: $0.nozzleDiameter, slicerFilament: $0.slicerFilament, slicerFilamentName: $0.slicerFilamentName)
             })
             return nil

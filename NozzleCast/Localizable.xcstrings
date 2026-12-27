@@ -79090,6 +79090,481 @@
           }
         }
       }
+    },
+    "Nozzle size" : {
+      "comment" : "Picker: which nozzle diameter this preset is saved for",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Düsengröße"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamaño de boquilla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taille de buse"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimensione ugello"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ノズルサイズ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "노즐 크기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nozzlemaat"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozmiar dyszy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamanho do bico"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Размер сопла"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nozzelstorlek"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nozul boyutu"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Розмір сопла"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "喷嘴尺寸"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "噴嘴尺寸"
+          }
+        }
+      }
+    },
+    "From the preset name" : {
+      "comment" : "Picker: nozzle size taken from the preset name, else 0.4",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus dem Profilnamen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Del nombre del perfil"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D'après le nom du préréglage"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dal nome del profilo"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プリセット名から"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "프리셋 이름에서"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uit de presetnaam"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z nazwy profilu"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do nome do perfil"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Из названия профиля"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Från förinställningens namn"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ön ayar adından"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "З назви профілю"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按预设名称"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依預設名稱"
+          }
+        }
+      }
+    },
+    "Bambuddy keeps presets per nozzle size. Automatic uses the size in the preset's name, or 0.4 mm." : {
+      "comment" : "Picker footer explaining the nozzle size choice",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambuddy speichert Profile pro Düsengröße. „Aus dem Profilnamen“ nimmt die Größe aus dem Namen, sonst 0,4 mm."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambuddy guarda los perfiles por tamaño de boquilla. «Del nombre del perfil» usa el tamaño del nombre, o 0,4 mm."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambuddy conserve les préréglages par taille de buse. « D'après le nom » utilise la taille du nom, sinon 0,4 mm."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambuddy salva i profili per dimensione ugello. «Dal nome del profilo» usa la dimensione nel nome, altrimenti 0,4 mm."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambuddy はノズルサイズごとにプリセットを保存します。「プリセット名から」は名前に含まれるサイズ、なければ0.4 mmを使います。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambuddy는 노즐 크기별로 프리셋을 저장합니다. '프리셋 이름에서'는 이름에 있는 크기, 없으면 0.4 mm를 사용합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambuddy bewaart presets per nozzlemaat. 'Uit de presetnaam' gebruikt de maat in de naam, anders 0,4 mm."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambuddy zapisuje profile dla rozmiaru dyszy. „Z nazwy profilu” używa rozmiaru z nazwy lub 0,4 mm."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Bambuddy guarda perfis por tamanho de bico. «Do nome do perfil» usa o tamanho no nome, ou 0,4 mm."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambuddy хранит профили по размеру сопла. «Из названия профиля» берёт размер из названия, иначе 0,4 мм."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambuddy sparar förinställningar per nozzelstorlek. ”Från förinställningens namn” använder storleken i namnet, annars 0,4 mm."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambuddy ön ayarları nozul boyutuna göre tutar. “Ön ayar adından” addaki boyutu, yoksa 0,4 mm kullanır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambuddy зберігає профілі за розміром сопла. «З назви профілю» бере розмір з назви, інакше 0,4 мм."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambuddy 按喷嘴尺寸保存预设。“按预设名称”使用名称中的尺寸,否则为 0.4 mm。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bambuddy 依噴嘴尺寸儲存預設。「依預設名稱」使用名稱中的尺寸,否則為 0.4 mm。"
+          }
+        }
+      }
+    },
+    "Move to a nozzle size" : {
+      "comment" : "Picker: moves an any-nozzle preset to one nozzle size",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf Düsengröße verschieben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover a un tamaño de boquilla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer vers une taille de buse"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta a una dimensione ugello"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ノズルサイズに移動"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "노즐 크기로 이동"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naar een nozzlemaat verplaatsen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przenieś do rozmiaru dyszy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mover para um tamanho de bico"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перенести на размер сопла"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flytta till en nozzelstorlek"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir nozul boyutuna taşı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перенести на розмір сопла"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移动到喷嘴尺寸"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移至噴嘴尺寸"
+          }
+        }
+      }
+    },
+    "This preset is saved for any nozzle, which Bambuddy's spool form doesn't show. Move it to a size to see it there." : {
+      "comment" : "Picker footer about any-nozzle rows",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Profil gilt für jede Düse, was das Spulenformular von Bambuddy nicht anzeigt. Verschiebe es auf eine Größe, damit es dort erscheint."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este perfil está guardado para cualquier boquilla, lo que el formulario de bobina de Bambuddy no muestra. Muévelo a un tamaño para verlo allí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce préréglage est enregistré pour toute buse, ce que le formulaire de bobine de Bambuddy n'affiche pas. Déplacez-le vers une taille pour le voir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo profilo è salvato per qualsiasi ugello, cosa che il modulo bobina di Bambuddy non mostra. Spostalo su una dimensione per vederlo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このプリセットは任意のノズル用に保存されており、Bambuddy のスプールフォームには表示されません。サイズに移動すると表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 프리셋은 모든 노즐용으로 저장되어 Bambuddy의 스풀 양식에 표시되지 않습니다. 크기로 이동하면 표시됩니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze preset is voor elke nozzle opgeslagen, wat het spoelformulier van Bambuddy niet toont. Verplaats hem naar een maat om hem daar te zien."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten profil jest zapisany dla dowolnej dyszy, czego formularz szpuli Bambuddy nie pokazuje. Przenieś go do rozmiaru, aby go tam zobaczyć."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este perfil está salvo para qualquer bico, o que o formulário de bobina do Bambuddy não mostra. Mova-o para um tamanho para vê-lo lá."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Этот профиль сохранён для любого сопла, а форма катушки Bambuddy его не показывает. Перенесите его на размер, чтобы он там появился."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här förinställningen är sparad för valfri nozzel, vilket Bambuddys spolformulär inte visar. Flytta den till en storlek för att se den där."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu ön ayar herhangi bir nozul için kayıtlı; Bambuddy'nin makara formu bunu göstermez. Orada görmek için bir boyuta taşıyın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цей профіль збережено для будь-якого сопла, а форма котушки Bambuddy його не показує. Перенесіть його на розмір, щоб він там з'явився."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此预设保存为适用于任意喷嘴,Bambuddy 的线轴表单不会显示。移动到某个尺寸后即可在那里看到。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此預設儲存為適用於任意噴嘴,Bambuddy 的線軸表單不會顯示。移至某個尺寸後即可在那裡看到。"
+          }
+        }
+      }
     }
   },
   "version" : "1.3"

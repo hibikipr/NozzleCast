@@ -138,6 +138,7 @@ struct SpoolPrinterProfilesSection: View {
                     .ncFont(size: 14, relativeTo: .subheadline)
                     .foregroundStyle(NCColor.textPrimary)
                     .lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let subtitle, !subtitle.isEmpty {
                     Text(subtitle)
                         .ncFont(size: 12, relativeTo: .caption)
@@ -146,10 +147,13 @@ struct SpoolPrinterProfilesSection: View {
                 }
             }
             Spacer(minLength: 8)
+            // Preset names end in the part that tells them apart ("... @BBL H2C 0.4 nozzle"), so wrap.
             Text(value)
                 .ncFont(size: 14, weight: .semibold, relativeTo: .subheadline)
                 .foregroundStyle(NCColor.textSecondary)
-                .lineLimit(1)
+                .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(.vertical, 10)
     }
@@ -172,6 +176,16 @@ struct SpoolPresetPickerSheet: View {
     @State private var search = ""
     @State private var isSaving = false
     @State private var errorMessage: String?
+    /// Nil: the size the preset's name states, else 0.4. Only used for a model with no row yet.
+    @State private var sizeChoice: String?
+
+    private var isNewRow: Bool { target.currentCode == nil }
+
+    private func effectiveSize(for option: SpoolPresetOption) -> String {
+        sizeChoice ?? SpoolPresetCatalog.nozzleSize(inPresetName: option.name) ?? "0.4"
+    }
+
+    private var sizes: [String] { SpoolPresetCatalog.standardNozzleDiameters }
 
     private var filtered: [SpoolPresetOption] {
         let term = search.trimmingCharacters(in: .whitespaces)
@@ -190,7 +204,33 @@ struct SpoolPresetPickerSheet: View {
                                 .foregroundStyle(NCColor.textTertiary)
                         }
                     }
-                    if target.currentCode != nil {
+                    if isNewRow {
+                        Section {
+                            Picker(selection: $sizeChoice) {
+                                Text("From the preset name", comment: "Picker: nozzle size taken from the preset name, else 0.4").tag(String?.none)
+                                ForEach(sizes, id: \.self) { size in
+                                    Text("\(size) mm", comment: "Nozzle diameter").tag(String?.some(size))
+                                }
+                            } label: {
+                                Text("Nozzle size", comment: "Picker: which nozzle diameter this preset is saved for")
+                            }
+                        } footer: {
+                            Text("Bambuddy keeps presets per nozzle size. Automatic uses the size in the preset's name, or 0.4 mm.", comment: "Picker footer explaining the nozzle size choice")
+                        }
+                    } else {
+                        if target.nozzleDiameter.isEmpty {
+                            Section {
+                                ForEach(sizes, id: \.self) { size in
+                                    Button { move(to: size) } label: {
+                                        Text("\(size) mm", comment: "Nozzle diameter").foregroundStyle(NCColor.textPrimary)
+                                    }
+                                }
+                            } header: {
+                                Text("Move to a nozzle size", comment: "Picker: moves an any-nozzle preset to one nozzle size")
+                            } footer: {
+                                Text("This preset is saved for any nozzle, which Bambuddy's spool form doesn't show. Move it to a size to see it there.", comment: "Picker footer about any-nozzle rows")
+                            }
+                        }
                         Section {
                             Button(role: .destructive) { save(nil) } label: {
                                 Text("Use the spool's own preset", comment: "Picker: removes this printer model's preset so the spool's own applies")
@@ -288,14 +328,27 @@ struct SpoolPresetPickerSheet: View {
     private func save(_ option: SpoolPresetOption?) {
         isSaving = true
         Task {
-            let error = await store.setSpoolModelPreset(spoolID: spoolID, model: target.model, nozzleDiameter: target.nozzleDiameter, option: option)
-            isSaving = false
-            if let error {
-                errorMessage = error
-            } else {
-                onSaved()
-                dismiss()
-            }
+            let size = isNewRow ? option.map(effectiveSize(for:)) ?? target.nozzleDiameter : target.nozzleDiameter
+            let error = await store.setSpoolModelPreset(spoolID: spoolID, model: target.model, nozzleDiameter: size, option: option)
+            finish(error)
+        }
+    }
+
+    private func move(to size: String) {
+        isSaving = true
+        Task {
+            let error = await store.moveSpoolModelPreset(spoolID: spoolID, model: target.model, from: target.nozzleDiameter, to: size)
+            finish(error)
+        }
+    }
+
+    private func finish(_ error: String?) {
+        isSaving = false
+        if let error {
+            errorMessage = error
+        } else {
+            onSaved()
+            dismiss()
         }
     }
 }

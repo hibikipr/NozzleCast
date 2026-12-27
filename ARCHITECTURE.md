@@ -574,6 +574,10 @@ an unrecognised model always falls back to `PrinterGeneric` rather than the syst
   `NozzleCastShared`). The `PUT` replaces the spool's whole per-model set, so saving first re-reads
   the current rows and sends every other row back unchanged; a source the server can't provide
   (Bambu Cloud when signed out) is named in the picker instead of failing it.
+  A new row is saved for a concrete nozzle size, like Bambuddy's form (it draws rows for 0.2/0.4/0.6/0.8
+  and never writes the empty "any nozzle" size): the size is the one in the preset's name ("... 0.4
+  nozzle"), else 0.4 mm, and can be set in the picker. Rows already stored as "any nozzle" are left
+  alone until the user moves one to a size or removes it; preset names wrap instead of truncating.
 - **Non-features.** No NIIMBOT account or cloud templates, no support for other NIIMBOT models beyond
   the D110 family, no background printing. Labels are rendered locally from the spool's own fields.
 
