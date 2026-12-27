@@ -445,6 +445,17 @@ an unrecognised model always falls back to `PrinterGeneric` rather than the syst
   `CSSearchableItemActionType` continuations and `nozzlecast://{printer|camera|spool}/<id>` links
   through `AppStore.handleUserActivity(_:)` / `openPrinter` / `openSpool`.
 
+## 3D Filament Profiles barcode lookup
+
+- **Last resort, through Bambuddy.** For a GTIN that neither OFD nor SpoolmanDB-Community knows,
+  `FilamentLookupService` asks the user's own Bambuddy (`GET /api/v1/threedfp/lookup`, then
+  `/filaments/{id}`; Bambuddy 1.4.0+). Bambuddy holds the user's 3DFP token, so the app stores
+  nothing new. Account setup stays in Bambuddy's web Settings; the app only explains a 409 (not
+  connected), 403 (API key lacks cloud access) or 429 (free plan's 100 requests a month used) on the
+  review screen. 404 (older Bambuddy, PrintBuddy) is treated as "no match" without a message.
+  It runs only after the open databases missed, to spare the quota, and is skipped on PrintBuddy
+  (`AppStore.threeDFPClient`). Code in `ThreeDFPLookup.swift`.
+
 ## On-device Apple Intelligence
 
 - **Strict on-device `FoundationModels` label extraction.** When barcode/SKU lookups miss both OFD

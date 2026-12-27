@@ -805,7 +805,7 @@ struct ScanView: View {
         lookupTask?.cancel()
         step = .loading
         lookupTask = Task {
-            let outcome = await FilamentLookupService.lookup(barcode: barcode)
+            let outcome = await FilamentLookupService.lookup(barcode: barcode, threeDFP: store.threeDFPClient)
             guard !Task.isCancelled else { return }
             applyResult(outcome.result)
             step = .review
@@ -838,7 +838,7 @@ struct ScanView: View {
         let cgImage = image?.cgImage
         let orientation = image.map { CGImagePropertyOrientation($0.imageOrientation) } ?? .up
         lookupTask = Task {
-            let outcome = await FilamentLookupService.analyze(reading, image: cgImage, orientation: orientation)
+            let outcome = await FilamentLookupService.analyze(reading, image: cgImage, orientation: orientation, threeDFP: store.threeDFPClient)
             guard !Task.isCancelled else { return }
             applyResult(outcome.result)
             step = .review

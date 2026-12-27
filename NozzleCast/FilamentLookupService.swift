@@ -32,7 +32,9 @@ enum FilamentLookupService {
         }
     }
 
-    static func lookup(barcode: String) async -> Outcome {
+    /// `threeDFP`: the user's Bambuddy, asked last for a barcode neither open database knows
+    /// (Bambuddy 1.4.0+ with a connected 3D Filament Profiles account); nil skips it.
+    static func lookup(barcode: String, threeDFP: BambuddyAPIClient? = nil) async -> Outcome {
         let (code, kind) = FilamentCode.classify(barcode)
 
         async let ofdAttempt = attempt {
@@ -70,6 +72,9 @@ enum FilamentLookupService {
                     result: blankResult(barcode: code),
                     lookupError: String(localized: "No match in the Open Filament Database, and couldn't reach SpoolmanDB-Community. Check your connection and try again.")
                 )
+            }
+            if kind == .gtin, let threeDFP {
+                return await threeDFPOutcome(barcode: code, client: threeDFP)
             }
             return Outcome(found: false, source: "none", result: blankResult(barcode: code), lookupError: nil)
         }
@@ -133,7 +138,8 @@ enum FilamentLookupService {
     static func analyze(
         _ reading: FilamentLabelReader.Reading,
         image: CGImage? = nil,
-        orientation: CGImagePropertyOrientation = .up
+        orientation: CGImagePropertyOrientation = .up,
+        threeDFP: BambuddyAPIClient? = nil
     ) async -> Outcome {
         let text = reading.text
         async let ofdBrands = OFDClient.shared.brands()
@@ -163,7 +169,7 @@ enum FilamentLookupService {
         // Barcodes first, then SKUs: the first code a database knows wins. A barcode no database
         // knows (an Amazon stock label) just moves on to the next.
         for code in FilamentLabelReader.codeCandidates(in: reading) {
-            let outcome = await lookup(barcode: code)
+            let outcome = await lookup(barcode: code, threeDFP: threeDFP)
             if outcome.found {
                 let hit = outcome.result
                 result.material = hit.material
@@ -232,6 +238,39 @@ enum FilamentLookupService {
         }
 
         return Outcome(found: found, source: source, result: result, lookupError: lookupError)
+    }
+
+    /// The last resort for a GTIN: 3D Filament Profiles through Bambuddy. Costs up to two of the
+    /// account's monthly requests (the barcode search, then the full record).
+    private static func threeDFPOutcome(barcode: String, client: BambuddyAPIClient) async -> Outcome {
+        let notFound = Outcome(found: false, source: "none", result: blankResult(barcode: barcode), lookupError: nil)
+        do {
+            let matches = try await client.threeDFPLookup(barcode: barcode)
+            guard let pick = ThreeDFPMapper.preferred(matches) else { return notFound }
+            // The summary has no weight or temperatures; a failed second call keeps the summary.
+            let full = (try? await client.threeDFPFilament(id: pick.id)) ?? pick
+            let fields = ThreeDFPMapper.fields(from: full)
+            var result = ScannedResult(
+                material: BambuddyMaterials.canonical(fields.material ?? "PLA"),
+                colorName: fields.colorName ?? "",
+                colorHex: fields.rgba.map { "#" + $0 } ?? "#808080",
+                brand: fields.brand ?? "",
+                netWeightGrams: fields.labelWeight ?? 1000,
+                barcode: barcode,
+                alsoMatches: matches.count > 1 ? String(localized: "\(matches.count - 1) other filaments share this barcode on 3D Filament Profiles") : nil
+            )
+            result.subtype = fields.subtype
+            result.effectType = FilamentLabelReader.effect(in: [fields.subtype, fields.colorName].compactMap { $0 }.joined(separator: " "))
+            result.nozzleTempMin = fields.nozzleTempMin
+            result.nozzleTempMax = fields.nozzleTempMax
+            result.matchedCode = barcode
+            return Outcome(found: true, source: "3dfp", result: result, lookupError: nil)
+        } catch {
+            guard let issue = ThreeDFPLookupIssue.from(error) else { return notFound }
+            var outcome = notFound
+            outcome.lookupError = issue.message
+            return outcome
+        }
     }
 
     private static func blankResult(barcode: String? = nil) -> ScannedResult {

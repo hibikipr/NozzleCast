@@ -773,7 +773,7 @@ nonisolated struct BambuddyAPIClient: Sendable {
     }
 
     @concurrent
-    private func get<T: Decodable & Sendable>(_ path: String, query: [URLQueryItem] = []) async throws -> T {
+    func get<T: Decodable & Sendable>(_ path: String, query: [URLQueryItem] = []) async throws -> T {
         let data = try await send(try request(path, query: query))
         do {
             return try Self.makeDecoder().decode(T.self, from: data)
