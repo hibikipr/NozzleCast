@@ -31,3 +31,24 @@ struct SpoolPrinterProfilesTests {
         #expect(!SpoolPrinterProfiles(kProfiles: [], presets: [preset]).isEmpty)
     }
 }
+
+struct SpoolPresetWriteTests {
+    @Test func writeBodyIsSnakeCase() throws {
+        let body = BambuddySpoolPresetWriteDTO(printerModel: "H2C", nozzleDiameter: "", slicerFilament: "GFSA00", slicerFilamentName: nil)
+        let json = try #require(JSONSerialization.jsonObject(with: BambuddyAPIClient.makeEncoder().encode([body])) as? [[String: Any]])
+        #expect(json[0]["printer_model"] as? String == "H2C")
+        #expect(json[0]["nozzle_diameter"] as? String == "")
+        #expect(json[0]["slicer_filament"] as? String == "GFSA00")
+    }
+
+    @Test func decodesThePresetSources() throws {
+        let cloud = Data(#"{"filament":[{"setting_id":"PFUS1","name":"Mine","type":"filament","is_custom":true,"filament_id":"P1"}],"printer":[],"process":[]}"#.utf8)
+        let decoded = try BambuddyAPIClient.makeDecoder().decode(BambuddyCloudSettingsDTO.self, from: cloud)
+        #expect(decoded.filament?.first?.settingId == "PFUS1")
+        #expect(decoded.filament?.first?.isCustom == true)
+        let local = Data(#"{"filament":[{"id":4,"name":"PETG","preset_type":"filament","source":"x"}],"printer":[],"process":[]}"#.utf8)
+        #expect(try BambuddyAPIClient.makeDecoder().decode(BambuddyLocalPresetsDTO.self, from: local).filament?.first?.id == 4)
+        let builtin = Data(#"[{"filament_id":"GFA00","name":"Bambu PLA Basic"}]"#.utf8)
+        #expect(try BambuddyAPIClient.makeDecoder().decode([BambuddyBuiltinFilamentDTO].self, from: builtin).first?.filamentId == "GFA00")
+    }
+}
