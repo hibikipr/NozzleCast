@@ -20,6 +20,36 @@ struct SpoolUsageRecord: Identifiable, Equatable {
     var outcome: PrintRecord.Outcome
 }
 
+/// A spool's K profile (pressure advance) on one hotend of one printer. A K value is measured on
+/// an individual hotend, so it never carries over to another printer of the same model.
+struct SpoolKProfile: Identifiable, Equatable {
+    var id: String { "\(printerID)/\(extruder)/\(nozzleDiameter)" }
+    var printerID: String
+    var printerName: String
+    var extruder: Int
+    var nozzleDiameter: String
+    var kValue: Double
+    var name: String?
+}
+
+/// A spool's slicer preset for one printer model, from Bambuddy's per-model overrides. The spool's
+/// own preset (`Spool.slicerFilamentID`) applies to every model without a row here.
+struct SpoolModelPreset: Identifiable, Equatable {
+    var id: String { "\(printerModel)/\(nozzleDiameter)" }
+    var printerModel: String
+    /// Empty means any nozzle of the model.
+    var nozzleDiameter: String
+    /// The preset's name when Bambuddy stored one, else its raw id.
+    var presetName: String
+}
+
+/// What Bambuddy pairs a spool with per printer. Shown on the spool card.
+struct SpoolPrinterProfiles: Equatable {
+    var kProfiles: [SpoolKProfile]
+    var presets: [SpoolModelPreset]
+    var isEmpty: Bool { kProfiles.isEmpty && presets.isEmpty }
+}
+
 /// A filament to buy, on Bambuddy's shopping list. Describes a SKU (material, brand, color), not
 /// a particular spool — buying it means adding a new spool.
 struct ShoppingListItem: Identifiable, Equatable {

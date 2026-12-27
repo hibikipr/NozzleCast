@@ -552,6 +552,14 @@ an unrecognised model always falls back to `PrinterGeneric` rather than the syst
   confirmations as every other assign (see "Assign vs. configure"), plus one when the slot holds
   another spool. Suggested slots are trays the printer reports loaded but unassigned, in the same
   material family and a near colour (`SlotSuggestion` in `NozzleCastShared`).
+- **The spool card shows what Bambuddy pairs a spool with per printer, read-only.** K profiles
+  (pressure advance) are keyed on an individual printer, extruder and nozzle, because a K value is
+  measured on one hotend; slicer presets are keyed on the printer *model* and nozzle size, with the
+  spool's own preset as fallback. Both come from `GET /inventory/spools/{id}/k-profiles` and
+  `.../filament-presets` (built-in inventory only; Spoolman mode has separate routes and hides the
+  section). Writing is deliberately not here yet: both `PUT`s replace the whole set, so a client with
+  a stale list would silently delete another printer's profiles, and choosing a preset needs
+  Bambuddy's cloud, local and built-in preset catalogues.
 - **Non-features.** No NIIMBOT account or cloud templates, no support for other NIIMBOT models beyond
   the D110 family, no background printing. Labels are rendered locally from the spool's own fields.
 

@@ -279,6 +279,28 @@ nonisolated struct BambuddySpoolUsageDTO: Codable, Sendable {
     var createdAt: String
 }
 
+/// A spool's K profile (pressure advance) for one hotend of one printer
+/// (`GET /inventory/spools/{id}/k-profiles`). Built-in inventory only.
+nonisolated struct BambuddySpoolKProfileDTO: Decodable, Sendable {
+    var printerId: Int
+    var extruder: Int?
+    var nozzleDiameter: String?
+    var nozzleType: String?
+    var kValue: Double
+    var name: String?
+    var caliIdx: Int?
+}
+
+/// A spool's slicer preset for one printer model and nozzle size
+/// (`GET /inventory/spools/{id}/filament-presets`). An empty `nozzleDiameter` means any nozzle of
+/// that model.
+nonisolated struct BambuddySpoolPresetDTO: Decodable, Sendable {
+    var printerModel: String
+    var nozzleDiameter: String?
+    var slicerFilament: String?
+    var slicerFilamentName: String?
+}
+
 /// An entry on Bambuddy's filament shopping list — a SKU to buy, not a spool.
 nonisolated struct BambuddyShoppingListItemDTO: Codable, Sendable {
     var id: Int
@@ -839,6 +861,16 @@ nonisolated struct BambuddyAPIClient: Sendable {
     /// Newest first. Built-in inventory only; Bambuddy has no Spoolman equivalent.
     func spoolUsage(spoolID: Int, limit: Int) async throws -> [BambuddySpoolUsageDTO] {
         try await get("/api/v1/inventory/spools/\(spoolID)/usage", query: [URLQueryItem(name: "limit", value: String(limit))])
+    }
+
+    /// Built-in inventory only; Spoolman mode keeps these on separate routes that this doesn't read.
+    func spoolKProfiles(spoolID: Int) async throws -> [BambuddySpoolKProfileDTO] {
+        try await get("/api/v1/inventory/spools/\(spoolID)/k-profiles")
+    }
+
+    /// Built-in inventory only, like `spoolKProfiles`.
+    func spoolFilamentPresets(spoolID: Int) async throws -> [BambuddySpoolPresetDTO] {
+        try await get("/api/v1/inventory/spools/\(spoolID)/filament-presets")
     }
 
     /// Newest first. The same list in both inventory modes.

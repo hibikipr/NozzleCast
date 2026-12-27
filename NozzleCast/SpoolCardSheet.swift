@@ -44,6 +44,7 @@ struct SpoolCardSheet: View {
                     if !current.isArchived {
                         PrintLabelButton(spool: current)
                     }
+                    SpoolPrinterProfilesSection(spool: current)
                     SpoolUsageSection(spoolID: spool.id)
                 }
                 .padding(16)
