@@ -110,6 +110,7 @@ final class SpoolLabelHeaderLayoutTests: XCTestCase {
         let layout = makeLayout(content, options: headerOptions())
         let brand = try XCTUnwrap(layout.lines.first { $0.text == "VoxelPLA" })
         XCTAssertTrue(brand.bold)
+        XCTAssertEqual(brand.weight, .semibold)
         // Header font is 24 * 0.75 = 18 px; 8 chars * 18 * 0.5 = 72 px, ending at the right margin.
         XCTAssertEqual(brand.fontSize, 18)
         XCTAssertEqual(brand.frame, LabelRect(x: 100, y: 4, width: 72, height: 24))
@@ -136,6 +137,7 @@ final class SpoolLabelHeaderLayoutTests: XCTestCase {
         let corner = try XCTUnwrap(layout.lines.first)
         XCTAssertEqual(corner.text, "#42")
         XCTAssertTrue(corner.bold)
+        XCTAssertEqual(corner.weight, .semibold)
         // Room left of the 84 px logo, minus a 4 px gap: 168 - 84 - 4 = 80.
         XCTAssertEqual(corner.frame, LabelRect(x: 4, y: 4, width: 80, height: 24))
         assertSane(layout)
@@ -173,7 +175,9 @@ final class SpoolLabelHeaderLayoutTests: XCTestCase {
         let material = try XCTUnwrap(layout.lines.first { $0.text == "PLA Basic" })
         let colour = try XCTUnwrap(layout.lines.first { $0.text == "Jade White" })
         XCTAssertTrue(material.bold)
+        XCTAssertEqual(material.weight, .bold)
         XCTAssertFalse(colour.bold)
+        XCTAssertEqual(colour.weight, .regular)
         // Body is 88 - 24 = 64 px: material 34 px (53%), colour 30 px.
         XCTAssertEqual(material.frame, LabelRect(x: 4, y: 28, width: 168, height: 34))
         XCTAssertEqual(colour.frame, LabelRect(x: 4, y: 62, width: 168, height: 30))
@@ -194,7 +198,7 @@ final class SpoolLabelHeaderLayoutTests: XCTestCase {
         content.materialLine = "PLA Silk+ Dual Colour Extra Long Name"
         let layout = makeLayout(content, options: headerOptions(logoAspect: 3))
         let material = try XCTUnwrap(layout.lines.first { $0.bold && $0.frame.y == 28 })
-        XCTAssertEqual(material.fontSize, 14)
+        XCTAssertEqual(material.fontSize, 12)
         XCTAssertTrue(material.wasTruncated)
         assertSane(layout)
     }

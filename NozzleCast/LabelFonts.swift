@@ -1,22 +1,24 @@
 import CoreText
 import Foundation
+import NiimbotLabel
 import os
 import UIKit
 
-/// The typeface printed on spool labels: Outfit (SIL Open Font License 1.1, see
-/// `Fonts/Outfit-OFL.txt`), SemiBold for bold lines and Regular for the rest. It is a geometric
-/// sans with open shapes and even strokes, close to the NIIMBOT app's own templates, and its
-/// Regular weight keeps 2 px stems at label sizes so nothing breaks up on a 203 dpi head. The fonts
-/// are registered for this process on first use, so they need no Info.plist entry. If they are
-/// missing or fail to register, labels fall back to the system font. Characters Outfit lacks (CJK,
-/// for example) fall back through Core Text's usual cascade, in measuring and drawing alike.
+/// The typeface printed on spool labels: Barlow Semi Condensed (SIL Open Font License 1.1, see
+/// `Fonts/BarlowSemiCondensed-OFL.txt`), Bold for the material line, SemiBold for brand and spool
+/// ID, and Medium for the colour name so stems stay at least 2 px on a 203 dpi thermal head. The
+/// fonts are registered for this process on first use, so they need no Info.plist entry. If they
+/// are missing or fail to register, labels fall back to the system font. Characters Barlow Semi
+/// Condensed lacks (CJK, for example) fall back through Core Text's usual cascade, in measuring
+/// and drawing alike.
 nonisolated enum LabelFonts {
-    static let boldName = "Outfit-SemiBold"
-    static let regularName = "Outfit-Regular"
+    static let boldName = "BarlowSemiCondensed-Bold"
+    static let semiboldName = "BarlowSemiCondensed-SemiBold"
+    static let regularName = "BarlowSemiCondensed-Medium"
 
-    /// True when both label fonts are registered and usable.
+    /// True when all label font weights are registered and usable.
     static let isAvailable: Bool = {
-        for name in [boldName, regularName] {
+        for name in [boldName, semiboldName, regularName] {
             if UIFont(name: name, size: 12) != nil { continue }
             let url: URL? = Bundle.main.url(forResource: name, withExtension: "ttf")
                 ?? Bundle.main.url(forResource: name, withExtension: "ttf", subdirectory: "Fonts")
@@ -35,11 +37,29 @@ nonisolated enum LabelFonts {
     }()
 
     /// The label font at `size` pixels (one canvas pixel is one point at scale 1).
-    static func font(size: Double, bold: Bool) -> UIFont {
+    static func font(size: Double, weight: LabelFontWeight) -> UIFont {
         let pointSize = CGFloat(size)
-        if isAvailable, let font = UIFont(name: bold ? boldName : regularName, size: pointSize) {
+        let name: String
+        let fallbackWeight: UIFont.Weight
+        switch weight {
+        case .bold:
+            name = boldName
+            fallbackWeight = .bold
+        case .semibold:
+            name = semiboldName
+            fallbackWeight = .semibold
+        case .regular:
+            name = regularName
+            fallbackWeight = .medium
+        }
+        if isAvailable, let font = UIFont(name: name, size: pointSize) {
             return font
         }
-        return UIFont.systemFont(ofSize: pointSize, weight: bold ? .bold : .regular)
+        return UIFont.systemFont(ofSize: pointSize, weight: fallbackWeight)
+    }
+
+    /// Backwards-compatible helper mapping `bold` to `.bold` or `.regular`.
+    static func font(size: Double, bold: Bool) -> UIFont {
+        font(size: size, weight: bold ? .bold : .regular)
     }
 }

@@ -205,10 +205,18 @@ struct EditSpoolSheet: View {
                         .interpolation(.none)
                         .resizable()
                         .aspectRatio(contentMode: .fit)
+                        .frame(maxHeight: 116)
+                        .padding(4)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(Color.white)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                        .strokeBorder(Color.black.opacity(0.08), lineWidth: 1)
+                                )
+                                .shadow(color: Color.black.opacity(0.18), radius: 6, y: 2)
+                        )
                         .frame(maxWidth: .infinity)
-                        .frame(maxHeight: 110)
-                        .padding(8)
-                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white))
                 }
                 if !model.includeQR {
                     BrandLogoRow(brand: current.brand)
