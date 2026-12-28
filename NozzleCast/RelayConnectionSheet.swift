@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RelayConnectionSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppStore.self) private var store
     @AppStorage(NCAppearance.storageKey) private var appearance: NCAppearance = .system
     @State private var pushManager = PushNotificationManager.shared
 
@@ -61,6 +62,7 @@ struct RelayConnectionSheet: View {
                             PushSharedStore.relayAlertsPush = false
                             PushSharedStore.relayAlertsActive = false
                             pushManager.clearRelayRegistrationState()
+                            store.clearRelayControlStatus()
                             dismiss()
                         } label: {
                             HStack {
@@ -92,7 +94,10 @@ struct RelayConnectionSheet: View {
             // Re-arm here too: both observers no-op unless RelayConfigStore.isConfigured, which
             // it wasn't yet when this process launched.
             pushManager.startObservingActivityKitTokens()
-            Task { await pushManager.registerAllTokensForCurrentRelay() }
+            Task {
+                await pushManager.registerAllTokensForCurrentRelay()
+                await store.updateRelayControlStatus()
+            }
             dismiss()
         } catch {
             saveError = error.localizedDescription

@@ -311,7 +311,15 @@ struct PrinterDetailContent: View {
     private var isRunningJob: Bool { printer.state == .printing || printer.state == .paused }
 
     private var controls: some View {
-        PrinterControlsRow(printerID: printer.id, state: printer.state, lightOn: printer.lightOn, lacksDeveloperMode: printer.lacksDeveloperMode, showLiveStream: $showLiveStream)
+        PrinterControlsRow(
+            printerID: printer.id,
+            state: printer.state,
+            lightOn: printer.lightOn,
+            lacksDeveloperMode: printer.lacksDeveloperMode,
+            canPauseOrResume: printer.canPauseOrResume,
+            canStop: printer.canStop,
+            showLiveStream: $showLiveStream
+        )
             .padding(.horizontal, 16)
     }
 
@@ -830,6 +838,8 @@ struct PrinterControlsRow: View {
     /// See `Printer.lacksDeveloperMode`: pause/resume and stop are disabled, with a note saying
     /// why; the light keeps working without Developer LAN mode.
     var lacksDeveloperMode: Bool
+    var canPauseOrResume: Bool
+    var canStop: Bool
     @Binding var showLiveStream: Bool
     @Environment(AppStore.self) private var store
     /// Stop cancels the print outright and it can't be resumed, so it always asks first — a stray
@@ -842,7 +852,7 @@ struct PrinterControlsRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             controls
-            if lacksDeveloperMode && hasJob {
+            if lacksDeveloperMode && hasJob && !canPauseOrResume && !canStop {
                 Button {
                     withAnimation(.snappy) { showsLANModeDetail.toggle() }
                 } label: {
@@ -870,7 +880,7 @@ struct PrinterControlsRow: View {
     private var controls: some View {
         GlassEffectContainer(spacing: 10) {
             HStack(spacing: 10) {
-                if hasJob && !lacksDeveloperMode {
+                if hasJob && canPauseOrResume {
                     ControlButton(
                         systemName: state == .printing ? "pause.fill" : "play.fill",
                         label: state == .printing
@@ -880,7 +890,9 @@ struct PrinterControlsRow: View {
                     ) {
                         store.togglePause(printerID)
                     }
+                }
 
+                if hasJob && canStop {
                     ControlButton(
                         systemName: "stop.fill",
                         label: String(localized: "Stop", comment: "Printer control button"),

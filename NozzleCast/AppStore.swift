@@ -319,6 +319,41 @@ final class AppStore: @unchecked Sendable {
         if RelayAlertFeed.isActive && !wasFeedActive { await RelayAlertClient.syncMutes() }
     }
 
+    private(set) var relayControlStatus: RelayControlClient.Status = .disabled
+    @ObservationIgnored private var lastRelayControlStatusCheckAt: Date?
+
+    /// Asks the relay whether its optional printer-control bridge is enabled and reachable, and
+    /// updates each loaded printer's advertised `relayControlActions`. Keeps the last known answer
+    /// when the relay cannot be reached transiently.
+    func updateRelayControlStatus() async {
+        guard let status = await RelayControlClient.status() else { return }
+        applyRelayControlStatus(status)
+    }
+
+    func clearRelayControlStatus() {
+        relayControlStatus = .disabled
+        lastRelayControlStatusCheckAt = nil
+        for index in printers.indices {
+            printers[index].relayControlActions = []
+        }
+    }
+
+    func applyRelayControlStatusForTesting(_ status: RelayControlClient.Status) {
+        applyRelayControlStatus(status)
+    }
+
+    private func applyRelayControlStatus(_ status: RelayControlClient.Status) {
+        relayControlStatus = status
+        lastRelayControlStatusCheckAt = Date()
+        for index in printers.indices {
+            let printer = printers[index]
+            let actions = status.actions(forPrinterName: printer.name, serial: printer.serialNumber)
+            if printer.relayControlActions != actions {
+                printers[index].relayControlActions = actions
+            }
+        }
+    }
+
     private enum RefreshMode: Int, Comparable {
         case backgroundWake = 0
         case standard = 1
@@ -742,6 +777,7 @@ final class AppStore: @unchecked Sendable {
                     assignmentsByPrinterSlot: assignmentsByPrinterSlot
                 )
                 printer.reportsDeveloperMode = extras.status?.developerMode == true
+                printer.relayControlActions = relayControlStatus.actions(forPrinterName: printer.name, serial: printer.serialNumber)
                 if isBackgroundWake, printer.smartPlug == nil {
                     printer.smartPlug = printersByID[printer.id]?.smartPlug
                 }
@@ -888,6 +924,7 @@ final class AppStore: @unchecked Sendable {
                 || lastRelayAlertDeliveryCheckAt == nil
                 || Date().timeIntervalSince(lastRelayAlertDeliveryCheckAt!) >= Self.relayAlertDeliveryTTL {
                 await updateRelayAlertDelivery()
+                await updateRelayControlStatus()
             }
             guard !Task.isCancelled else { return }
             if RelayAlertFeed.isActive {
@@ -1225,6 +1262,7 @@ final class AppStore: @unchecked Sendable {
             id: id,
             name: dto.name,
             model: dto.model,
+            serialNumber: dto.serialNumber,
             imageAssetName: assetName(forModel: dto.model, provider: dto.provider),
             state: state,
             jobPhase: mapJobPhase(status),
@@ -1962,6 +2000,7 @@ final class AppStore: @unchecked Sendable {
     nonisolated private static func confirmPrinterReaches(
         client: BambuddyAPIClient,
         printerID: Int,
+        viaRelay: Bool = false,
         timeout: Duration = .seconds(20),
         _ reached: @Sendable (String) -> Bool
     ) async throws {
@@ -1972,12 +2011,17 @@ final class AppStore: @unchecked Sendable {
                 return
             }
         }
-        throw PrinterCommandIgnoredError()
+        throw PrinterCommandIgnoredError(viaRelay: viaRelay)
     }
 
     struct PrinterCommandIgnoredError: LocalizedError {
+        var viaRelay: Bool = false
+
         var errorDescription: String? {
-            String(localized: "The printer didn't respond to the command. Developer LAN mode is probably off on the printer; turn it on in its LAN settings to control it from NozzleCast.")
+            if viaRelay {
+                return String(localized: "The relay sent the command, but the printer didn't respond in time. Check that the printer and control bridge are online.")
+            }
+            return String(localized: "The printer didn't respond to the command. Developer LAN mode is probably off on the printer; turn it on in its LAN settings to control it from NozzleCast.")
         }
     }
 
@@ -1990,20 +2034,38 @@ final class AppStore: @unchecked Sendable {
     }
 
     func togglePause(_ printerID: String) {
-        guard !refuseWithoutDeveloperMode(printerID) else { return }
-        guard let idx = printers.firstIndex(where: { $0.id == printerID }), let bbID = bambuddyID(printerID) ?? (isShowingDemoData ? 0 : nil) else { return }
+        guard let idx = printers.firstIndex(where: { $0.id == printerID }) else { return }
+        if !printers[idx].canPauseOrResume {
+            _ = refuseWithoutDeveloperMode(printerID)
+            return
+        }
+        guard let bbID = bambuddyID(printerID) ?? (isShowingDemoData ? 0 : nil) else { return }
         let wasPrinting = printers[idx].state == .printing
+        let useRelay = printers[idx].routesPauseResumeViaRelay
+        let printerName = printers[idx].name
         performAction(localChange: { self.printers[idx].state = wasPrinting ? .paused : .printing }) { client in
-            if wasPrinting { try await client.pause(printerID: bbID) } else { try await client.resume(printerID: bbID) }
-            try await Self.confirmPrinterReaches(client: client, printerID: bbID) { state in
+            if useRelay {
+                try await RelayControlClient.send(wasPrinting ? .pause : .resume, printerName: printerName)
+            } else if wasPrinting {
+                try await client.pause(printerID: bbID)
+            } else {
+                try await client.resume(printerID: bbID)
+            }
+            try await Self.confirmPrinterReaches(client: client, printerID: bbID, viaRelay: useRelay) { state in
                 wasPrinting ? state == "PAUSE" : state == "RUNNING"
             }
         }
     }
 
     func stop(_ printerID: String) {
-        guard !refuseWithoutDeveloperMode(printerID) else { return }
-        guard let idx = printers.firstIndex(where: { $0.id == printerID }), let bbID = bambuddyID(printerID) ?? (isShowingDemoData ? 0 : nil) else { return }
+        guard let idx = printers.firstIndex(where: { $0.id == printerID }) else { return }
+        if !printers[idx].canStop {
+            _ = refuseWithoutDeveloperMode(printerID)
+            return
+        }
+        guard let bbID = bambuddyID(printerID) ?? (isShowingDemoData ? 0 : nil) else { return }
+        let useRelay = printers[idx].routesStopViaRelay
+        let printerName = printers[idx].name
         performAction(localChange: {
             self.printers[idx].state = .idle
             self.printers[idx].jobFileName = nil
@@ -2011,8 +2073,12 @@ final class AppStore: @unchecked Sendable {
             self.printers[idx].etaMinutesRemaining = nil
             self.printers[idx].estimatedFinish = nil
         }) { client in
-            try await client.stop(printerID: bbID)
-            try await Self.confirmPrinterReaches(client: client, printerID: bbID) { state in
+            if useRelay {
+                try await RelayControlClient.send(.stop, printerName: printerName)
+            } else {
+                try await client.stop(printerID: bbID)
+            }
+            try await Self.confirmPrinterReaches(client: client, printerID: bbID, viaRelay: useRelay) { state in
                 state != "RUNNING" && state != "PAUSE"
             }
         }
@@ -2199,6 +2265,9 @@ final class AppStore: @unchecked Sendable {
         if printers.isEmpty, config.isConfigured {
             await testConnectionAndRefresh()
         }
+        if RelayConfigStore.isConfigured, lastRelayControlStatusCheckAt == nil {
+            await updateRelayControlStatus()
+        }
         if includePrints, !hasLoadedPrints, !isShowingDemoData {
             await loadPrints()
         }
@@ -2233,7 +2302,7 @@ final class AppStore: @unchecked Sendable {
         guard let idx = printers.firstIndex(where: { $0.id == printerID }) else {
             throw NozzleCastIntentError.printerNotFound
         }
-        if printers[idx].lacksDeveloperMode {
+        if !printers[idx].canPauseOrResume {
             throw NozzleCastIntentError.developerModeRequired(printers[idx].name)
         }
         let targetState: PrinterState = pause ? .paused : .printing
@@ -2245,14 +2314,18 @@ final class AppStore: @unchecked Sendable {
             throw NozzleCastIntentError.notConnected
         }
         let previous = printers[idx].state
+        let useRelay = printers[idx].routesPauseResumeViaRelay
+        let printerName = printers[idx].name
         printers[idx].state = targetState
         do {
-            if pause {
+            if useRelay {
+                try await RelayControlClient.send(pause ? .pause : .resume, printerName: printerName)
+            } else if pause {
                 try await client.pause(printerID: bbID)
             } else {
                 try await client.resume(printerID: bbID)
             }
-            try await Self.confirmPrinterReaches(client: client, printerID: bbID) { state in
+            try await Self.confirmPrinterReaches(client: client, printerID: bbID, viaRelay: useRelay) { state in
                 pause ? state == "PAUSE" : state == "RUNNING"
             }
             await refresh()
@@ -2269,7 +2342,7 @@ final class AppStore: @unchecked Sendable {
         guard let idx = printers.firstIndex(where: { $0.id == printerID }) else {
             throw NozzleCastIntentError.printerNotFound
         }
-        if printers[idx].lacksDeveloperMode {
+        if !printers[idx].canStop {
             throw NozzleCastIntentError.developerModeRequired(printers[idx].name)
         }
         guard printers[idx].state == .printing || printers[idx].state == .paused else {
@@ -2286,9 +2359,15 @@ final class AppStore: @unchecked Sendable {
         guard isLive, let client, let bbID = bambuddyID(printerID) else {
             throw NozzleCastIntentError.notConnected
         }
+        let useRelay = printers[idx].routesStopViaRelay
+        let printerName = printers[idx].name
         do {
-            try await client.stop(printerID: bbID)
-            try await Self.confirmPrinterReaches(client: client, printerID: bbID) { state in
+            if useRelay {
+                try await RelayControlClient.send(.stop, printerName: printerName)
+            } else {
+                try await client.stop(printerID: bbID)
+            }
+            try await Self.confirmPrinterReaches(client: client, printerID: bbID, viaRelay: useRelay) { state in
                 state != "RUNNING" && state != "PAUSE"
             }
             await refresh()

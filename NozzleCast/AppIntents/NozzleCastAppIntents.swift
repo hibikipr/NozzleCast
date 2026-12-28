@@ -420,7 +420,7 @@ struct PauseResumePrintIntent: AppIntent {
             guard let live = store.printer(printer.id) else {
                 throw NozzleCastIntentError.printerNotFound
             }
-            if live.lacksDeveloperMode {
+            if !live.canPauseOrResume {
                 throw NozzleCastIntentError.developerModeRequired(live.name)
             }
             switch live.state {
@@ -473,7 +473,7 @@ struct StopPrintIntent: AppIntent {
             guard let live = store.printer(printer.id) else {
                 throw NozzleCastIntentError.printerNotFound
             }
-            if live.lacksDeveloperMode {
+            if !live.canStop {
                 throw NozzleCastIntentError.developerModeRequired(live.name)
             }
             guard live.state == .printing || live.state == .paused else {

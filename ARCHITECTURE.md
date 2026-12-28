@@ -390,6 +390,13 @@ slot. So:
   push-suppression list. Non-Bambu providers are never judged, and neither is a printer whose
   status failed to load. Where that alert still shows, `HMSError.readableDescription` replaces
   Bambu's Studio-update wording with what to do.
+- **Relay-backed job control keeps Cloud Mode active (`RelayControlClient`).** When a configured
+  `nozzlecast-relay` exposes `GET /control/status` with `enabled: true`, `reachable: true`, and
+  matching printer entries, `AppStore` stores the advertised actions on `Printer.relayControlActions`
+  without altering `lacksDeveloperMode`. `Printer.canPauseOrResume` and `Printer.canStop` allow
+  pause/resume and stop (including Siri intents) to route through `POST /control/:printerID/:action`
+  instead of Bambuddy while Home Axes, AMS drying, RFID re-reads, AMS slot-assign warnings, and
+  `0500-0500-0001-0007` filtering remain strictly gated on `lacksDeveloperMode`.
 - **AMS drying (Bambuddy 1.4) is gated like pause and stop.** `AppStore.canControlDrying` needs a Bambu
   printer that `lacksDeveloperMode` is false for, because the start/stop routes publish an
   `ams_filament_drying` MQTT command and answer success without checking Developer LAN mode. The sheet

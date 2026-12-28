@@ -1,0 +1,166 @@
+import Foundation
+import Testing
+@testable import NozzleCast
+
+nonisolated private final class MockRelayURLProtocol: URLProtocol, @unchecked Sendable {
+    nonisolated(unsafe) static var handler: ((URLRequest) throws -> (HTTPURLResponse, Data))?
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override init(request: URLRequest, cachedResponse: CachedURLResponse?, client: (any URLProtocolClient)?) {
+        super.init(request: request, cachedResponse: cachedResponse, client: client)
+    }
+
+    override func startLoading() {
+        guard let handler = Self.handler else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+            return
+        }
+        do {
+            let (response, data) = try handler(request)
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: data)
+            client?.urlProtocolDidFinishLoading(self)
+        } catch {
+            client?.urlProtocol(self, didFailWithError: error)
+        }
+    }
+
+    override func stopLoading() {}
+}
+
+private func makeMockSession() -> URLSession {
+    let config = URLSessionConfiguration.ephemeral
+    config.protocolClasses = [MockRelayURLProtocol.self]
+    return URLSession(configuration: config)
+}
+
+@Suite(.serialized)
+struct RelayControlTests {
+    nonisolated private static let relayConfig = RelayConfigStore.Config(
+        url: URL(string: "https://relay.example.com")!,
+        authSecret: "relay-secret"
+    )
+
+    @Test func statusMatchesPrinterByNormalizedNameOrSerialAndRequiresReachable() {
+        let enabled = RelayControlClient.Status(
+            enabled: true,
+            reachable: true,
+            actions: [.pause, .resume, .stop],
+            printers: [
+                .init(id: "vich2c", name: "Vic H2C", serial: "0948CA541200999"),
+                .init(id: "otherid", name: "Different Name", serial: "01P00A391200123"),
+            ]
+        )
+        #expect(enabled.actions(forPrinterName: "Vic-H2C", serial: nil) == [.pause, .resume, .stop])
+        #expect(enabled.actions(forPrinterName: "Office P1S", serial: "01p00a391200123") == [.pause, .resume, .stop])
+        #expect(enabled.actions(forPrinterName: "Garage A1", serial: "03919A000000111").isEmpty)
+
+        let unreachable = RelayControlClient.Status(
+            enabled: true,
+            reachable: false,
+            actions: [.pause, .resume, .stop],
+            printers: enabled.printers
+        )
+        #expect(unreachable.actions(forPrinterName: "Vic H2C", serial: "0948CA541200999").isEmpty)
+        #expect(RelayControlClient.Status.disabled.actions(forPrinterName: "Vic H2C", serial: "0948CA541200999").isEmpty)
+    }
+
+    @Test func statusDecodesValidPayloadIgnoresUnknownActionsAndHandlesErrors() async {
+        let session = makeMockSession()
+
+        let noConfigStatus = await RelayControlClient.status(configProvider: { nil }, session: session)
+        #expect(noConfigStatus == .disabled)
+
+        MockRelayURLProtocol.handler = { request in
+            #expect(request.url?.absoluteString == "https://relay.example.com/control/status")
+            #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer relay-secret")
+            let json = """
+            {"enabled":true,"reachable":true,"actions":["pause","resume","stop","unknown"],"printers":[{"id":"vich2c","name":"Vic H2C","serial":"0948CA541200999"}]}
+            """
+            return (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data(json.utf8))
+        }
+        let ok = await RelayControlClient.status(configProvider: { Self.relayConfig }, session: session)
+        #expect(ok?.enabled == true)
+        #expect(ok?.reachable == true)
+        #expect(ok?.actions == [.pause, .resume, .stop])
+        #expect(ok?.printers.count == 1)
+
+        MockRelayURLProtocol.handler = { request in
+            (HTTPURLResponse(url: request.url!, statusCode: 404, httpVersion: nil, headerFields: nil)!, Data())
+        }
+        let oldRelay = await RelayControlClient.status(configProvider: { Self.relayConfig }, session: session)
+        #expect(oldRelay == .disabled)
+
+        MockRelayURLProtocol.handler = { request in
+            (HTTPURLResponse(url: request.url!, statusCode: 500, httpVersion: nil, headerFields: nil)!, Data())
+        }
+        let serverError = await RelayControlClient.status(configProvider: { Self.relayConfig }, session: session)
+        #expect(serverError == nil)
+
+        MockRelayURLProtocol.handler = { request in
+            (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data("<html>portal</html>".utf8))
+        }
+        let unreadable = await RelayControlClient.status(configProvider: { Self.relayConfig }, session: session)
+        #expect(unreadable == nil)
+    }
+
+    @Test func sendPostsNormalizedPrinterActionAndSurfacesRelayErrors() async throws {
+        let session = makeMockSession()
+
+        MockRelayURLProtocol.handler = { request in
+            #expect(request.httpMethod == "POST")
+            #expect(request.url?.absoluteString == "https://relay.example.com/control/vich2c/pause")
+            #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer relay-secret")
+            return (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data("{\"ok\":true}".utf8))
+        }
+        try await RelayControlClient.send(.pause, printerName: "Vic H2C", configProvider: { Self.relayConfig }, session: session)
+
+        MockRelayURLProtocol.handler = { request in
+            let body = "{\"error\":\"Printer is not currently printing\"}"
+            return (HTTPURLResponse(url: request.url!, statusCode: 409, httpVersion: nil, headerFields: nil)!, Data(body.utf8))
+        }
+        do {
+            try await RelayControlClient.send(.pause, printerName: "Vic H2C", configProvider: { Self.relayConfig }, session: session)
+            Issue.record("Expected RelayControlClient.ControlError to be thrown")
+        } catch let error as RelayControlClient.ControlError {
+            #expect(error.message == "Printer is not currently printing")
+        }
+
+        MockRelayURLProtocol.handler = { request in
+            (HTTPURLResponse(url: request.url!, statusCode: 502, httpVersion: nil, headerFields: nil)!, Data())
+        }
+        do {
+            try await RelayControlClient.send(.stop, printerName: "Vic H2C", configProvider: { Self.relayConfig }, session: session)
+            Issue.record("Expected RelayControlClient.ControlError to be thrown")
+        } catch let error as RelayControlClient.ControlError {
+            #expect(error.message.contains("502"))
+        }
+    }
+
+    @Test func printerCapabilitiesKeepDeveloperModeSeparateFromRelayJobControl() {
+        let printer = Printer(
+            id: "bb-1",
+            name: "Vic H2C",
+            model: "H2C",
+            serialNumber: "0948CA541200999",
+            state: .printing,
+            nozzle: TemperatureReading(current: 220, target: 220),
+            bed: TemperatureReading(current: 60, target: 60),
+            lightOn: true,
+            amsUnits: [],
+            lacksDeveloperMode: true,
+            relayControlActions: [.pause, .resume, .stop]
+        )
+        #expect(printer.lacksDeveloperMode == true)
+        #expect(printer.routesPauseResumeViaRelay == true)
+        #expect(printer.routesStopViaRelay == true)
+        #expect(printer.canPauseOrResume == true)
+        #expect(printer.canStop == true)
+
+        let store = AppStore(config: BambuddyConfig(), autoConnect: false)
+        store.printers = [printer]
+        #expect(store.canControlDrying("bb-1") == false)
+    }
+}
