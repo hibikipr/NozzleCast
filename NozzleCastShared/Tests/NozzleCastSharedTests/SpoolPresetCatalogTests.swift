@@ -48,4 +48,35 @@ struct SpoolPresetCatalogTests {
         let cleared = SpoolPresetCatalog.rows(replacing: [h2c, x1c], model: "H2C", diameter: "", with: nil)
         #expect(cleared == [x1c])
     }
+
+    @Test func nozzleSizeFromThePresetName() {
+        #expect(SpoolPresetCatalog.nozzleSize(inPresetName: "Bambu PLA Basic @BBL H2C 0.4 nozzle") == "0.4")
+        #expect(SpoolPresetCatalog.nozzleSize(inPresetName: "Panchroma PLA Galaxy @Bambu Lab H2C 0.6mm nozzle (Custom)") == "0.6")
+        #expect(SpoolPresetCatalog.nozzleSize(inPresetName: "Generic PLA") == nil)
+        #expect(SpoolPresetCatalog.nozzleSize(inPresetName: "Panchroma PLA Galaxy @BBL H2C") == nil)
+    }
+
+    @Test func sizesAreTheStandardOnesPlusStoredOnes() {
+        let odd = SpoolModelPresetRow(printerModel: "H2C", nozzleDiameter: "1.0", slicerFilament: "1", slicerFilamentName: "x")
+        let any = SpoolModelPresetRow(printerModel: "H2C", nozzleDiameter: "", slicerFilament: "1", slicerFilamentName: "x")
+        let other = SpoolModelPresetRow(printerModel: "P1S", nozzleDiameter: "0.5", slicerFilament: "1", slicerFilamentName: "x")
+        #expect(SpoolPresetCatalog.nozzleSizes(for: "H2C", in: [odd, any, other]) == ["0.2", "0.4", "0.6", "0.8", "1.0"])
+        #expect(SpoolPresetCatalog.nozzleSizes(for: "P1S", in: []) == ["0.2", "0.4", "0.6", "0.8"])
+    }
+
+    @Test func movingAnAnyNozzleRowKeepsItsPresetAndNothingElse() {
+        let any = SpoolModelPresetRow(printerModel: "H2C", nozzleDiameter: "", slicerFilament: "A", slicerFilamentName: "An")
+        let p1s = SpoolModelPresetRow(printerModel: "P1S", nozzleDiameter: "", slicerFilament: "B", slicerFilamentName: "Bn")
+        let moved = SpoolPresetCatalog.rows(moving: [any, p1s], model: "H2C", from: "", to: "0.4")
+        #expect(moved.count == 2)
+        #expect(moved[0] == SpoolModelPresetRow(printerModel: "H2C", nozzleDiameter: "0.4", slicerFilament: "A", slicerFilamentName: "An"))
+        #expect(moved[1] == p1s)
+
+        let existing = SpoolModelPresetRow(printerModel: "H2C", nozzleDiameter: "0.4", slicerFilament: "Z", slicerFilamentName: "Zn")
+        let replaced = SpoolPresetCatalog.rows(moving: [any, existing], model: "H2C", from: "", to: "0.4")
+        #expect(replaced.count == 1 && replaced[0].slicerFilament == "A")
+
+        #expect(SpoolPresetCatalog.rows(moving: [p1s], model: "H2C", from: "", to: "0.4") == [p1s])
+        #expect(SpoolPresetCatalog.rows(moving: [any], model: "H2C", from: "", to: "") == [any])
+    }
 }

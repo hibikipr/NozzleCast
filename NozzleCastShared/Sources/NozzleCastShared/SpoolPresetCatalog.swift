@@ -110,4 +110,40 @@ public enum SpoolPresetCatalog {
         }
         return result
     }
+
+    /// The nozzle sizes Bambuddy's spool form draws a preset row for on every printer model.
+    public static let standardNozzleDiameters = ["0.2", "0.4", "0.6", "0.8"]
+
+    /// The standard sizes plus any other size already stored for `model`, smallest first.
+    public static func nozzleSizes(for model: String, in rows: [SpoolModelPresetRow]) -> [String] {
+        let stored = rows.filter { $0.printerModel == model && !$0.nozzleDiameter.isEmpty }.map(\.nozzleDiameter)
+        return Array(Set(standardNozzleDiameters + stored)).sorted { (Double($0) ?? 0) < (Double($1) ?? 0) }
+    }
+
+    /// The nozzle size a preset's name states: "Bambu PLA Basic @BBL H2C 0.4 nozzle" is "0.4",
+    /// "...0.2mm nozzle" is "0.2". Nil when the name states none.
+    public static func nozzleSize(inPresetName name: String) -> String? {
+        guard let regex = try? NSRegularExpression(pattern: #"(\d+(?:\.\d+)?)\s*(?:mm)?\s*nozzle"#, options: .caseInsensitive) else { return nil }
+        let range = NSRange(name.startIndex..., in: name)
+        guard let match = regex.firstMatch(in: name, range: range), let size = Range(match.range(at: 1), in: name) else { return nil }
+        return String(name[size])
+    }
+
+    /// The full list to send after moving `model`'s row from nozzle size `from` to `to` (either
+    /// may be empty for "any nozzle"): the preset travels with it, any row already at `to` is
+    /// replaced, and every other row is unchanged. Unchanged when there's no row to move.
+    public static func rows(
+        moving rows: [SpoolModelPresetRow],
+        model: String,
+        from: String,
+        to: String
+    ) -> [SpoolModelPresetRow] {
+        guard from != to, let index = rows.firstIndex(where: { $0.printerModel == model && $0.nozzleDiameter == from }) else { return rows }
+        var moved = rows[index]
+        moved.nozzleDiameter = to
+        var result = rows.filter { !($0.printerModel == model && $0.nozzleDiameter == to) }
+        let position = result.firstIndex(where: { $0.printerModel == model && $0.nozzleDiameter == from })
+        if let position { result[position] = moved } else { result.append(moved) }
+        return result
+    }
 }
