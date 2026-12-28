@@ -288,6 +288,7 @@ struct Printer: Identifiable, Equatable {
     let id: String
     var name: String
     var model: String
+    var serialNumber: String? = nil
     var imageAssetName: String?
     var state: PrinterState
     /// What Bambuddy's raw `gcode_state` says this printer is doing, as a job phase: `state`
@@ -341,6 +342,10 @@ struct Printer: Identifiable, Equatable {
     /// letting them fail silently. Other providers (Klipper, Prusa, ...) never lack it, and a
     /// printer with no status at all isn't judged.
     var lacksDeveloperMode: Bool = false
+    /// Actions the user's configured nozzlecast-relay advertises for this printer via its optional
+    /// control bridge. Kept separate from `lacksDeveloperMode` so Home Axes, AMS drying, RFID
+    /// re-reads, and AMS-assign warnings still accurately reflect Bambuddy's Developer LAN mode.
+    var relayControlActions: Set<RelayControlClient.Action> = []
     /// True when the server positively reports Developer LAN mode as on.
     var reportsDeveloperMode: Bool = false
     /// False for a PrintBuddy printer that isn't a Bambu Lab one (Klipper, Prusa, ...), which has
@@ -374,6 +379,7 @@ struct Printer: Identifiable, Equatable {
         id: String,
         name: String,
         model: String,
+        serialNumber: String? = nil,
         imageAssetName: String? = nil,
         state: PrinterState,
         jobPhase: JobPhase? = nil,
@@ -400,6 +406,7 @@ struct Printer: Identifiable, Equatable {
         queuePreheat: QueuePreheat? = nil,
         activeTrayID: Int? = nil,
         lacksDeveloperMode: Bool = false,
+        relayControlActions: Set<RelayControlClient.Action> = [],
         isBambuProvider: Bool = true,
         nozzles: [NozzleInfo] = [],
         nozzleRack: [NozzleRackSlot] = [],
@@ -415,6 +422,7 @@ struct Printer: Identifiable, Equatable {
         self.id = id
         self.name = name
         self.model = model
+        self.serialNumber = serialNumber
         self.imageAssetName = imageAssetName
         self.state = state
         self.jobPhase = jobPhase
@@ -441,6 +449,7 @@ struct Printer: Identifiable, Equatable {
         self.queuePreheat = queuePreheat
         self.activeTrayID = activeTrayID
         self.lacksDeveloperMode = lacksDeveloperMode
+        self.relayControlActions = relayControlActions
         self.isBambuProvider = isBambuProvider
         self.nozzles = nozzles
         self.nozzleRack = nozzleRack
@@ -455,6 +464,10 @@ struct Printer: Identifiable, Equatable {
     }
 
     var isDualNozzle: Bool { nozzles.count > 1 }
+    var routesPauseResumeViaRelay: Bool { relayControlActions.contains(.pause) && relayControlActions.contains(.resume) }
+    var routesStopViaRelay: Bool { relayControlActions.contains(.stop) }
+    var canPauseOrResume: Bool { !lacksDeveloperMode || routesPauseResumeViaRelay }
+    var canStop: Bool { !lacksDeveloperMode || routesStopViaRelay }
 
     /// The most severe active HMS alert's level, nil with none. Shown beside the state, never in
     /// place of it.

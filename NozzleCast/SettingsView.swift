@@ -136,6 +136,19 @@ struct SettingsView: View {
                         if alertSource == .relayFeed, let error = RelayAlertFeed.lastError {
                             Text(error).foregroundStyle(NCColor.statusWarning)
                         }
+                        if RelayConfigStore.isConfigured, store.relayControlStatus.enabled {
+                            if store.relayControlStatus.reachable {
+                                let matchedCount = store.printers.filter { !$0.relayControlActions.isEmpty }.count
+                                if matchedCount > 0 {
+                                    Text("Relay print control is active for ^[\(matchedCount) printer](inflect: true).", comment: "Settings footer when relay control bridge is active")
+                                } else {
+                                    Text("Relay print control is enabled, but no matching printers were found.", comment: "Settings footer when relay control bridge has no matching printers")
+                                }
+                            } else {
+                                Text("Relay print control bridge is unreachable.", comment: "Settings footer warning when relay control bridge cannot be reached")
+                                    .foregroundStyle(NCColor.statusWarning)
+                            }
+                        }
                     }
                     .id(alertFeedStatusRefresh)
                 }
@@ -335,6 +348,7 @@ struct SettingsView: View {
                 alertFeedStatusRefresh += 1
                 Task {
                     await store.updateRelayAlertDelivery()
+                    await store.updateRelayControlStatus()
                     relayAlertsActive = PushSharedStore.relayAlertsActive
                     alertFeedStatusRefresh += 1
                 }
@@ -372,6 +386,7 @@ struct SettingsView: View {
                 await pushManager.refreshAuthorizationStatus()
                 relayAlertsActive = PushSharedStore.relayAlertsActive
                 await store.updateRelayAlertDelivery()
+                await store.updateRelayControlStatus()
                 relayAlertsActive = PushSharedStore.relayAlertsActive
             }
         }
@@ -501,6 +516,7 @@ struct SettingsView: View {
         }
         try? await pushManager.requestAuthorization()
         await store.updateRelayAlertDelivery()
+        await store.updateRelayControlStatus()
         relayAlertsActive = PushSharedStore.relayAlertsActive
         switch alertSource {
         case .relay: break

@@ -238,7 +238,7 @@ struct MonitorView: View {
                             printer: urgent,
                             onInspect: { openPrinter(urgent.id) },
                             onDismiss: { withAnimation { dismissAttentionAlert(urgent) } },
-                            onResume: urgent.state == .paused && !urgent.lacksDeveloperMode
+                            onResume: urgent.state == .paused && urgent.canPauseOrResume
                                 ? { store.togglePause(urgent.id) }
                                 : nil
                         )
@@ -425,6 +425,7 @@ struct MonitorView: View {
             chamberTemp: printer.chamber?.current,
             lightOn: printer.lightOn,
             lacksDeveloperMode: printer.lacksDeveloperMode,
+            canPauseOrResume: printer.canPauseOrResume,
             queuePreheat: printer.queuePreheat,
             awaitingPlateClear: printer.awaitingPlateClear,
             lastPrint: lastPrint,
@@ -488,7 +489,7 @@ struct MonitorView: View {
                 )
             }
         }
-        if (printer.state == .printing || printer.state == .paused) && !printer.lacksDeveloperMode {
+        if (printer.state == .printing || printer.state == .paused) && printer.canPauseOrResume {
             Button {
                 store.togglePause(printer.id)
             } label: {
@@ -645,6 +646,7 @@ struct PrinterCard: View {
     var chamberTemp: Int?
     var lightOn: Bool = false
     var lacksDeveloperMode: Bool = false
+    var canPauseOrResume: Bool = true
     var queuePreheat: QueuePreheat?
     var awaitingPlateClear: Bool
     var lastPrint: LastPrintSummary?
@@ -777,7 +779,7 @@ struct PrinterCard: View {
                             }
                             .accessibilityLabel(Text("Toggle chamber light", comment: "Hero card quick light button"))
 
-                            if !lacksDeveloperMode {
+                            if canPauseOrResume {
                                 GlassIconButton(
                                     systemName: state == .printing ? "pause.fill" : "play.fill",
                                     size: 34,
