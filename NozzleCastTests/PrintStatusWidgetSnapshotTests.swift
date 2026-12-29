@@ -110,6 +110,9 @@ struct PrintStatusWidgetSnapshotTests {
 
     @Test func handleOpenURLRoutesTabsScannerPrinterCameraAndSpool() {
         let store = AppStore(config: BambuddyConfig(), autoConnect: false)
+        // BambuddyConfig() reads the Keychain, so on a machine with a configured server the store
+        // starts with no printers. Load the demo printers so the test doesn't depend on that.
+        store.loadMockData()
         let firstPrinter = store.printers[0]
         let normalized = PrintActivityAttributes.normalizedID(firstPrinter.name)
 
