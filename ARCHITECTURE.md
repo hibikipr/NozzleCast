@@ -624,3 +624,20 @@ an unrecognised model always falls back to `PrinterGeneric` rather than the syst
   devices whose names look like a label printer are written to it.
 - **Non-features.** Only the E11 protocol; no E10/E12/T50/T80/G-series flows, no tape catalogue, no
   background printing.
+
+## Print statistics
+
+The Prints tab has a third segment, *Stats*, that shows Bambuddy's own totals instead of computing
+any from the history list (which is paged, so it never holds every print).
+
+- **Server numbers only.** `GET /api/v1/archives/stats` for prints, success rate, hours, filament,
+  cost and the per-filament and per-printer counts; `GET /api/v1/archives/analysis/failures` for
+  failure reasons and, from the verdicts, the rejected count. Bambuddy counts one row per print, so
+  a reprint adds to the totals. The failure breakdown is optional: the totals show without it.
+- **Ranges are calendar days in the device's time zone.** `date_from`/`date_to` go with `tz`, so
+  "last 7 days" means the person's days, not the server's. *All time* sends no dates for the totals
+  and `days=36500` for the failure analysis, which otherwise looks back 30 days.
+- **No currency symbol.** Bambuddy doesn't expose which currency its cost settings use, so the cost
+  is a bare number.
+- **Needs `stats:read`.** A key without it shows the server's refusal instead of an empty page.
+  Demo data shows a "connect a server" note rather than invented numbers.
