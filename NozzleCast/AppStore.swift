@@ -2916,7 +2916,9 @@ final class AppStore: @unchecked Sendable {
     /// Why the numbers couldn't load: a key without the stats permission, an older server, no connection.
     private(set) var statsLoadError: String?
 
-    /// Loads the totals for `range`. The failure breakdown is optional: the totals show without it.
+    /// Loads the totals for `range`, then the failure breakdown. The totals show as soon as they
+    /// arrive: the breakdown is slow over a long range (about 30 s for all time on a large history)
+    /// and optional, so a failure there leaves that card out and nothing else.
     func loadStats(range: StatsRange) async {
         guard !isShowingDemoData, let client else { return }
         isLoadingStats = true
@@ -2924,17 +2926,19 @@ final class AppStore: @unchecked Sendable {
         defer { isLoadingStats = false }
         do {
             let stats = try await client.archiveStats(range: range)
-            let failures = try? await client.failureAnalysis(range: range)
-            // The person may have switched range while this one was loading.
             guard !Task.isCancelled else { return }
             archiveStats = stats
-            failureAnalysis = failures
+            failureAnalysis = nil
             statsRange = range
-            statsLoadError = nil
         } catch {
             guard !Self.isCancellation(error) else { return }
             statsLoadError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            return
         }
+        let failures = try? await client.failureAnalysis(range: range)
+        // The person may have switched range while this one was loading.
+        guard !Task.isCancelled, statsRange == range else { return }
+        failureAnalysis = failures
     }
 
     /// Printer names by the id Bambuddy counts prints under, for the "by printer" breakdown.
