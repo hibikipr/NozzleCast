@@ -1144,6 +1144,17 @@ nonisolated struct BambuddyAPIClient: Sendable {
         ])
     }
 
+    /// Totals over a date range (Bambuddy's Statistics page). Needs the `stats:read` permission.
+    func archiveStats(range: StatsRange) async throws -> BambuddyArchiveStatsDTO {
+        try await get("/api/v1/archives/stats", query: range.queryItems())
+    }
+
+    func failureAnalysis(range: StatsRange) async throws -> BambuddyFailureAnalysisDTO {
+        // Without a range the server looks back 30 days, so "All time" asks for a century.
+        let query = range == .all ? [URLQueryItem(name: "days", value: "36500")] : range.queryItems()
+        return try await get("/api/v1/archives/analysis/failures", query: query)
+    }
+
     /// The plate thumbnail saved with a print-log row. 404 when the print was archived without one.
     func printLogThumbnailData(entryID: Int) async throws -> Data {
         try await send("/api/v1/print-log/\(entryID)/thumbnail")

@@ -2907,6 +2907,41 @@ final class AppStore: @unchecked Sendable {
         return true
     }
 
+    // MARK: Statistics
+
+    private(set) var archiveStats: BambuddyArchiveStatsDTO?
+    private(set) var failureAnalysis: BambuddyFailureAnalysisDTO?
+    private(set) var statsRange: StatsRange?
+    private(set) var isLoadingStats = false
+    /// Why the numbers couldn't load: a key without the stats permission, an older server, no connection.
+    private(set) var statsLoadError: String?
+
+    /// Loads the totals for `range`. The failure breakdown is optional: the totals show without it.
+    func loadStats(range: StatsRange) async {
+        guard !isShowingDemoData, let client else { return }
+        isLoadingStats = true
+        statsLoadError = nil
+        defer { isLoadingStats = false }
+        do {
+            let stats = try await client.archiveStats(range: range)
+            let failures = try? await client.failureAnalysis(range: range)
+            // The person may have switched range while this one was loading.
+            guard !Task.isCancelled else { return }
+            archiveStats = stats
+            failureAnalysis = failures
+            statsRange = range
+            statsLoadError = nil
+        } catch {
+            guard !Self.isCancellation(error) else { return }
+            statsLoadError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+
+    /// Printer names by the id Bambuddy counts prints under, for the "by printer" breakdown.
+    var printerNamesByID: [String: String] {
+        Dictionary(printers.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+    }
+
     func loadMorePrintHistory() async {
         guard !isShowingDemoData, let client, !isLoadingPrints, hasMorePrintHistory else { return }
         isLoadingPrints = true
