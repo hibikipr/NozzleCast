@@ -54,6 +54,7 @@ final class AppStore: @unchecked Sendable {
     private var pendingDeepLinkOpenLiveCamera = false
 
     private var locationNames: [Int: String] = [:]
+    private(set) var storageLocations: [StorageLocation] = []
 
     /// Bambuddy's curated hex->name color catalog, used to resolve a spool's display name when
     /// its own `color_name` is missing or unpresentable — see `mapSpool`. Fetched once (guarded
@@ -719,7 +720,9 @@ final class AppStore: @unchecked Sendable {
 
             let resolvedLocationNames: [Int: String]
             if let fetchedLocations {
-                resolvedLocationNames = Dictionary(uniqueKeysWithValues: fetchedLocations.map { ($0.id, $0.name) })
+                let built = StorageLocationHierarchy.build(from: fetchedLocations)
+                storageLocations = built
+                resolvedLocationNames = Dictionary(uniqueKeysWithValues: built.map { ($0.id, $0.fullPath) })
                 lastLocationsFetchAt = now
             } else {
                 resolvedLocationNames = locationNames
@@ -968,6 +971,9 @@ final class AppStore: @unchecked Sendable {
         lastRelayAlertDeliveryCheckAt = nil
         colorCatalog = [:]
         locationNames = [:]
+        storageLocations = []
+        queueTodoGroups = []
+        queueTodoCount = 0
         coverFetchFailedJobs = []
         printersWithoutCover = []
         lastGoodStatuses = [:]
@@ -1410,6 +1416,7 @@ final class AppStore: @unchecked Sendable {
             remainingPercent: percentRemaining,
             netWeightGrams: dto.labelWeight ?? 1000,
             location: location,
+            storageLocationID: dto.locationId,
             subtype: dto.subtype,
             effectType: dto.effectType,
             slicerFilamentID: dto.slicerFilament,
@@ -2780,6 +2787,8 @@ final class AppStore: @unchecked Sendable {
     /// Loaded by `loadPrints()`, not by the periodic `refresh()`: only the Prints tab and the
     /// printer detail's outcome card read it.
     private(set) var queue: [QueuedPrint] = []
+    private(set) var queueTodoGroups: [QueueTodoGroup] = []
+    private(set) var queueTodoCount: Int = 0
     /// Newest first, paged in by `loadMorePrintHistory()`.
     private(set) var printHistory: [PrintRecord] = []
     /// Total records on the server, for knowing when the last page is in.
@@ -2810,8 +2819,17 @@ final class AppStore: @unchecked Sendable {
         do {
             async let queueDTOs = client.queue()
             async let firstPage = client.printLog(limit: Self.printHistoryPageSize, offset: 0)
-            let (queueItems, page) = try await (queueDTOs, firstPage)
+            // Fail-open: older Bambuddy versions and PrintBuddy don't expose /queue/todo.
+            async let todoDTO: BambuddyQueueTodoResponseDTO? = try? client.queueTodo()
+            let (queueItems, page, todo) = try await (queueDTOs, firstPage, todoDTO)
             queue = mapQueue(queueItems)
+            if let todo {
+                queueTodoGroups = todo.groups.map(mapQueueTodoGroup)
+                queueTodoCount = todo.count
+            } else {
+                queueTodoGroups = []
+                queueTodoCount = 0
+            }
             serverRatesEachPrint = page.ratesEachPrint
             printHistory = Self.markingVerdictEligibility(page.items.map(mapPrintRecord), eachPrint: serverRatesEachPrint)
             printHistoryTotal = page.total
@@ -3306,8 +3324,106 @@ final class AppStore: @unchecked Sendable {
             failureReason: dto.failureReason,
             verdict: dto.userVerdict.flatMap(PrintVerdict.init(rawValue:)),
             acceptsVerdict: false,
-            queueJobID: dto.queueItemId
+            queueJobID: dto.queueItemId,
+            hasTimelapse: dto.timelapsePath?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false,
+            plateID: dto.plateId
         )
+    }
+
+    private func mapQueueTodoGroup(_ dto: BambuddyQueueTodoGroupDTO) -> QueueTodoGroup {
+        let localPrinterID = dto.printerId.map { "bb-\($0)" }
+        let entries = dto.entries.map { entry in
+            QueueTodoEntry(
+                kind: QueueTodoEntry.Kind(entry.kind),
+                jobs: entry.jobs.map { QueueTodoJob(id: $0.id, name: $0.name, canStart: $0.canStart ?? false) },
+                filaments: (entry.filaments ?? []).map { fil in
+                    let color = fil.color?.trimmingCharacters(in: .whitespacesAndNewlines)
+                    let colorName = fil.colorName?.trimmingCharacters(in: .whitespacesAndNewlines)
+                    return QueueTodoFilament(
+                        type: fil.type,
+                        colorHex: color?.isEmpty == false ? color : nil,
+                        colorName: colorName?.isEmpty == false ? colorName : nil,
+                        noStock: fil.noStock ?? false,
+                        nozzle: fil.nozzle,
+                        isShort: fil.short ?? false,
+                        requiredGrams: fil.requiredGrams
+                    )
+                },
+                detail: {
+                    let trimmed = entry.detail?.trimmingCharacters(in: .whitespacesAndNewlines)
+                    return trimmed?.isEmpty == false ? trimmed : nil
+                }()
+            )
+        }
+        return QueueTodoGroup(
+            printerID: localPrinterID,
+            printerName: dto.printerName,
+            targetModel: dto.targetModel,
+            entries: entries
+        )
+    }
+
+    /// Downloads (or returns cached temp copy of) a print run's archived timelapse video.
+    func fetchTimelapseFile(for record: PrintRecord) async throws -> URL {
+        guard isLive, let client else {
+            throw SimpleLocalizedError(String(localized: "Not connected to your server."))
+        }
+        guard let archiveID = record.archiveID else {
+            throw SimpleLocalizedError(String(localized: "This print has no linked archive on your server."))
+        }
+        let cacheDir = FileManager.default.temporaryDirectory.appendingPathComponent("nozzlecast-timelapses", isDirectory: true)
+        try FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
+        let prefix = "run-\(record.logID)-"
+        if let existing = try? FileManager.default.contentsOfDirectory(at: cacheDir, includingPropertiesForKeys: nil)
+            .first(where: { $0.lastPathComponent.hasPrefix(prefix) }) {
+            return existing
+        }
+        let (data, filename) = try await client.downloadTimelapse(archiveID: archiveID, runID: record.logID)
+        let safeFilename = filename.replacingOccurrences(of: "/", with: "-")
+        let destination = cacheDir.appendingPathComponent("\(prefix)\(safeFilename)")
+        try data.write(to: destination, options: .atomic)
+        return destination
+    }
+
+    func filamentRequirements(archiveID: Int, plateID: Int?) async throws -> BambuddyFilamentRequirementsDTO {
+        guard isLive, let client else {
+            throw SimpleLocalizedError(String(localized: "Not connected to your server."))
+        }
+        return try await client.archiveFilamentRequirements(archiveID: archiveID, plateID: plateID)
+    }
+
+    func enqueueReprint(
+        archiveID: Int,
+        printerID: String,
+        plateID: Int?,
+        amsMapping: [Int]?,
+        manualStart: Bool,
+        insertAtTop: Bool,
+        useAms: Bool = true
+    ) async throws {
+        guard isLive, let client else {
+            throw SimpleLocalizedError(String(localized: "Not connected to your server."))
+        }
+        guard let bbPrinterID = bambuddyID(printerID) else {
+            throw SimpleLocalizedError(String(localized: "Selected printer is no longer available."))
+        }
+        let body = BambuddyQueueCreateBody(
+            archiveId: archiveID,
+            printerId: bbPrinterID,
+            amsMapping: amsMapping,
+            plateId: plateID,
+            manualStart: manualStart,
+            insertAtTop: insertAtTop,
+            useAms: useAms
+        )
+        _ = try await client.createQueueItem(body)
+        await loadPrints()
+    }
+
+    private struct SimpleLocalizedError: LocalizedError {
+        let message: String
+        init(_ message: String) { self.message = message }
+        var errorDescription: String? { message }
     }
 
     /// Sets `acceptsVerdict` on a newest-first list: every completed print with an archive when

@@ -57,6 +57,47 @@ actor HMSCodeLookup {
         URL(string: "https://wiki.bambulab.com/en/x1/troubleshooting/hmscode/\(code.replacingOccurrences(of: "-", with: "_"))")
     }
 
+    private nonisolated static let separatedCodeRegex = try! NSRegularExpression(
+        pattern: #"(?:HMS[_ :-]?)?\b([0-9A-Fa-f]{4})[-_]([0-9A-Fa-f]{4})[-_]([0-9A-Fa-f]{4})[-_]([0-9A-Fa-f]{4})\b"#,
+        options: .caseInsensitive
+    )
+
+    private nonisolated static let compactPrefixedCodeRegex = try! NSRegularExpression(
+        pattern: #"\bHMS[_ :-]?([0-9A-Fa-f]{16})\b"#,
+        options: .caseInsensitive
+    )
+
+    /// Extracts normalized uppercase `XXXX-XXXX-XXXX-XXXX` HMS codes from notification text,
+    /// deduplicated in first-seen order.
+    nonisolated static func extractCodes(from text: String) -> [String] {
+        let ns = text as NSString
+        let fullRange = NSRange(location: 0, length: ns.length)
+        var candidates: [(location: Int, code: String)] = []
+
+        for match in separatedCodeRegex.matches(in: text, range: fullRange) where match.numberOfRanges == 5 {
+            let parts = (1...4).map { ns.substring(with: match.range(at: $0)).uppercased() }
+            candidates.append((match.range.location, parts.joined(separator: "-")))
+        }
+
+        for match in compactPrefixedCodeRegex.matches(in: text, range: fullRange) where match.numberOfRanges == 2 {
+            let hex = ns.substring(with: match.range(at: 1)).uppercased()
+            let parts = stride(from: 0, to: 16, by: 4).map { offset -> String in
+                let start = hex.index(hex.startIndex, offsetBy: offset)
+                let end = hex.index(start, offsetBy: 4)
+                return String(hex[start..<end])
+            }
+            candidates.append((match.range.location, parts.joined(separator: "-")))
+        }
+
+        candidates.sort { $0.location < $1.location }
+        var seen = Set<String>()
+        var result: [String] = []
+        for candidate in candidates where seen.insert(candidate.code).inserted {
+            result.append(candidate.code)
+        }
+        return result
+    }
+
     private nonisolated static let htmlEntityRegex = try! NSRegularExpression(
         pattern: #"&(?:amp|lt|gt|quot|apos|nbsp|#39|#x27);"#,
         options: .caseInsensitive

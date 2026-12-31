@@ -397,6 +397,22 @@ slot. So:
   pause/resume and stop (including Siri intents) to route through `POST /control/:printerID/:action`
   instead of Bambuddy while Home Axes, AMS drying, RFID re-reads, AMS slot-assign warnings, and
   `0500-0500-0001-0007` filtering remain strictly gated on `lacksDeveloperMode`.
+- **Notification HMS wiki links & timelapse playback.** `NotificationsView` extracts normalized HMS
+  codes (`HMSCodeLookup.extractCodes(from:)`) from stored alert titles/bodies and links directly to
+  Bambu Lab's HMS wiki. `HistoryRow` exposes `TimelapsePlayerSheet` when `timelapse_path` is set on
+  the print-log row, downloading from `GET /archives/{id}/runs/{run_id}/timelapse` (with a 404
+  fallback to `GET /archives/{id}/timelapse`) via Bearer auth and falling back to `ShareLink` for
+  formats `AVPlayer` cannot play inline (such as raw AVI).
+- **Bambuddy 1.4 Queue "To Do" & nested storage locations.** `loadPrints()` fetches
+  `GET /queue/todo` fail-open (older servers and PrintBuddy omit it) and renders a collapsible
+  **Needs Action** card above the queue with quick **Mark Plate Clear** and **Start** buttons.
+  `StorageLocationHierarchy` builds full paths (`Garage / Rack 1 / Shelf 2`), natural pre-order
+  tree ordering, and descendant filtering from Bambuddy's optional `parent_id` / `path` fields,
+  falling back to path-prefix matching for unmapped Spoolman free-text locations.
+- **Reprint from History.** Because Bambuddy removed `POST /archives/{id}/reprint` (410 Gone),
+  `ReprintSheet` reads `GET /archives/{id}/filament-requirements`, pre-maps loaded AMS/external
+  trays with `ReprintAMSMatcher` (matching base material family and nearest RGB color), and submits
+  to `POST /queue/`.
 - **AMS drying (Bambuddy 1.4) is gated like pause and stop.** `AppStore.canControlDrying` needs a Bambu
   printer that `lacksDeveloperMode` is false for, because the start/stop routes publish an
   `ams_filament_drying` MQTT command and answer success without checking Developer LAN mode. The sheet

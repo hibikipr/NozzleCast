@@ -45,6 +45,7 @@ struct InventoryView: View {
     /// so it never happens straight from the menu tap.
     @State private var spoolPendingDeletion: Spool?
     @State private var showShoppingList = false
+    @State private var selectedLocationID: Int? = nil
     @Binding var selectedTab: RootTab
 
     /// Recomputed via `onChange`/`onAppear` below rather than as a computed property, so
@@ -121,8 +122,14 @@ struct InventoryView: View {
             }
 
             let matchesSearch = spool.matchesSearch(searchText)
+            let matchesLocation: Bool
+            if let selectedLocationID, filter != .archived {
+                matchesLocation = StorageLocationHierarchy.spool(spool, isInLocation: selectedLocationID, locations: store.storageLocations)
+            } else {
+                matchesLocation = true
+            }
 
-            return matchesFilter && matchesSearch
+            return matchesFilter && matchesSearch && matchesLocation
         }
         recomputeLocationCaptions()
     }
@@ -139,7 +146,7 @@ struct InventoryView: View {
     private var headerSummary: some View {
         let grams = Self.gramsOnHand(filtered)
         let lowCount = store.lowStockSpools.count
-        let isNarrowed = !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let isNarrowed = !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || selectedLocationID != nil
         if filter == .archived {
             let total = store.archivedSpools.count
             if isNarrowed {
@@ -229,6 +236,9 @@ struct InventoryView: View {
                                 HStack(spacing: 8) {
                                     ForEach(InventoryFilter.allCases, id: \.self) { f in
                                         FilterChip(title: f.title, isActive: filter == f) { filter = f }
+                                    }
+                                    if filter != .archived && !store.storageLocations.isEmpty {
+                                        locationFilterMenu
                                     }
                                 }
                                 .padding(.horizontal, 16)
@@ -356,11 +366,55 @@ struct InventoryView: View {
         .onChange(of: store.archivedSpools) { recomputeFiltered() }
         .onChange(of: filter) { recomputeFiltered() }
         .onChange(of: searchText) { recomputeFiltered() }
+        .onChange(of: selectedLocationID) { recomputeFiltered() }
+        .onChange(of: store.storageLocations) {
+            if let selectedLocationID, !store.storageLocations.contains(where: { $0.id == selectedLocationID }) {
+                self.selectedLocationID = nil
+            }
+            recomputeFiltered()
+        }
         .onChange(of: selectedTab) { _, tab in
             if tab == .inventory { recomputeLocationCaptions() }
         }
         .onChange(of: printerCaptionKey) {
             if selectedTab == .inventory { recomputeLocationCaptions() }
+        }
+    }
+
+    private var locationFilterMenu: some View {
+        let selectedLocation = selectedLocationID.flatMap { id in store.storageLocations.first { $0.id == id } }
+        let isActive = selectedLocation != nil
+        return Menu {
+            Button {
+                selectedLocationID = nil
+            } label: {
+                Label(String(localized: "All Locations", comment: "Inventory nested location filter: clear selection"), systemImage: selectedLocationID == nil ? "checkmark" : "square.grid.2x2")
+            }
+            Divider()
+            ForEach(store.storageLocations) { loc in
+                Button {
+                    selectedLocationID = loc.id
+                } label: {
+                    let indent = String(repeating: "  ", count: loc.depth)
+                    let title = loc.spoolCount.map { "\(indent)\(loc.name) (\($0))" } ?? "\(indent)\(loc.name)"
+                    Label(title, systemImage: selectedLocationID == loc.id ? "checkmark" : "shippingbox")
+                }
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "shippingbox")
+                    .font(.system(size: 11, weight: .semibold))
+                Text(selectedLocation?.name ?? String(localized: "Location", comment: "Inventory location filter menu chip"))
+                    .ncFont(size: 13, weight: .semibold, relativeTo: .footnote)
+                    .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 10, weight: .bold))
+            }
+            .foregroundStyle(isActive ? NCColor.onAccent : NCColor.textSecondary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Capsule().fill(isActive ? NCColor.accent : NCColor.surfaceSubtle))
+            .overlay(Capsule().strokeBorder(isActive ? Color.clear : NCColor.printerWellBorder, lineWidth: 0.75))
         }
     }
 

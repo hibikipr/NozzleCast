@@ -167,6 +167,10 @@ struct PrintsView: View {
 
     @ViewBuilder
     private var queueContent: some View {
+        if !store.queueTodoGroups.isEmpty {
+            QueueTodoCard(groups: store.queueTodoGroups, totalCount: store.queueTodoCount)
+                .padding(.horizontal, 16)
+        }
         if store.queue.isEmpty {
             emptyState(String(localized: "Nothing queued. Jobs added to your server's print queue show up here.", comment: "Empty print queue"))
         } else {
@@ -286,6 +290,152 @@ struct PrintsView: View {
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 32)
             .padding(.top, 40)
+    }
+}
+
+// MARK: - Queue To Do card (Bambuddy 1.4+)
+
+private struct QueueTodoCard: View {
+    var groups: [QueueTodoGroup]
+    var totalCount: Int
+    @Environment(AppStore.self) private var store
+    @State private var isExpanded = true
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button {
+                withAnimation(.snappy(duration: 0.22)) { isExpanded.toggle() }
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "checklist")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(NCColor.statusWarning)
+                    Text("Needs Action", comment: "Queue To Do card header")
+                        .ncFont(size: 14, weight: .bold, relativeTo: .subheadline)
+                        .foregroundStyle(NCColor.textPrimary)
+                    Text("\(totalCount)")
+                        .ncFont(size: 11, weight: .bold, relativeTo: .caption2)
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(NCColor.statusWarning))
+                    Spacer()
+                    Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(NCColor.textTertiary)
+                }
+            }
+            .buttonStyle(.plain)
+
+            if isExpanded {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(groups) { group in
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(group.printerName)
+                                .ncFont(size: 12.5, weight: .semibold, relativeTo: .caption)
+                                .foregroundStyle(NCColor.textSecondary)
+
+                            ForEach(group.entries) { entry in
+                                todoEntryRow(group: group, entry: entry)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .padding(13)
+        .glassCard(cornerRadius: 20, tint: NCColor.statusWarning)
+    }
+
+    @ViewBuilder
+    private func todoEntryRow(group: QueueTodoGroup, entry: QueueTodoEntry) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: entry.kind.symbol)
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(entry.kind.isWarning ? NCColor.statusError : NCColor.statusWarning)
+                    .padding(.top, 1)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.kind.title)
+                        .ncFont(size: 13.5, weight: .semibold, relativeTo: .footnote)
+                        .foregroundStyle(NCColor.textPrimary)
+                    if let detail = entry.detail {
+                        Text(detail)
+                            .ncFont(size: 12, relativeTo: .caption)
+                            .foregroundStyle(NCColor.textSecondary)
+                    }
+                    if !entry.jobs.isEmpty {
+                        Text(entry.jobs.map { $0.name.humanizedJobTitle }.joined(separator: ", "))
+                            .ncFont(size: 11.5, relativeTo: .caption2)
+                            .foregroundStyle(NCColor.textTertiary)
+                            .lineLimit(2)
+                    }
+                }
+                Spacer(minLength: 4)
+            }
+
+            if !entry.filaments.isEmpty {
+                FlowLayout(spacing: 6, rowSpacing: 6) {
+                    ForEach(entry.filaments) { fil in
+                        HStack(spacing: 5) {
+                            if let hex = fil.colorHex {
+                                Circle()
+                                    .fill(Color(hex: hex))
+                                    .frame(width: 9, height: 9)
+                                    .overlay(Circle().strokeBorder(NCColor.printerWellBorder, lineWidth: 0.5))
+                            }
+                            Text(fil.colorName.map { "\(fil.type) · \($0)" } ?? fil.type)
+                                .lineLimit(1)
+                            if fil.noStock {
+                                Text("Out of stock", comment: "Queue To Do filament chip when inventory has none left")
+                                    .foregroundStyle(NCColor.statusError)
+                            } else if fil.isShort, let grams = fil.requiredGrams {
+                                Text("Needs \(Int(grams.rounded())) g", comment: "Queue To Do filament chip when spool is short")
+                                    .foregroundStyle(NCColor.statusWarning)
+                            }
+                        }
+                        .ncFont(size: 11.5, weight: .medium, relativeTo: .caption2)
+                        .foregroundStyle(NCColor.textSecondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(NCColor.surfaceSubtle))
+                    }
+                }
+                .padding(.leading, 20)
+            }
+
+            if entry.kind == .plateClear, let printerID = group.printerID {
+                Button {
+                    store.clearPlate(printerID)
+                    Task { await store.loadPrints() }
+                } label: {
+                    Text("Mark Plate Clear", comment: "Queue To Do quick action")
+                        .ncFont(size: 12, weight: .semibold, relativeTo: .caption)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(NCColor.accent))
+                        .foregroundStyle(NCColor.onAccent)
+                }
+                .buttonStyle(.plain)
+                .padding(.leading, 20)
+            } else if entry.kind == .startStaged,
+                      let job = entry.jobs.first(where: \.canStart),
+                      group.printerID.flatMap({ store.printer($0)?.lacksDeveloperMode }) != true {
+                Button {
+                    store.startQueuedPrint("q-\(job.id)")
+                } label: {
+                    Text("Start", comment: "Queue To Do quick action to start a staged job")
+                        .ncFont(size: 12, weight: .semibold, relativeTo: .caption)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(NCColor.accent))
+                        .foregroundStyle(NCColor.onAccent)
+                }
+                .buttonStyle(.plain)
+                .padding(.leading, 20)
+            }
+        }
     }
 }
 
@@ -450,6 +600,8 @@ private struct HistoryRow: View {
     @Environment(AppStore.self) private var store
     @State private var isEditingVerdict = false
     @State private var openedQueueJob: QueueJobRef?
+    @State private var openedTimelapse: PrintRecord?
+    @State private var reprintingRecord: PrintRecord?
 
     private var needsTriage: Bool { record.acceptsVerdict && record.isAwaitingVerdict }
 
@@ -508,19 +660,46 @@ private struct HistoryRow: View {
                     .foregroundStyle(NCColor.textSecondary)
 
                     PrintFacts(duration: record.duration, grams: record.filamentGrams, type: record.filamentType, colorHex: record.filamentColorHex)
-                    if let queueJobID = record.queueJobID {
-                        Button {
-                            openedQueueJob = QueueJobRef(id: queueJobID)
-                        } label: {
-                            Label {
-                                Text("Queue job #\(queueJobID)", comment: "Print history row: the queue job that started this print (Bambuddy 1.4.1+). Tapping opens it.")
-                            } icon: {
-                                Image(systemName: "list.number")
+                    let canWatchTimelapse = record.hasTimelapse && record.archiveID != nil
+                    let canReprint = record.archiveID != nil && store.isLive
+                    if record.queueJobID != nil || canWatchTimelapse || canReprint {
+                        FlowLayout(spacing: 12, rowSpacing: 6) {
+                            if let queueJobID = record.queueJobID {
+                                Button {
+                                    openedQueueJob = QueueJobRef(id: queueJobID)
+                                } label: {
+                                    Label {
+                                        Text("Queue job #\(queueJobID)", comment: "Print history row: the queue job that started this print (Bambuddy 1.4.1+). Tapping opens it.")
+                                    } icon: {
+                                        Image(systemName: "list.number")
+                                    }
+                                    .ncFont(size: 12, weight: .medium, relativeTo: .caption)
+                                    .foregroundStyle(NCColor.accentLight)
+                                }
+                                .buttonStyle(.plain)
                             }
-                            .ncFont(size: 12, weight: .medium, relativeTo: .caption)
-                            .foregroundStyle(NCColor.accentLight)
+                            if canWatchTimelapse {
+                                Button {
+                                    openedTimelapse = record
+                                } label: {
+                                    Label(String(localized: "Timelapse", comment: "Print history row: button to play timelapse video"), systemImage: "film")
+                                        .ncFont(size: 12, weight: .medium, relativeTo: .caption)
+                                        .foregroundStyle(NCColor.accentLight)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            if canReprint {
+                                Button {
+                                    reprintingRecord = record
+                                } label: {
+                                    Label(String(localized: "Reprint", comment: "Print history row: button to queue a reprint"), systemImage: "arrow.clockwise")
+                                        .ncFont(size: 12, weight: .medium, relativeTo: .caption)
+                                        .foregroundStyle(NCColor.accentLight)
+                                }
+                                .buttonStyle(.plain)
+                            }
                         }
-                        .buttonStyle(.plain)
+                        .padding(.top, 2)
                     }
                     if let failureReason = record.failureReason, !failureReason.isEmpty {
                         Text(failureReason)
@@ -545,7 +724,23 @@ private struct HistoryRow: View {
         .sheet(item: $openedQueueJob) { ref in
             QueueJobSheet(jobID: ref.id)
         }
+        .sheet(item: $openedTimelapse) { target in
+            TimelapsePlayerSheet(record: target)
+        }
+        .sheet(item: $reprintingRecord) { target in
+            ReprintSheet(record: target)
+        }
         .contextMenu {
+            if record.hasTimelapse && record.archiveID != nil {
+                Button { openedTimelapse = record } label: {
+                    Label(String(localized: "Watch Timelapse", comment: "History context menu: open timelapse player"), systemImage: "film")
+                }
+            }
+            if record.archiveID != nil && store.isLive {
+                Button { reprintingRecord = record } label: {
+                    Label(String(localized: "Reprint…", comment: "History context menu: open reprint sheet"), systemImage: "arrow.clockwise")
+                }
+            }
             if record.acceptsVerdict {
                 Button { store.setVerdict(.good, forPrint: record.id) } label: {
                     Label("Came Out Good", systemImage: "hand.thumbsup")

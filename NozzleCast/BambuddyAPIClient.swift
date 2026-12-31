@@ -401,6 +401,12 @@ nonisolated struct BambuddyAssignmentDTO: Codable, Sendable {
 nonisolated struct BambuddyLocationDTO: Codable, Sendable {
     var id: Int
     var name: String
+    /// Parent location id for nested storage trees (Bambuddy 1.4.2+ / dev #4164).
+    var parentId: Int? = nil
+    /// Pre-formatted path such as `"Garage / Rack 1 / Shelf 2"`.
+    var path: String? = nil
+    var spoolCount: Int? = nil
+    var maxSpools: Int? = nil
 }
 
 nonisolated struct BambuddyNotificationProviderConfigDTO: Codable, Sendable {
@@ -589,10 +595,88 @@ nonisolated struct BambuddyPrintLogEntryDTO: Codable, Sendable {
     /// The user's "how did it come out" answer (Bambuddy #1898): good, reject, or nil.
     var userVerdict: String?
     var thumbnailPath: String?
+    /// Relative path to this run's archived timelapse video (when present).
+    var timelapsePath: String?
+    /// 1-indexed plate inside a multi-plate 3MF file.
+    var plateId: Int?
     /// The queue job that started this print (Bambuddy 1.4.1+); nil for a print started elsewhere and
     /// absent on older servers and PrintBuddy.
     var queueItemId: Int?
     var createdAt: String
+}
+
+// MARK: - Queue To Do (Bambuddy 1.4+)
+
+nonisolated struct BambuddyQueueTodoJobDTO: Codable, Sendable {
+    var id: Int
+    var name: String
+    var canStart: Bool?
+}
+
+nonisolated struct BambuddyQueueTodoFilamentDTO: Codable, Sendable {
+    var type: String
+    var color: String?
+    var colorName: String?
+    var noStock: Bool?
+    var nozzle: Int?
+    var short: Bool?
+    var requiredGrams: Double?
+}
+
+nonisolated struct BambuddyQueueTodoPrinterDTO: Codable, Sendable {
+    var id: Int
+    var name: String
+}
+
+nonisolated struct BambuddyQueueTodoEntryDTO: Codable, Sendable {
+    var kind: String
+    var jobs: [BambuddyQueueTodoJobDTO]
+    var filaments: [BambuddyQueueTodoFilamentDTO]?
+    var printers: [BambuddyQueueTodoPrinterDTO]?
+    var detail: String?
+    var plateCapacity: Int?
+    var model: String?
+}
+
+nonisolated struct BambuddyQueueTodoGroupDTO: Codable, Sendable {
+    var printerId: Int?
+    var printerName: String
+    var targetModel: String?
+    var printerModel: String?
+    var entries: [BambuddyQueueTodoEntryDTO]
+}
+
+nonisolated struct BambuddyQueueTodoResponseDTO: Codable, Sendable {
+    var count: Int
+    var groups: [BambuddyQueueTodoGroupDTO]
+}
+
+// MARK: - Reprint / Archive Filament Requirements
+
+nonisolated struct BambuddyRequiredFilamentDTO: Codable, Sendable {
+    var slotId: Int
+    var type: String
+    var color: String?
+    var usedGrams: Double?
+    var usedInPlate: Bool?
+    var nozzleId: Int?
+}
+
+nonisolated struct BambuddyFilamentRequirementsDTO: Codable, Sendable {
+    var archiveId: Int
+    var filename: String?
+    var plateId: Int?
+    var filaments: [BambuddyRequiredFilamentDTO]
+}
+
+nonisolated struct BambuddyQueueCreateBody: Encodable, Sendable {
+    var archiveId: Int
+    var printerId: Int
+    var amsMapping: [Int]?
+    var plateId: Int?
+    var manualStart: Bool
+    var insertAtTop: Bool
+    var useAms: Bool
 }
 
 nonisolated struct BambuddyPrintLogPageDTO: Codable, Sendable {
@@ -1171,6 +1255,101 @@ nonisolated struct BambuddyAPIClient: Sendable {
 
     func archiveThumbnailData(archiveID: Int) async throws -> Data {
         try await send("/api/v1/archives/\(archiveID)/thumbnail")
+    }
+
+    /// Downloads one print run's archived timelapse video, falling back from the per-run route
+    /// (`GET /archives/{id}/runs/{run_id}/timelapse`) to the archive-level route
+    /// (`GET /archives/{id}/timelapse`) when the per-run endpoint returns 404.
+    func downloadTimelapse(archiveID: Int, runID: Int?) async throws -> (data: Data, filename: String) {
+        if let runID {
+            do {
+                return try await fetchBinaryDownload(
+                    path: "/api/v1/archives/\(archiveID)/runs/\(runID)/timelapse",
+                    fallbackStem: "timelapse-\(archiveID)-run-\(runID)"
+                )
+            } catch BambuddyAPIError.http(404, _) {
+                // Fall back to the archive's latest timelapse below.
+            }
+        }
+        return try await fetchBinaryDownload(
+            path: "/api/v1/archives/\(archiveID)/timelapse",
+            fallbackStem: "timelapse-\(archiveID)"
+        )
+    }
+
+    private func fetchBinaryDownload(path: String, fallbackStem: String) async throws -> (data: Data, filename: String) {
+        var req = try request(path)
+        req.timeoutInterval = 60
+        let (data, response) = try await URLSession.shared.data(for: req)
+        guard let http = response as? HTTPURLResponse else { throw BambuddyAPIError.invalidResponse }
+        if http.statusCode == 421 {
+            let fresh = URLSession(configuration: .ephemeral)
+            defer { fresh.finishTasksAndInvalidate() }
+            let (data2, response2) = try await fresh.data(for: req)
+            guard let http2 = response2 as? HTTPURLResponse else { throw BambuddyAPIError.invalidResponse }
+            return try Self.validateTimelapseResponse(data: data2, http: http2, fallbackStem: fallbackStem)
+        }
+        return try Self.validateTimelapseResponse(data: data, http: http, fallbackStem: fallbackStem)
+    }
+
+    nonisolated private static func validateTimelapseResponse(data: Data, http: HTTPURLResponse, fallbackStem: String) throws -> (data: Data, filename: String) {
+        switch http.statusCode {
+        case 200..<300:
+            let contentType = http.value(forHTTPHeaderField: "Content-Type")?.lowercased() ?? ""
+            let fallbackExt: String = {
+                if contentType.contains("msvideo") || contentType.contains("avi") { return "avi" }
+                if contentType.contains("matroska") || contentType.contains("mkv") { return "mkv" }
+                return "mp4"
+            }()
+            let disposition = http.value(forHTTPHeaderField: "Content-Disposition") ?? ""
+            let parsedName = Self.filename(fromContentDisposition: disposition)
+            let safeName = (parsedName?.isEmpty == false ? parsedName! : "\(fallbackStem).\(fallbackExt)")
+                .replacingOccurrences(of: "/", with: "-")
+            return (data, safeName)
+        case 404:
+            throw BambuddyAPIError.http(404, String(localized: "No timelapse was found for this print."))
+        case 403:
+            throw BambuddyAPIError.http(403, String(localized: "Your API key doesn't have permission to view timelapses."))
+        default:
+            throw BambuddyAPIError.http(http.statusCode, String(data: data, encoding: .utf8) ?? "")
+        }
+    }
+
+    nonisolated private static func filename(fromContentDisposition header: String) -> String? {
+        if let range = header.range(of: #"filename\*=UTF-8''([^;]+)"#, options: [.regularExpression, .caseInsensitive]) {
+            let match = String(header[range])
+            if let eq = match.range(of: "''") {
+                let encoded = String(match[eq.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+                return encoded.removingPercentEncoding ?? encoded
+            }
+        }
+        if let range = header.range(of: #"filename="?([^";]+)"?"#, options: [.regularExpression, .caseInsensitive]) {
+            let match = String(header[range])
+            if let eq = match.range(of: "=") {
+                return String(match[eq.upperBound...])
+                    .trimmingCharacters(in: CharacterSet(charactersIn: "\" \t\r\n"))
+            }
+        }
+        return nil
+    }
+
+    /// What the waiting print queue needs a person for, grouped by printer (Bambuddy 1.4+).
+    func queueTodo() async throws -> BambuddyQueueTodoResponseDTO {
+        try await get("/api/v1/queue/todo")
+    }
+
+    /// Filament slots used by an archived 3MF, optionally filtered to one plate.
+    func archiveFilamentRequirements(archiveID: Int, plateID: Int? = nil) async throws -> BambuddyFilamentRequirementsDTO {
+        let query = plateID.map { [URLQueryItem(name: "plate_id", value: String($0))] } ?? []
+        return try await get("/api/v1/archives/\(archiveID)/filament-requirements", query: query)
+    }
+
+    /// Adds an archived print to Bambuddy's print queue (replacement for removed 410 `/reprint`).
+    func createQueueItem(_ body: BambuddyQueueCreateBody) async throws -> BambuddyQueueItemDTO {
+        let data = try await Self.withServerDetail {
+            try await sendJSON("/api/v1/queue/", method: "POST", body: body)
+        }
+        return try Self.makeDecoder().decode(BambuddyQueueItemDTO.self, from: data)
     }
 
     func libraryFileThumbnailData(fileID: Int) async throws -> Data {
