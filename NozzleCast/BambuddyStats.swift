@@ -16,6 +16,100 @@ nonisolated struct BambuddyArchiveStatsDTO: Codable, Sendable, Equatable {
     /// The name each printer id was last recorded under; keeps a deleted printer's history labelled.
     var printerNames: [String: String]?
     var totalEnergyKwh: Double?
+    var totalEnergyCost: Double?
+    var totalWearCost: Double?
+    var averageTimeAccuracy: Double?
+    var energyDataWarmingUp: Bool?
+}
+
+/// Lightweight per-print record from `GET /api/v1/archives/slim` used for activity charts.
+nonisolated struct BambuddyArchiveSlimDTO: Codable, Sendable, Equatable {
+    var printerId: Int?
+    var printName: String?
+    var printTimeSeconds: Int?
+    var filamentUsedGrams: Double?
+    var filamentType: String?
+    var filamentColor: String?
+    var status: String
+    var startedAt: String?
+    var completedAt: String?
+    var cost: Double?
+    var energyKwh: Double?
+    var energyCost: Double?
+    var createdAt: String?
+}
+
+nonisolated enum DailyPrintActivity {
+    struct Bucket: Identifiable, Equatable, Sendable {
+        var day: Date
+        var finished: Int
+        var failed: Int
+        var cancelled: Int
+        var total: Int { finished + failed + cancelled }
+        var id: Date { day }
+    }
+
+    static func parseTimestamp(_ raw: String?) -> Date? {
+        guard let raw, !raw.isEmpty else { return nil }
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = fractional.date(from: raw) { return date }
+        let basic = ISO8601DateFormatter()
+        basic.formatOptions = [.withInternetDateTime]
+        if let date = basic.date(from: raw) { return date }
+        // Handle naive UTC timestamps (e.g. "2026-12-30T14:22:01" without trailing Z)
+        let naive = DateFormatter()
+        naive.calendar = Calendar(identifier: .gregorian)
+        naive.locale = Locale(identifier: "en_US_POSIX")
+        naive.timeZone = TimeZone(secondsFromGMT: 0)
+        for format in ["yyyy-MM-dd'T'HH:mm:ss.SSSSSS", "yyyy-MM-dd'T'HH:mm:ss.SSS", "yyyy-MM-dd'T'HH:mm:ss", "yyyy-MM-dd HH:mm:ss"] {
+            naive.dateFormat = format
+            if let date = naive.date(from: raw) { return date }
+        }
+        return nil
+    }
+
+    static func build(
+        from records: [BambuddyArchiveSlimDTO],
+        range: StatsRange,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> [Bucket] {
+        guard !records.isEmpty else { return [] }
+        let windowDays = range.days ?? 90
+        let today = calendar.startOfDay(for: now)
+        guard let startDay = calendar.date(byAdding: .day, value: -(windowDays - 1), to: today) else { return [] }
+
+        var counts: [Date: (finished: Int, failed: Int, cancelled: Int)] = [:]
+        for record in records {
+            guard let timestamp = parseTimestamp(record.completedAt ?? record.startedAt ?? record.createdAt) else { continue }
+            let day = calendar.startOfDay(for: timestamp)
+            guard day >= startDay && day <= today else { continue }
+            var current = counts[day] ?? (0, 0, 0)
+            switch record.status.lowercased() {
+            case "completed", "finished", "success":
+                current.finished += 1
+            case "failed":
+                current.failed += 1
+            case "stopped", "cancelled", "canceled", "aborted", "skipped":
+                current.cancelled += 1
+            default:
+                continue
+            }
+            counts[day] = current
+        }
+
+        guard !counts.isEmpty else { return [] }
+        var buckets: [Bucket] = []
+        buckets.reserveCapacity(windowDays)
+        for offset in 0..<windowDays {
+            if let day = calendar.date(byAdding: .day, value: offset, to: startDay) {
+                let c = counts[day] ?? (0, 0, 0)
+                buckets.append(Bucket(day: day, finished: c.finished, failed: c.failed, cancelled: c.cancelled))
+            }
+        }
+        return buckets
+    }
 }
 
 /// `GET /api/v1/archives/analysis/failures`. `rejects_by_reason` and `yield_rate` come from the

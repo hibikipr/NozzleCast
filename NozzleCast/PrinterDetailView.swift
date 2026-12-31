@@ -29,6 +29,7 @@ struct PrinterDetailView: View {
     @State private var showAIDetection = false
     @State private var showLiveStream = false
     @State private var showMaintenance = false
+    @State private var showSkipObjects = false
 
     private var printer: Printer? { store.printer(printerID) }
 
@@ -45,7 +46,8 @@ struct PrinterDetailView: View {
                 showAIDetection: $showAIDetection,
                 showMaintenance: $showMaintenance,
                 showCoverFullscreen: $showCoverFullscreen,
-                showLiveStream: $showLiveStream
+                showLiveStream: $showLiveStream,
+                showSkipObjects: $showSkipObjects
             )
             // Print history feeds the "How did it come out?" card, and a print that just finished
             // isn't in the history the app has yet. Attached here rather than to the card, which
@@ -79,6 +81,9 @@ struct PrinterDetailView: View {
             }
             .sheet(isPresented: $showAIDetection) {
                 AIDetectionSheet(printerName: printer.name, isMonitoring: printer.aiMonitoringActive, lastError: printer.aiLastError)
+            }
+            .sheet(isPresented: $showSkipObjects) {
+                SkipObjectsSheet(printerID: printer.id)
             }
             .onAppear {
                 if store.pendingOpenLiveCameraPrinterID == printer.id {
@@ -122,6 +127,7 @@ struct PrinterDetailContent: View {
     @Binding var showMaintenance: Bool
     @Binding var showCoverFullscreen: Bool
     @Binding var showLiveStream: Bool
+    @Binding var showSkipObjects: Bool
     @Environment(AppStore.self) private var store
     @State private var topSafeAreaInset: CGFloat = 0
     @State private var isScrolledPastHeader = false
@@ -143,7 +149,7 @@ struct PrinterDetailContent: View {
                         plainScrollingContent
                     } else {
                         ArrangementView {
-                            PrinterVideoHeader(printerID: printer.id, state: printer.state, jobFileName: printer.jobFileName, printerArtAssetName: printer.imageAssetName, isCameraLive: $isCameraLive, showLiveStream: $showLiveStream, onBack: onBack, backIcon: backIcon, fillsAvailableHeight: true)
+                            PrinterVideoHeader(printerID: printer.id, state: printer.state, jobFileName: printer.jobFileName, printerArtAssetName: printer.imageAssetName, isCameraLive: $isCameraLive, showLiveStream: $showLiveStream, showSkipObjects: $showSkipObjects, onBack: onBack, backIcon: backIcon, fillsAvailableHeight: true)
                         } secondary: {
                             ScrollView {
                                 controlsAndInfo
@@ -186,7 +192,7 @@ struct PrinterDetailContent: View {
     private var plainScrollingContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                PrinterVideoHeader(printerID: printer.id, state: printer.state, jobFileName: printer.jobFileName, printerArtAssetName: printer.imageAssetName, isCameraLive: $isCameraLive, showLiveStream: $showLiveStream, onBack: onBack, backIcon: backIcon, topSafeAreaInset: topSafeAreaInset)
+                PrinterVideoHeader(printerID: printer.id, state: printer.state, jobFileName: printer.jobFileName, printerArtAssetName: printer.imageAssetName, isCameraLive: $isCameraLive, showLiveStream: $showLiveStream, showSkipObjects: $showSkipObjects, onBack: onBack, backIcon: backIcon, topSafeAreaInset: topSafeAreaInset)
                 controlsAndInfo
             }
         }
@@ -274,6 +280,7 @@ struct PrinterDetailContent: View {
                         .padding(.horizontal, 16)
                     }
                     controls
+                    speedAndSkipControls
                     temperatures
                     ams
                     fans
@@ -309,6 +316,41 @@ struct PrinterDetailContent: View {
         }
 
     private var isRunningJob: Bool { printer.state == .printing || printer.state == .paused }
+
+    private var speedAndSkipControls: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            PrintSpeedControlRow(
+                printerID: printer.id,
+                current: printer.speedLevel,
+                lacksDeveloperMode: printer.lacksDeveloperMode
+            )
+            if (printer.printableObjectsCount ?? 0) > 1 || printer.allowSkipParts == true {
+                Button {
+                    showSkipObjects = true
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "square.grid.2x2")
+                        Text(
+                            (printer.printableObjectsCount ?? 0) > 0
+                                ? String(localized: "Skip Objects (\(printer.printableObjectsCount ?? 0))", comment: "Button to open interactive skip objects sheet")
+                                : String(localized: "Skip Objects", comment: "Button to open interactive skip objects sheet")
+                        )
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(NCColor.textTertiary)
+                    }
+                    .ncFont(size: 13.5, weight: .semibold, relativeTo: .subheadline)
+                    .foregroundStyle(NCColor.textPrimary)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 11)
+                    .glassCard(cornerRadius: 14)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 16)
+    }
 
     private var controls: some View {
         PrinterControlsRow(
@@ -386,6 +428,7 @@ struct PrinterStatusLine: View {
 struct PrinterMoreMenuItems: View {
     var printerID: String
     @Binding var showLiveStream: Bool
+    var showSkipObjects: Binding<Bool>? = nil
     @Environment(AppStore.self) private var store
 
     var body: some View {
@@ -393,6 +436,16 @@ struct PrinterMoreMenuItems: View {
             Task { await store.refreshFromUser() }
         } label: {
             Label("Refresh Status", systemImage: "arrow.clockwise")
+        }
+
+        if let printer = store.printer(printerID),
+           printer.state == .printing || printer.state == .paused,
+           let showSkipObjects {
+            Button {
+                showSkipObjects.wrappedValue = true
+            } label: {
+                Label("Skip Objects…", systemImage: "forward.end")
+            }
         }
 
         if store.isLive {
@@ -424,6 +477,7 @@ struct PrinterVideoHeader: View {
     var printerArtAssetName: String? = nil
     @Binding var isCameraLive: Bool
     @Binding var showLiveStream: Bool
+    var showSkipObjects: Binding<Bool>? = nil
     /// Overrides the back button when this view isn't a real pushed destination (see
     /// `PrinterDetailView.onBack`). `nil` (the default) uses `dismiss()` as before.
     var onBack: (() -> Void)? = nil
@@ -481,7 +535,7 @@ struct PrinterVideoHeader: View {
                         .accessibilityLabel(Text("Full-screen live camera", comment: "Accessibility label for fullscreen camera expand button"))
                     }
                     Menu {
-                        PrinterMoreMenuItems(printerID: printerID, showLiveStream: $showLiveStream)
+                        PrinterMoreMenuItems(printerID: printerID, showLiveStream: $showLiveStream, showSkipObjects: showSkipObjects)
                     } label: {
                         Image(systemName: "ellipsis")
                             .font(.system(size: 16, weight: .semibold))
@@ -1431,6 +1485,67 @@ struct PrinterPowerSection: View {
         }
         .padding(14)
         .glassCard(cornerRadius: 22)
+    }
+}
+
+// MARK: - Print Speed Control
+
+struct PrintSpeedControlRow: View {
+    var printerID: String
+    var current: PrintSpeedLevel?
+    var lacksDeveloperMode: Bool
+    @Environment(AppStore.self) private var store
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Text("Speed", comment: "Section header for print speed profile selector")
+                    .ncFont(size: 12, weight: .semibold, relativeTo: .caption)
+                    .foregroundStyle(NCColor.textSecondary)
+                if let current {
+                    Text("· \(current.percentLabel)")
+                        .ncFont(size: 12, relativeTo: .caption)
+                        .foregroundStyle(NCColor.textTertiary)
+                        .monospacedDigit()
+                }
+                Spacer()
+                if lacksDeveloperMode {
+                    Text("Dev LAN off", comment: "Short badge indicating speed control requires Developer LAN mode")
+                        .ncFont(size: 11, relativeTo: .caption2)
+                        .foregroundStyle(NCColor.statusWarning)
+                }
+            }
+            HStack(spacing: 6) {
+                ForEach(PrintSpeedLevel.allCases) { level in
+                    let isSelected = current == level
+                    Button {
+                        store.setPrintSpeed(printerID, level: level)
+                    } label: {
+                        VStack(spacing: 3) {
+                            Image(systemName: level.systemImage)
+                                .font(.system(size: 13, weight: .semibold))
+                            Text(level.title)
+                                .ncFont(size: 11, weight: isSelected ? .bold : .medium, relativeTo: .caption2)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .foregroundStyle(isSelected ? .white : (lacksDeveloperMode ? NCColor.textTertiary : NCColor.textSecondary))
+                        .background(
+                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                .fill(isSelected ? NCColor.accent : Color.white.opacity(0.05))
+                        )
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(lacksDeveloperMode)
+                    .accessibilityLabel("\(level.title) speed (\(level.percentLabel))")
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                }
+            }
+        }
+        .padding(12)
+        .glassCard(cornerRadius: 16)
     }
 }
 

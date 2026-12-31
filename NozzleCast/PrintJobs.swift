@@ -284,3 +284,111 @@ struct QueueTodoGroup: Identifiable, Equatable, Sendable {
         printerID ?? "model-\(targetModel ?? printerName)"
     }
 }
+
+// MARK: - Library & Projects
+
+nonisolated struct LibraryFolder: Identifiable, Equatable, Sendable {
+    var id: Int
+    var name: String
+    var parentID: Int?
+    var projectID: Int?
+    var projectName: String?
+    var isExternal: Bool = false
+    var isReadOnly: Bool = false
+    var fileCount: Int = 0
+    var children: [LibraryFolder] = []
+
+    nonisolated static func flatten(_ tree: [LibraryFolder], depth: Int = 0) -> [(folder: LibraryFolder, depth: Int)] {
+        var result: [(folder: LibraryFolder, depth: Int)] = []
+        for folder in tree {
+            result.append((folder, depth))
+            if !folder.children.isEmpty {
+                result.append(contentsOf: flatten(folder.children, depth: depth + 1))
+            }
+        }
+        return result
+    }
+
+    nonisolated static func find(id: Int, in tree: [LibraryFolder]) -> LibraryFolder? {
+        for folder in tree {
+            if folder.id == id { return folder }
+            if let nested = find(id: id, in: folder.children) { return nested }
+        }
+        return nil
+    }
+}
+
+nonisolated struct LibraryFile: Identifiable, Equatable, Sendable {
+    var id: Int
+    var folderID: Int?
+    var filename: String
+    var fileType: String
+    var fileSize: Int
+    var printCount: Int = 0
+    var printName: String?
+    var printTimeSeconds: Int?
+    var filamentUsedGrams: Double?
+    var slicedForModel: String?
+    var clearsPlate: Bool = false
+    var externalURL: String?
+    var thumbnailPath: String?
+
+    var displayName: String {
+        if let printName, !printName.isEmpty { return printName }
+        return filename
+    }
+
+    var isPrintable: Bool {
+        let type = fileType.lowercased()
+        let lower = filename.lowercased()
+        if type == "gcode" || type == "3mf" || type == "gcode.3mf" {
+            return true
+        }
+        return lower.hasSuffix(".gcode") || lower.hasSuffix(".3mf")
+    }
+
+    var formattedFileSize: String {
+        ByteCountFormatter.string(fromByteCount: Int64(fileSize), countStyle: .file)
+    }
+
+    var formattedDuration: String? {
+        guard let seconds = printTimeSeconds, seconds > 0 else { return nil }
+        let hours = seconds / 3600
+        let minutes = (seconds % 3600) / 60
+        if hours > 0 {
+            return "\(hours)h \(minutes)m"
+        }
+        return "\(max(minutes, 1))m"
+    }
+
+    var formattedGrams: String? {
+        guard let grams = filamentUsedGrams, grams > 0 else { return nil }
+        if grams >= 1000 {
+            return String(format: "%.1f kg", grams / 1000)
+        }
+        return String(format: "%.0f g", grams)
+    }
+}
+
+nonisolated struct BambuddyProject: Identifiable, Equatable, Sendable {
+    var id: Int
+    var name: String
+    var description: String?
+    var colorHex: String?
+    var status: String
+    var targetCount: Int?
+    var completedCount: Int = 0
+    var failedCount: Int = 0
+    var queueCount: Int = 0
+    var archiveCount: Int = 0
+    var progressPercent: Double?
+    var parentID: Int?
+    var childCount: Int = 0
+    var url: String?
+
+    var effectiveProgress: Double? {
+        if let progressPercent { return min(max(progressPercent / 100.0, 0), 1) }
+        if let target = targetCount, target > 0 { return min(max(Double(completedCount) / Double(target), 0), 1) }
+        return nil
+    }
+}

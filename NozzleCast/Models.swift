@@ -351,6 +351,12 @@ struct Printer: Identifiable, Equatable {
     /// False for a PrintBuddy printer that isn't a Bambu Lab one (Klipper, Prusa, ...), which has
     /// no AMS slot refresh and the other Bambu-only controls. Bambuddy never sets it.
     var isBambuProvider: Bool = true
+    /// Current print speed profile (1 Silent, 2 Standard, 3 Sport, 4 Ludicrous), when reported.
+    var speedLevel: PrintSpeedLevel? = nil
+    /// Whether the printer's current job allows skipping failed objects.
+    var allowSkipParts: Bool? = nil
+    /// Number of printable objects on the current plate, when reported.
+    var printableObjectsCount: Int? = nil
 
     /// Nozzle type/diameter per installed nozzle, ordered left-to-right on dual-nozzle printers.
     var nozzles: [NozzleInfo] = []
@@ -408,6 +414,9 @@ struct Printer: Identifiable, Equatable {
         lacksDeveloperMode: Bool = false,
         relayControlActions: Set<RelayControlClient.Action> = [],
         isBambuProvider: Bool = true,
+        speedLevel: PrintSpeedLevel? = nil,
+        allowSkipParts: Bool? = nil,
+        printableObjectsCount: Int? = nil,
         nozzles: [NozzleInfo] = [],
         nozzleRack: [NozzleRackSlot] = [],
         toolSlots: [ToolSlot] = [],
@@ -451,6 +460,9 @@ struct Printer: Identifiable, Equatable {
         self.lacksDeveloperMode = lacksDeveloperMode
         self.relayControlActions = relayControlActions
         self.isBambuProvider = isBambuProvider
+        self.speedLevel = speedLevel
+        self.allowSkipParts = allowSkipParts
+        self.printableObjectsCount = printableObjectsCount
         self.nozzles = nozzles
         self.nozzleRack = nozzleRack
         self.toolSlots = toolSlots
@@ -943,4 +955,85 @@ nonisolated struct ServerVersionDTO: Decodable, Sendable {
     var sourceRef: String?
     var sourceRefShort: String?
     var repo: String?
+}
+
+// MARK: - Speed profiles & Skip objects
+
+nonisolated enum PrintSpeedLevel: Int, CaseIterable, Identifiable, Sendable, Codable {
+    case silent = 1
+    case standard = 2
+    case sport = 3
+    case ludicrous = 4
+
+    var id: Int { rawValue }
+
+    var title: String {
+        switch self {
+        case .silent: String(localized: "Silent", comment: "Print speed mode")
+        case .standard: String(localized: "Standard", comment: "Print speed mode")
+        case .sport: String(localized: "Sport", comment: "Print speed mode")
+        case .ludicrous: String(localized: "Ludicrous", comment: "Print speed mode")
+        }
+    }
+
+    var percentLabel: String {
+        switch self {
+        case .silent: "50%"
+        case .standard: "100%"
+        case .sport: "124%"
+        case .ludicrous: "166%"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .silent: "tortoise.fill"
+        case .standard: "gauge.with.dots.needle.50percent"
+        case .sport: "hare.fill"
+        case .ludicrous: "flame.fill"
+        }
+    }
+}
+
+nonisolated struct PrintableObject: Identifiable, Equatable, Sendable {
+    var id: Int
+    var name: String
+    var x: Double?
+    var y: Double?
+    var skipped: Bool
+}
+
+nonisolated struct PrintableObjectsSnapshot: Equatable, Sendable {
+    var objects: [PrintableObject]
+    var total: Int
+    var skippedCount: Int
+    var isPrinting: Bool
+    var bboxAll: [Double]?
+
+    /// Projects plate coordinates onto normalized (0...1, 0...1) SwiftUI coordinates,
+    /// inverting Y so upward plate coordinates map downward from the top edge.
+    nonisolated func normalizedPosition(for object: PrintableObject) -> (x: Double, y: Double)? {
+        guard let objX = object.x, let objY = object.y else { return nil }
+        let minX: Double
+        let minY: Double
+        let maxX: Double
+        let maxY: Double
+        if let bbox = bboxAll, bbox.count == 4, bbox[2] > bbox[0], bbox[3] > bbox[1] {
+            minX = bbox[0]
+            minY = bbox[1]
+            maxX = bbox[2]
+            maxY = bbox[3]
+        } else {
+            minX = 0
+            minY = 0
+            maxX = 256
+            maxY = 256
+        }
+        let nx = (objX - minX) / (maxX - minX)
+        let ny = 1.0 - (objY - minY) / (maxY - minY)
+        return (
+            x: min(max(nx, 0.08), 0.92),
+            y: min(max(ny, 0.08), 0.92)
+        )
+    }
 }

@@ -140,6 +140,172 @@ nonisolated struct BambuddyStatusDTO: Codable, Sendable {
     /// A queue job heating this printer before it is sent (Bambuddy 1.3.3); nil otherwise and on
     /// older servers. The printer itself still reports its last print as finished or idle.
     var queuePreheat: BambuddyQueuePreheatDTO?
+    /// Current speed mode (1=Silent, 2=Standard, 3=Sport, 4=Ludicrous).
+    var speedLevel: Int?
+    /// Whether the current job allows skipping failed parts.
+    var allowSkipParts: Bool?
+    /// Number of printable objects on the active plate.
+    var printableObjectsCount: Int?
+}
+
+nonisolated struct BambuddyPrintableObjectDTO: Codable, Sendable {
+    var id: Int
+    var name: String
+    var x: Double?
+    var y: Double?
+    var skipped: Bool
+}
+
+nonisolated struct BambuddyPrintableObjectsResponseDTO: Codable, Sendable {
+    var objects: [BambuddyPrintableObjectDTO]
+    var total: Int
+    var skippedCount: Int
+    var isPrinting: Bool?
+    var bboxAll: [Double]?
+}
+
+nonisolated struct BambuddySkipObjectsResponseDTO: Codable, Sendable {
+    var success: Bool?
+    var message: String?
+    var skippedObjects: [Int]?
+}
+
+nonisolated struct BambuddyLibraryFolderDTO: Codable, Sendable {
+    var id: Int
+    var name: String
+    var parentId: Int?
+    var projectId: Int?
+    var projectName: String?
+    var isExternal: Bool?
+    var externalReadonly: Bool?
+    var fileCount: Int?
+    var children: [BambuddyLibraryFolderDTO]?
+}
+
+nonisolated struct BambuddyLibraryFileDTO: Codable, Sendable {
+    var id: Int
+    var folderId: Int?
+    var isExternal: Bool?
+    var filename: String
+    var fileType: String
+    var fileSize: Int
+    var thumbnailPath: String?
+    var printCount: Int?
+    var printName: String?
+    var printTimeSeconds: Int?
+    var filamentUsedGrams: Double?
+    var slicedForModel: String?
+    var clearsPlate: Bool?
+    var externalUrl: String?
+    var createdAt: String?
+}
+
+nonisolated struct BambuddyFileUploadDTO: Codable, Sendable {
+    var id: Int
+    var filename: String
+    var fileType: String
+    var fileSize: Int
+    var duplicateOf: Int?
+}
+
+nonisolated struct BambuddyProjectSummaryDTO: Codable, Sendable {
+    var id: Int
+    var name: String
+    var description: String?
+    var color: String?
+    var status: String
+    var targetCount: Int?
+    var completedCount: Int?
+    var failedCount: Int?
+    var queueCount: Int?
+    var archiveCount: Int?
+    var progressPercent: Double?
+    var parentId: Int?
+    var childCount: Int?
+    var url: String?
+}
+
+nonisolated struct BambuddyMakerWorldInstanceDTO: Codable, Sendable, Identifiable {
+    var id: Int?
+    var profileId: Int?
+    var title: String?
+    var name: String?
+    var prediction: Int?
+    var weight: Double?
+
+    var stableID: Int { profileId ?? id ?? 0 }
+    var displayTitle: String {
+        if let title, !title.isEmpty { return title }
+        if let name, !name.isEmpty { return name }
+        return "Profile \(stableID)"
+    }
+}
+
+nonisolated struct BambuddyMakerWorldResolveDTO: Decodable, Sendable {
+    private struct DesignSnippet: Decodable, Sendable {
+        var title: String?
+    }
+
+    var modelId: Int
+    var profileId: Int?
+    var designTitle: String?
+    var instances: [BambuddyMakerWorldInstanceDTO]
+    var alreadyImportedLibraryIds: [Int]?
+
+    enum CodingKeys: String, CodingKey {
+        case modelId, profileId, design, instances, alreadyImportedLibraryIds
+    }
+
+    init(modelId: Int, profileId: Int?, designTitle: String?, instances: [BambuddyMakerWorldInstanceDTO], alreadyImportedLibraryIds: [Int]?) {
+        self.modelId = modelId
+        self.profileId = profileId
+        self.designTitle = designTitle
+        self.instances = instances
+        self.alreadyImportedLibraryIds = alreadyImportedLibraryIds
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        modelId = try container.decode(Int.self, forKey: .modelId)
+        profileId = try container.decodeIfPresent(Int.self, forKey: .profileId)
+        let design = try? container.decodeIfPresent(DesignSnippet.self, forKey: .design)
+        designTitle = design?.title
+        instances = (try? container.decode([BambuddyMakerWorldInstanceDTO].self, forKey: .instances)) ?? []
+        alreadyImportedLibraryIds = try container.decodeIfPresent([Int].self, forKey: .alreadyImportedLibraryIds)
+    }
+}
+
+nonisolated struct BambuddyMakerWorldImportDTO: Codable, Sendable {
+    var libraryFileId: Int
+    var filename: String
+    var folderId: Int?
+    var profileId: Int?
+    var wasExisting: Bool
+}
+
+nonisolated struct BambuddyUIFlagsDTO: Codable, Sendable {
+    var labelPrinterConfigured: Bool?
+    var labelPrinterTape: String?
+}
+
+nonisolated struct BambuddyLabelRollSpec: Codable, Sendable, Equatable {
+    var tape: String
+    var lengthMm: Double
+}
+
+nonisolated struct BambuddyLabelPrintRequest: Encodable, Sendable {
+    var spoolIds: [Int]
+    var template: String
+    var roll: BambuddyLabelRollSpec
+    var monochrome: Bool
+}
+
+nonisolated struct BambuddyLabelPrintJobDTO: Codable, Sendable, Equatable {
+    var jobId: String
+    var state: String
+    var printed: Int
+    var total: Int
+    var error: String?
 }
 
 /// Every field optional: a surprise in this nested object must never fail the whole status.
@@ -670,7 +836,8 @@ nonisolated struct BambuddyFilamentRequirementsDTO: Codable, Sendable {
 }
 
 nonisolated struct BambuddyQueueCreateBody: Encodable, Sendable {
-    var archiveId: Int
+    var archiveId: Int? = nil
+    var libraryFileId: Int? = nil
     var printerId: Int
     var amsMapping: [Int]?
     var plateId: Int?
@@ -978,6 +1145,49 @@ nonisolated struct BambuddyAPIClient: Sendable {
         return response.lowStockThreshold
     }
 
+    // MARK: Server-side Label Printing (Brother QL)
+
+    func uiFlags() async throws -> BambuddyUIFlagsDTO {
+        try await get("/api/v1/settings/ui-flags")
+    }
+
+    func printServerSpoolLabels(
+        spoolIDs: [Int],
+        tape: String,
+        lengthMm: Double,
+        backend: InventoryBackend
+    ) async throws -> BambuddyLabelPrintJobDTO {
+        let path: String
+        switch backend {
+        case .builtIn: path = "/api/v1/inventory/labels/print"
+        case .spoolman: path = "/api/v1/spoolman/labels/print"
+        }
+        let body = BambuddyLabelPrintRequest(
+            spoolIds: spoolIDs,
+            template: "roll",
+            roll: BambuddyLabelRollSpec(tape: tape, lengthMm: lengthMm),
+            monochrome: true
+        )
+        return try await Self.withServerDetail {
+            let data = try await sendJSON(path, method: "POST", body: body)
+            do {
+                return try Self.makeDecoder().decode(BambuddyLabelPrintJobDTO.self, from: data)
+            } catch {
+                throw BambuddyAPIError.decoding(error)
+            }
+        }
+    }
+
+    func labelPrintJob(jobID: String) async throws -> BambuddyLabelPrintJobDTO {
+        try await get("/api/v1/labels/print-jobs/\(jobID)")
+    }
+
+    func testServerLabelPrinter() async throws {
+        _ = try await Self.withServerDetail {
+            try await send("/api/v1/settings/label-printer/test", method: "POST")
+        }
+    }
+
     /// Newest first. Built-in inventory only; Bambuddy has no Spoolman equivalent.
     func spoolUsage(spoolID: Int, limit: Int) async throws -> [BambuddySpoolUsageDTO] {
         try await get("/api/v1/inventory/spools/\(spoolID)/usage", query: [URLQueryItem(name: "limit", value: String(limit))])
@@ -1079,6 +1289,34 @@ nonisolated struct BambuddyAPIClient: Sendable {
 
     func homeAxes(printerID: Int) async throws {
         _ = try await send("/api/v1/printers/\(printerID)/home-axes", method: "POST")
+    }
+
+    func setPrintSpeed(printerID: Int, mode: Int) async throws {
+        _ = try await Self.withServerDetail {
+            try await send(
+                "/api/v1/printers/\(printerID)/print-speed",
+                method: "POST",
+                query: [URLQueryItem(name: "mode", value: String(mode))]
+            )
+        }
+    }
+
+    func printableObjects(printerID: Int, reload: Bool = false) async throws -> BambuddyPrintableObjectsResponseDTO {
+        let query = reload ? [URLQueryItem(name: "reload", value: "true")] : []
+        return try await Self.withServerDetail {
+            try await get("/api/v1/printers/\(printerID)/print/objects", query: query)
+        }
+    }
+
+    func skipObjects(printerID: Int, objectIDs: [Int]) async throws -> BambuddySkipObjectsResponseDTO {
+        try await Self.withServerDetail {
+            let data = try await sendJSON("/api/v1/printers/\(printerID)/print/skip-objects", method: "POST", body: objectIDs)
+            do {
+                return try Self.makeDecoder().decode(BambuddySkipObjectsResponseDTO.self, from: data)
+            } catch {
+                throw BambuddyAPIError.decoding(error)
+            }
+        }
     }
 
     func clearPlate(printerID: Int) async throws {
@@ -1193,8 +1431,98 @@ nonisolated struct BambuddyAPIClient: Sendable {
     /// `printers:read` (its #3025: seeing what's on the plate isn't a camera permission), and the
     /// relay confirmed live that a plain Bearer request succeeds with no token (nozzlecast-relay
     /// #23). Minting a token first was a wasted request per cover fetch.
-    func coverImageData(printerID: Int) async throws -> Data {
-        try await send("/api/v1/printers/\(printerID)/cover")
+    func coverImageData(printerID: Int, view: String? = nil) async throws -> Data {
+        let query = view.map { [URLQueryItem(name: "view", value: $0)] } ?? []
+        return try await send("/api/v1/printers/\(printerID)/cover", query: query)
+    }
+
+    // MARK: Library, Projects & MakerWorld
+
+    func libraryFolders() async throws -> [BambuddyLibraryFolderDTO] {
+        try await get("/api/v1/library/folders")
+    }
+
+    func libraryFiles(folderID: Int? = nil, projectID: Int? = nil, includeRoot: Bool = true) async throws -> [BambuddyLibraryFileDTO] {
+        var query: [URLQueryItem] = []
+        if let folderID {
+            query.append(URLQueryItem(name: "folder_id", value: String(folderID)))
+        } else if let projectID {
+            query.append(URLQueryItem(name: "project_id", value: String(projectID)))
+            query.append(URLQueryItem(name: "include_root", value: "false"))
+        } else {
+            query.append(URLQueryItem(name: "include_root", value: includeRoot ? "true" : "false"))
+        }
+        return try await get("/api/v1/library/files", query: query)
+    }
+
+    func libraryFileFilamentRequirements(fileID: Int, plateID: Int? = nil) async throws -> BambuddyFilamentRequirementsDTO {
+        var query: [URLQueryItem] = []
+        if let plateID { query.append(URLQueryItem(name: "plate_id", value: String(plateID))) }
+        return try await Self.withServerDetail {
+            try await get("/api/v1/library/files/\(fileID)/filament-requirements", query: query)
+        }
+    }
+
+    func uploadLibraryFile(data: Data, filename: String, folderID: Int? = nil) async throws -> BambuddyFileUploadDTO {
+        let boundary = "NozzleCast-\(UUID().uuidString)"
+        var body = Data()
+        body.append(Data("--\(boundary)\r\n".utf8))
+        let safeName = filename.replacingOccurrences(of: "\"", with: "_")
+        body.append(Data("Content-Disposition: form-data; name=\"file\"; filename=\"\(safeName)\"\r\n".utf8))
+        body.append(Data("Content-Type: application/octet-stream\r\n\r\n".utf8))
+        body.append(data)
+        body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+
+        let query = folderID.map { [URLQueryItem(name: "folder_id", value: String($0))] } ?? []
+        var req = try request("/api/v1/library/files", method: "POST", query: query, body: body)
+        req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+        req.timeoutInterval = 60
+
+        return try await Self.withServerDetail {
+            let responseData = try await send(req)
+            do {
+                return try Self.makeDecoder().decode(BambuddyFileUploadDTO.self, from: responseData)
+            } catch {
+                throw BambuddyAPIError.decoding(error)
+            }
+        }
+    }
+
+    func projects() async throws -> [BambuddyProjectSummaryDTO] {
+        try await get("/api/v1/projects/")
+    }
+
+    func resolveMakerWorldURL(_ url: String) async throws -> BambuddyMakerWorldResolveDTO {
+        struct Body: Encodable, Sendable { var url: String }
+        return try await Self.withServerDetail {
+            let data = try await sendJSON("/api/v1/makerworld/resolve", method: "POST", body: Body(url: url))
+            do {
+                return try Self.makeDecoder().decode(BambuddyMakerWorldResolveDTO.self, from: data)
+            } catch {
+                throw BambuddyAPIError.decoding(error)
+            }
+        }
+    }
+
+    func importMakerWorld(modelID: Int, profileID: Int?, sourceType: String = "makerworld", folderID: Int? = nil) async throws -> BambuddyMakerWorldImportDTO {
+        struct Body: Encodable, Sendable {
+            var modelId: Int
+            var profileId: Int?
+            var sourceType: String
+            var folderId: Int?
+        }
+        return try await Self.withServerDetail {
+            let data = try await sendJSON(
+                "/api/v1/makerworld/import",
+                method: "POST",
+                body: Body(modelId: modelID, profileId: profileID, sourceType: sourceType, folderId: folderID)
+            )
+            do {
+                return try Self.makeDecoder().decode(BambuddyMakerWorldImportDTO.self, from: data)
+            } catch {
+                throw BambuddyAPIError.decoding(error)
+            }
+        }
     }
 
     // MARK: Notification log
@@ -1231,6 +1559,11 @@ nonisolated struct BambuddyAPIClient: Sendable {
     /// Totals over a date range (Bambuddy's Statistics page). Needs the `stats:read` permission.
     func archiveStats(range: StatsRange) async throws -> BambuddyArchiveStatsDTO {
         try await get("/api/v1/archives/stats", query: range.queryItems())
+    }
+
+    /// Per-print slim records for activity charts and heatmaps.
+    func archivesSlim(range: StatsRange) async throws -> [BambuddyArchiveSlimDTO] {
+        try await get("/api/v1/archives/slim", query: range.queryItems())
     }
 
     func failureAnalysis(range: StatsRange) async throws -> BambuddyFailureAnalysisDTO {

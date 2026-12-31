@@ -1,6 +1,7 @@
+import Charts
 import SwiftUI
 
-/// The Prints tab's Statistics segment: Bambuddy's totals for a date range.
+/// The Prints tab's Statistics segment: Bambuddy's totals, energy, activity charts, and breakdowns.
 struct PrintStatsView: View {
     @Environment(AppStore.self) private var store
     @State private var range: StatsRange = .month
@@ -57,11 +58,18 @@ struct PrintStatsView: View {
 
             outcomeCard(stats)
 
+            let dailyBuckets = DailyPrintActivity.build(from: store.archiveSlimRecords, range: range)
+            if !dailyBuckets.isEmpty {
+                activityCard(dailyBuckets)
+            }
+
+            if let kwh = stats.totalEnergyKwh, kwh > 0 {
+                energyCard(kwh: kwh, cost: stats.totalEnergyCost, warmingUp: stats.energyDataWarmingUp == true)
+            }
+
             if stats.totalCost > 0 {
                 // Bambuddy doesn't say which currency its cost settings use, so no symbol.
-                breakdown(String(localized: "Cost", comment: "Statistics section"),
-                          [(name: String(localized: "Filament and wear", comment: "Statistics cost row"),
-                            value: stats.totalCost.formatted(.number.precision(.fractionLength(2))))])
+                breakdown(String(localized: "Cost", comment: "Statistics section"), costRows(for: stats))
             }
             if !stats.filamentTypeCounts.isEmpty {
                 bars(String(localized: "Prints by filament", comment: "Statistics section"), stats.filamentTypeCounts)
@@ -93,35 +101,48 @@ struct PrintStatsView: View {
         .accessibilityElement(children: .combine)
     }
 
+    private struct OutcomeSlice: Identifiable {
+        var label: String
+        var count: Int
+        var color: Color
+        var id: String { label }
+    }
+
     private func outcomeCard(_ stats: BambuddyArchiveStatsDTO) -> some View {
         let cancelled = stats.cancelledPrints ?? 0
-        let parts: [(String, Int, Color)] = [
-            (String(localized: "Finished", comment: "Statistics outcome"), stats.successfulPrints, NCColor.statusPrinting),
-            (String(localized: "Failed", comment: "Statistics outcome"), stats.failedPrints, NCColor.statusError),
-            (String(localized: "Cancelled", comment: "Statistics outcome"), cancelled, NCColor.statusWarning),
+        let slices: [OutcomeSlice] = [
+            OutcomeSlice(label: String(localized: "Finished", comment: "Statistics outcome"), count: stats.successfulPrints, color: NCColor.statusPrinting),
+            OutcomeSlice(label: String(localized: "Failed", comment: "Statistics outcome"), count: stats.failedPrints, color: NCColor.statusError),
+            OutcomeSlice(label: String(localized: "Cancelled", comment: "Statistics outcome"), count: cancelled, color: NCColor.statusWarning),
         ]
+        let nonZero = slices.filter { $0.count > 0 }
         return VStack(alignment: .leading, spacing: 10) {
-            GeometryReader { proxy in
-                HStack(spacing: 2) {
-                    ForEach(parts.indices, id: \.self) { index in
-                        if parts[index].1 > 0 {
-                            Capsule().fill(parts[index].2)
-                                .frame(width: max(4, proxy.size.width * CGFloat(parts[index].1) / CGFloat(max(stats.totalPrints, 1))))
-                        }
-                    }
+            HStack(spacing: 16) {
+                Chart(nonZero) { slice in
+                    SectorMark(
+                        angle: .value("Count", slice.count),
+                        innerRadius: .ratio(0.62),
+                        angularInset: 2
+                    )
+                    .foregroundStyle(slice.color)
+                    .cornerRadius(3)
                 }
-            }
-            .frame(height: 10)
-            .accessibilityHidden(true)
-            HStack(spacing: 14) {
-                ForEach(parts.indices, id: \.self) { index in
-                    Label {
-                        Text("\(parts[index].0) \(parts[index].1)")
-                    } icon: {
-                        Circle().fill(parts[index].2).frame(width: 8, height: 8)
+                .frame(width: 92, height: 92)
+                .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 7) {
+                    ForEach(slices) { slice in
+                        HStack(spacing: 8) {
+                            Circle().fill(slice.color).frame(width: 8, height: 8)
+                            Text(slice.label)
+                                .foregroundStyle(NCColor.textSecondary)
+                            Spacer()
+                            Text("\(slice.count)")
+                                .monospacedDigit()
+                                .foregroundStyle(NCColor.textPrimary)
+                        }
+                        .ncFont(size: 13, relativeTo: .footnote)
                     }
-                    .ncFont(size: 12.5, relativeTo: .caption)
-                    .foregroundStyle(NCColor.textSecondary)
                 }
             }
             if let yield = store.failureAnalysis?.yieldRate, let rejected = store.failureAnalysis?.rejectedPrints, rejected > 0 {
@@ -137,27 +158,137 @@ struct PrintStatsView: View {
         .padding(.horizontal, 16)
     }
 
+    private func energyCard(kwh: Double, cost: Double?, warmingUp: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: "bolt.fill")
+                    .foregroundStyle(NCColor.statusWarning)
+                Text("Energy", comment: "Statistics energy section")
+                    .ncFont(size: 13, weight: .semibold, relativeTo: .subheadline)
+                    .foregroundStyle(NCColor.textSecondary)
+            }
+            HStack(alignment: .firstTextBaseline) {
+                Text("\(kwh.formatted(.number.precision(.fractionLength(1)))) kWh")
+                    .ncFont(size: 22, weight: .bold, relativeTo: .title3)
+                    .foregroundStyle(NCColor.textPrimary)
+                    .monospacedDigit()
+                Spacer()
+                if let cost, cost > 0 {
+                    Text(cost.formatted(.number.precision(.fractionLength(2))))
+                        .ncFont(size: 15, weight: .semibold, relativeTo: .subheadline)
+                        .foregroundStyle(NCColor.textSecondary)
+                        .monospacedDigit()
+                }
+            }
+            if warmingUp {
+                Text("Energy history is still warming up on your server.", comment: "Statistics energy warming up note")
+                    .ncFont(size: 11.5, relativeTo: .caption2)
+                    .foregroundStyle(NCColor.textTertiary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .glassCard(cornerRadius: 18)
+        .padding(.horizontal, 16)
+    }
+
+    private struct ActivityBarSeries: Identifiable {
+        var day: Date
+        var outcome: String
+        var count: Int
+        var color: Color
+        var id: String { "\(day.timeIntervalSince1970)-\(outcome)" }
+    }
+
+    private func activityCard(_ buckets: [DailyPrintActivity.Bucket]) -> some View {
+        let series: [ActivityBarSeries] = buckets.flatMap { bucket in
+            [
+                ActivityBarSeries(day: bucket.day, outcome: "Finished", count: bucket.finished, color: NCColor.statusPrinting),
+                ActivityBarSeries(day: bucket.day, outcome: "Failed", count: bucket.failed, color: NCColor.statusError),
+                ActivityBarSeries(day: bucket.day, outcome: "Cancelled", count: bucket.cancelled, color: NCColor.statusWarning),
+            ].filter { $0.count > 0 }
+        }
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(range == .all
+                 ? String(localized: "Print activity (last 90 days)", comment: "Statistics activity chart header")
+                 : String(localized: "Print activity", comment: "Statistics activity chart header"))
+                .ncFont(size: 13, weight: .semibold, relativeTo: .subheadline)
+                .foregroundStyle(NCColor.textSecondary)
+
+            Chart(series) { item in
+                BarMark(
+                    x: .value("Day", item.day, unit: .day),
+                    y: .value("Prints", item.count)
+                )
+                .foregroundStyle(item.color)
+                .cornerRadius(2)
+            }
+            .chartXAxis {
+                AxisMarks(values: .automatic(desiredCount: 4)) {
+                    AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                        .foregroundStyle(NCColor.textTertiary)
+                }
+            }
+            .chartYAxis {
+                AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) {
+                    AxisGridLine().foregroundStyle(Color.white.opacity(0.06))
+                    AxisValueLabel().foregroundStyle(NCColor.textTertiary)
+                }
+            }
+            .frame(height: 120)
+
+            if range != .week {
+                activityHeatmap(buckets)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .glassCard(cornerRadius: 18)
+        .padding(.horizontal, 16)
+    }
+
+    private func activityHeatmap(_ buckets: [DailyPrintActivity.Bucket]) -> some View {
+        let maxCount = max(buckets.map(\.total).max() ?? 1, 1)
+        let columns = Array(repeating: GridItem(.flexible(), spacing: 3), count: min(max((buckets.count + 6) / 7, 1), 14))
+        return LazyVGrid(columns: columns, spacing: 3) {
+            ForEach(buckets) { bucket in
+                let intensity = bucket.total == 0 ? 0.0 : Double(bucket.total) / Double(maxCount)
+                RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                    .fill(bucket.total == 0 ? Color.white.opacity(0.06) : NCColor.accent.opacity(0.28 + 0.72 * intensity))
+                    .frame(height: 9)
+                    .accessibilityLabel("\(bucket.day.formatted(date: .abbreviated, time: .omitted)): \(bucket.total) prints")
+            }
+        }
+        .padding(.top, 2)
+    }
+
     private func bars(_ title: String, _ rows: [(name: String, count: Int)], tint: Color = NCColor.accent) -> some View {
-        let top = max(rows.map(\.count).max() ?? 1, 1)
+        let displayed = Array(rows.prefix(8))
+        let rowHeight = CGFloat(max(displayed.count, 1)) * 30
         return VStack(alignment: .leading, spacing: 10) {
             Text(title).ncFont(size: 13, weight: .semibold, relativeTo: .subheadline).foregroundStyle(NCColor.textSecondary)
-            ForEach(rows.prefix(8), id: \.name) { row in
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text(row.name).lineLimit(1)
-                        Spacer(minLength: 8)
-                        Text("\(row.count)").monospacedDigit()
-                    }
-                    .ncFont(size: 13.5, relativeTo: .footnote)
-                    .foregroundStyle(NCColor.textPrimary)
-                    GeometryReader { proxy in
-                        Capsule().fill(tint.opacity(0.85))
-                            .frame(width: max(4, proxy.size.width * CGFloat(row.count) / CGFloat(top)))
-                    }
-                    .frame(height: 6)
+            Chart(displayed, id: \.name) { row in
+                BarMark(
+                    x: .value("Prints", row.count),
+                    y: .value("Category", row.name)
+                )
+                .foregroundStyle(tint.opacity(0.88))
+                .cornerRadius(4)
+                .annotation(position: .trailing, spacing: 6) {
+                    Text("\(row.count)")
+                        .ncFont(size: 11.5, weight: .medium, relativeTo: .caption2)
+                        .monospacedDigit()
+                        .foregroundStyle(NCColor.textSecondary)
                 }
-                .accessibilityElement(children: .combine)
             }
+            .chartXAxis(.hidden)
+            .chartYAxis {
+                AxisMarks(position: .leading) {
+                    AxisValueLabel()
+                        .foregroundStyle(NCColor.textPrimary)
+                }
+            }
+            .frame(height: rowHeight)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
@@ -182,6 +313,18 @@ struct PrintStatsView: View {
         .padding(14)
         .glassCard(cornerRadius: 18)
         .padding(.horizontal, 16)
+    }
+
+    private func costRows(for stats: BambuddyArchiveStatsDTO) -> [(name: String, value: String)] {
+        var rows: [(name: String, value: String)] = [
+            (name: String(localized: "Filament and wear", comment: "Statistics cost row"),
+             value: stats.totalCost.formatted(.number.precision(.fractionLength(2)))),
+        ]
+        if let wear = stats.totalWearCost, wear > 0 {
+            rows.append((name: String(localized: "Printer wear", comment: "Statistics wear row"),
+                         value: wear.formatted(.number.precision(.fractionLength(2)))))
+        }
+        return rows
     }
 
     private func message(_ text: String) -> some View {

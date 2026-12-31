@@ -6,7 +6,7 @@ let package = Package(
     // macOS is declared only so `swift test` can build this package on a Mac for
     // ActivityTeardownPolicy's tests -- nothing here ships to macOS. Without it SwiftUI symbols
     // resolve against the 10.13 default and every view in FilamentSwatchView fails availability.
-    platforms: [.iOS(.v17), .macOS(.v14)],
+    platforms: [.iOS(.v17), .macOS(.v14), .watchOS(.v10)],
     products: [
         // Both targets ship in the one product the app already links, so
         // ActivityTeardownPolicy is importable app-side with no Xcode project change.

@@ -15,12 +15,16 @@ struct LabelPrinterSheet: View {
         NavigationStack {
             List {
                 kindSection(model)
-                printerSection(model)
-                labelSection(model: model)
-                if !model.brandLogos.brands.isEmpty {
-                    brandLogosSection(model.brandLogos)
+                if model.kind == .bambuddyServer {
+                    serverPrinterSection(model)
+                } else {
+                    printerSection(model)
+                    labelSection(model: model)
+                    if !model.brandLogos.brands.isEmpty {
+                        brandLogosSection(model.brandLogos)
+                    }
+                    troubleshootingSection(model: model)
                 }
-                troubleshootingSection(model: model)
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
@@ -34,6 +38,70 @@ struct LabelPrinterSheet: View {
             }
         }
         .preferredColorScheme(appearance.colorScheme)
+        .task { await store.refreshServerLabelPrinterStatus() }
+    }
+
+    // MARK: - Bambuddy Server Printer (Brother QL)
+
+    private func serverPrinterSection(_ model: LabelPrinterModel) -> some View {
+        @Bindable var model = model
+        return Group {
+            Section {
+                HStack {
+                    Text("Status", comment: "Server label printer status row").foregroundStyle(NCColor.textPrimary)
+                    Spacer()
+                    Text(model.serverConfigured
+                         ? String(localized: "Configured", comment: "Server label printer configured")
+                         : String(localized: "Not Configured", comment: "Server label printer not configured"))
+                    .foregroundStyle(model.serverConfigured ? NCColor.statusPrinting : NCColor.statusWarning)
+                }
+                HStack {
+                    Text("Tape", comment: "Server label printer tape row").foregroundStyle(NCColor.textPrimary)
+                    Spacer()
+                    Text("\(model.serverTape) mm").foregroundStyle(NCColor.textSecondary)
+                }
+                if model.isServerDieCutTape {
+                    HStack {
+                        Text("Label Length", comment: "Server label printer length row").foregroundStyle(NCColor.textPrimary)
+                        Spacer()
+                        Text("\(Int(model.effectiveServerLengthMm)) mm (Die-cut)").foregroundStyle(NCColor.textSecondary)
+                    }
+                } else {
+                    Picker(selection: $model.serverLabelLengthMm) {
+                        ForEach(LabelPrinterModel.serverLengthOptions, id: \.self) { length in
+                            Text("\(Int(length)) mm").tag(length)
+                        }
+                    } label: {
+                        Text("Label Length", comment: "Server label printer length picker").foregroundStyle(NCColor.textPrimary)
+                    }
+                    .tint(NCColor.accentLight)
+                }
+                Button {
+                    Task { await store.refreshServerLabelPrinterStatus() }
+                } label: {
+                    Text("Refresh Server Status", comment: "Server label printer refresh button")
+                }
+                .tint(NCColor.accentLight)
+                Button {
+                    Task { await model.printServerTestLabel() }
+                } label: {
+                    HStack {
+                        Text("Print Test Label", comment: "Label printer: print a sample label")
+                        Spacer()
+                        if model.phase.isBusy { ProgressView() }
+                    }
+                }
+                .disabled(!model.serverConfigured || model.phase.isBusy)
+                .tint(NCColor.accentLight)
+                if case .failed(let message) = model.phase {
+                    Text(message).foregroundStyle(NCColor.statusWarning)
+                }
+            } header: {
+                Text("Bambuddy Server Printer", comment: "Server label printer section header")
+            } footer: {
+                Text("Configure your network Brother QL printer in Bambuddy Settings → Label Printer. Labels are rendered and printed directly by your server.", comment: "Server label printer footer")
+            }
+        }
     }
 
     // MARK: - Printer type
@@ -53,6 +121,8 @@ struct LabelPrinterSheet: View {
         } footer: {
             if model.kind == .katasymbol {
                 Text("KATASYMBOL support is experimental and hasn't been tested on every model yet. If printing fails, open Troubleshooting and share the Debug Log.", comment: "Label printer settings footer: KATASYMBOL is experimental")
+            } else if model.kind == .bambuddyServer {
+                Text("Sends print jobs to the network Brother QL printer configured on your Bambuddy server.", comment: "Label printer settings footer: server printer")
             }
         }
     }

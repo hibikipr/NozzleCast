@@ -657,3 +657,37 @@ any from the history list (which is paged, so it never holds every print).
   is a bare number.
 - **Needs `stats:read`.** A key without it shows the server's refusal instead of an empty page.
   Demo data shows a "connect a server" note rather than invented numbers.
+- **Native Swift Charts and activity heatmap.** Outcomes render as a `SectorMark` donut ring,
+  breakdowns use horizontal `BarMark` charts, energy consumption renders when reported, and
+  `GET /api/v1/archives/slim` is fetched fail-open to build a daily stacked `BarMark` activity
+  chart plus a 7-row heatmap grid (`DailyPrintActivity`).
+
+## Remaining Tier 1–3 Features
+
+- **Speed profiles and interactive skip objects.** `PrinterDetailView` shows a four-mode speed
+  profile bar (`Silent` / `Standard` / `Sport` / `Ludicrous` via `POST /api/v1/printers/{id}/print-speed`)
+  and opens `SkipObjectsSheet` for multi-object plates (`GET /api/v1/printers/{id}/print/objects`,
+  `GET /api/v1/printers/{id}/cover?view=top`, `POST /api/v1/printers/{id}/print/skip-objects`).
+  Both controls reflect `lacksDeveloperMode` accurately.
+- **Library and Projects browsing.** The Prints tab includes a *Library* segment (`LibraryView`)
+  supporting folder drill-down, search, file uploads (`POST /api/v1/library/files`), MakerWorld
+  URL resolve/import (`POST /api/v1/makerworld/resolve` and `/import`), Projects browsing
+  (`GET /api/v1/projects/`), and printing any sliced file via the generalized `ReprintSheet`
+  (`POST /api/v1/queue/` with `library_file_id`).
+- **Server-side Brother QL label printing.** `LabelPrinterKind.bambuddyServer` sits alongside
+  NIIMBOT and KATASYMBOL. Server readiness comes from `GET /api/v1/settings/ui-flags`, jobs post
+  to `/api/v1/inventory/labels/print` (or `/api/v1/spoolman/labels/print`) and poll
+  `/api/v1/labels/print-jobs/{job_id}`, and test prints hit `/api/v1/settings/label-printer/test`.
+- **Wall Mode and StandBy widget.** `WallModeView` presents a landscape-friendly kiosk grid with
+  `isIdleTimerDisabled = true` while active and a 10 s refresh loop. On `systemSmall` widgets
+  when `showsWidgetContainerBackground == false` (iOS StandBy), `PrintStatusStandByView` renders a
+  high-contrast circular progress gauge and ETA.
+- **`NozzleCastShare` Share Extension.** Reads Bambuddy credentials exclusively from the shared
+  Keychain Access Group (`ShareKeychainReader`, zero `UserDefaults` or plaintext files) and
+  uploads shared files or imports MakerWorld links directly into a chosen Bambuddy library folder.
+- **Apple Watch app and complications (`NozzleCastWatch` / `NozzleCastWatchWidgets`).** Uses
+  `WatchFleetSnapshot` in `NozzleCastShared` (strictly non-secret — no URLs, API keys, or relay
+  tokens). The iPhone pushes updates via `WatchConnectivity.updateApplicationContext` and
+  persists them to `watch-fleet-snapshot.json` in the App Group. Wrist actions
+  (`pause`/`resume`, `toggleLight`, `clearPlate`, `refresh`) proxy through the iPhone via
+  `WCSession.sendMessage` so pause/resume automatically honors relay print control when enabled.

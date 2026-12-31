@@ -9,6 +9,7 @@ import os
 enum LabelPrinterKind: String, CaseIterable, Identifiable {
     case niimbot
     case katasymbol
+    case bambuddyServer
 
     var id: String { rawValue }
 
@@ -16,6 +17,7 @@ enum LabelPrinterKind: String, CaseIterable, Identifiable {
         switch self {
         case .niimbot: return "NIIMBOT D110_M"
         case .katasymbol: return "KATASYMBOL E11"
+        case .bambuddyServer: return String(localized: "Bambuddy Server (Brother QL)", comment: "Label printer kind: server-side network printer")
         }
     }
 
@@ -24,6 +26,7 @@ enum LabelPrinterKind: String, CaseIterable, Identifiable {
         switch self {
         case .niimbot: return "NIIMBOT"
         case .katasymbol: return "KATASYMBOL"
+        case .bambuddyServer: return "Bambuddy Server"
         }
     }
 }
@@ -74,10 +77,30 @@ final class LabelPrinterModel {
     /// KATASYMBOL: list every named Bluetooth device, for a printer that advertises an unexpected name.
     var scanAllDevices = false
 
+    // Bambuddy server-side Brother QL label printer status & settings.
+    var serverConfigured = false
+    var serverTape = "50"
+    var serverLabelLengthMm: Double {
+        didSet { UserDefaults.standard.set(serverLabelLengthMm, forKey: Keys.serverLabelLength) }
+    }
+    var isServerDieCutTape: Bool { serverTape == "29x90" || serverTape == "62x29" }
+    var effectiveServerLengthMm: Double {
+        switch serverTape {
+        case "29x90": 90
+        case "62x29": 29
+        default: serverLabelLengthMm
+        }
+    }
+    var serverPrintAction: ((_ spool: Spool, _ tape: String, _ lengthMm: Double, _ onProgress: @escaping @MainActor (Double) -> Void) async throws -> Void)?
+    var serverTestAction: (() async throws -> Void)?
+
+    static let serverLengthOptions: [Double] = [30, 40, 50, 62, 80]
+
     var printerName: String? {
         switch kind {
         case .niimbot: return niimbotPrinterName
         case .katasymbol: return katasymbolPrinterName
+        case .bambuddyServer: return serverConfigured ? "Brother QL (\(serverTape)mm)" : nil
         }
     }
     private(set) var lastReport: NiimbotPrintReport?
@@ -127,6 +150,7 @@ final class LabelPrinterModel {
         static let showSpoolID = "niimbotLabelShowSpoolID"
         static let density = "niimbotLabelDensity"
         static let variant = "niimbotPrintVariant"
+        static let serverLabelLength = "serverLabelLengthMm"
     }
 
     init() {
@@ -134,6 +158,8 @@ final class LabelPrinterModel {
         niimbotPrinterName = NiimbotPrinterPreference.savedID == nil ? nil : NiimbotPrinterPreference.savedName ?? "NIIMBOT printer"
         katasymbolPrinterName = KatasymbolPrinterPreference.savedID == nil ? nil : KatasymbolPrinterPreference.savedName ?? "KATASYMBOL printer"
         kind = defaults.string(forKey: Keys.kind).flatMap(LabelPrinterKind.init(rawValue:)) ?? .niimbot
+        let savedServerLength = defaults.double(forKey: Keys.serverLabelLength)
+        serverLabelLengthMm = savedServerLength > 0 ? savedServerLength : 50.0
         katasymbolLabelSize = Self.katasymbolLabelSizes.first { Self.sizeKey($0) == defaults.string(forKey: Keys.katasymbolSize) } ?? .d110_12x30
         let savedKatasymbolDensity = defaults.integer(forKey: Keys.katasymbolDensity)
         katasymbolDensity = savedKatasymbolDensity == 0 ? KatasymbolE11.defaultDensity : min(max(savedKatasymbolDensity, 1), 7)
@@ -169,6 +195,8 @@ final class LabelPrinterModel {
                 let client = ensureKatasymbolClient()
                 client.setTrace(traceSink())
                 discoveredKatasymbol = try await client.scan(duration: 6, includeAll: scanAllDevices)
+            case .bambuddyServer:
+                break
             }
             phase = .idle
         } catch {
@@ -199,8 +227,17 @@ final class LabelPrinterModel {
             KatasymbolPrinterPreference.forget()
             katasymbolPrinterName = nil
             katasymbolClient?.disconnect()
+        case .bambuddyServer:
+            break
         }
         if case .failed = phase { phase = .idle }
+    }
+
+    func updateServerStatus(configured: Bool, tape: String?) {
+        serverConfigured = configured
+        if let tape, !tape.isEmpty {
+            serverTape = tape
+        }
     }
 
     /// The label size that applies to the printer in use.
@@ -240,7 +277,7 @@ final class LabelPrinterModel {
         switch kind {
         case .niimbot:
             return SpoolLabelRenderer.render(content: content, size: labelSize, options: options, logo: logo)
-        case .katasymbol:
+        case .katasymbol, .bambuddyServer:
             let design = KatasymbolE11.designSize(forLabelLengthMm: katasymbolLabelSize.lengthMm)
             let size = LabelSize(widthMm: design.widthMm, lengthMm: design.lengthMm)
             return KatasymbolE11.paddedForBlankEnds(SpoolLabelRenderer.render(content: content, size: size, options: options, logo: logo))
@@ -249,12 +286,55 @@ final class LabelPrinterModel {
 
     @discardableResult
     func print(spool: Spool, copies: Int = 1) async -> Bool {
-        await printBitmap(previewBitmap(for: spool), copies: copies)
+        if kind == .bambuddyServer {
+            guard !phase.isBusy else { return false }
+            guard serverConfigured else {
+                phase = .failed(String(localized: "No label printer is configured on your Bambuddy server.", comment: "Server label printer not configured"))
+                return false
+            }
+            guard let action = serverPrintAction else {
+                phase = .failed(String(localized: "Not connected to your Bambuddy server.", comment: "Server label printer unavailable"))
+                return false
+            }
+            phase = .connecting
+            do {
+                phase = .printing(0.05)
+                try await action(spool, serverTape, effectiveServerLengthMm) { [weak self] progress in
+                    self?.setProgress(progress)
+                }
+                phase = .idle
+                return true
+            } catch {
+                fail(error)
+                return false
+            }
+        }
+        return await printBitmap(previewBitmap(for: spool), copies: copies)
+    }
+
+    func printServerTestLabel() async -> Bool {
+        guard !phase.isBusy else { return false }
+        guard serverConfigured, let action = serverTestAction else {
+            phase = .failed(String(localized: "No label printer is configured on your Bambuddy server.", comment: "Server label printer not configured"))
+            return false
+        }
+        phase = .connecting
+        do {
+            try await action()
+            phase = .idle
+            return true
+        } catch {
+            fail(error)
+            return false
+        }
     }
 
     /// A sample label, to check the printer, label size and density without picking a spool.
     @discardableResult
     func printTestLabel() async -> Bool {
+        if kind == .bambuddyServer {
+            return await printServerTestLabel()
+        }
         let content = SpoolLabelContent(brand: "NozzleCast", materialLine: "PLA Basic", colorName: "Test Label", spoolID: nil)
         // A sample id so the QR Code switch applies to the test label too: without it the QR could
         // only be tried by printing a real spool.
@@ -273,6 +353,7 @@ final class LabelPrinterModel {
         switch kind {
         case .niimbot: return await printNiimbot(bitmap, copies: copies)
         case .katasymbol: return await printKatasymbol(bitmap, copies: copies)
+        case .bambuddyServer: return false
         }
     }
 

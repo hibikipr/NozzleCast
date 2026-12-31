@@ -32,7 +32,7 @@ jobs:
             -project NozzleCast.xcodeproj \
             -scheme NozzleCast \
             -configuration Debug \
-            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGN_REQUIRED=NO \

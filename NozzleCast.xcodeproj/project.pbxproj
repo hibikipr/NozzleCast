@@ -9,6 +9,11 @@
 /* Begin PBXBuildFile section */
 		000000000000000000000122 /* NozzleCastNSE.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 000000000000000000000121 /* NozzleCastNSE.appex */; settings = {ATTRIBUTES = (RemoveHeaderOnCopy, ); }; };
 		000000000000000000000124 /* NozzleCastWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 000000000000000000000123 /* NozzleCastWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeaderOnCopy, ); }; };
+		000000000000000000000126 /* NozzleCastShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 000000000000000000000127 /* NozzleCastShare.appex */; settings = {ATTRIBUTES = (RemoveHeaderOnCopy, ); }; };
+		000000000000000000000128 /* NozzleCastWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 000000000000000000000129 /* NozzleCastWatch.app */; settings = {ATTRIBUTES = (RemoveHeaderOnCopy, ); }; };
+		000000000000000000000130 /* NozzleCastWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 000000000000000000000133 /* NozzleCastWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeaderOnCopy, ); }; };
+		700000000000000000000002 /* NozzleCastShared in Frameworks */ = {isa = PBXBuildFile; productRef = 700000000000000000000001 /* NozzleCastShared */; };
+		800000000000000000000002 /* NozzleCastShared in Frameworks */ = {isa = PBXBuildFile; productRef = 800000000000000000000001 /* NozzleCastShared */; };
 		000000000000000000000131 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000310000000 /* FirebaseCore */; };
 		000000000000000000000132 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 000000000000000320000000 /* FirebaseMessaging */; };
 		5340B109B8A10DFF5FD5ED9A /* NozzleCastShared in Frameworks */ = {isa = PBXBuildFile; productRef = F30A7FF92A4745103761DD3F /* NozzleCastShared */; };
@@ -38,6 +43,27 @@
 			remoteGlobalIDString = 000000000000000100000000;
 			remoteInfo = NozzleCast;
 		};
+		000000000000000650000000 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000600000000;
+			remoteInfo = NozzleCastShare;
+		};
+		000000000000000750000000 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000700000000;
+			remoteInfo = NozzleCastWatch;
+		};
+		000000000000000850000000 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000000 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000800000000;
+			remoteInfo = NozzleCastWatchWidgets;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -48,6 +74,27 @@
 			files = (
 				000000000000000000000122 /* NozzleCastNSE.appex in Embed Foundation Extensions */,
 				000000000000000000000124 /* NozzleCastWidgets.appex in Embed Foundation Extensions */,
+				000000000000000000000126 /* NozzleCastShare.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+		};
+		000000000000000151000000 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				000000000000000000000128 /* NozzleCastWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		000000000000000751000000 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			dstPath = "";
+			dstSubfolder = PlugIns;
+			files = (
+				000000000000000000000130 /* NozzleCastWatchWidgets.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 		};
@@ -58,6 +105,9 @@
 		000000000000000000000121 /* NozzleCastNSE.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NozzleCastNSE.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000123 /* NozzleCastWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NozzleCastWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		000000000000000000000125 /* NozzleCastTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NozzleCastTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000127 /* NozzleCastShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NozzleCastShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000129 /* NozzleCastWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = NozzleCastWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000133 /* NozzleCastWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NozzleCastWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -81,6 +131,27 @@
 				Info.plist,
 			);
 			target = 000000000000000100000000 /* NozzleCast */;
+		};
+		000000000000000000000019 /* Exceptions for "NozzleCastShare" folder in "NozzleCastShare" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 000000000000000600000000 /* NozzleCastShare */;
+		};
+		000000000000000000000022 /* Exceptions for "NozzleCastWatch" folder in "NozzleCastWatch" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 000000000000000700000000 /* NozzleCastWatch */;
+		};
+		000000000000000000000024 /* Exceptions for "NozzleCastWatchWidgets" folder in "NozzleCastWatchWidgets" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 000000000000000800000000 /* NozzleCastWatchWidgets */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -114,6 +185,30 @@
 			path = NozzleCastTests;
 			sourceTree = "<group>";
 		};
+		000000000000000000000018 /* NozzleCastShare */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				000000000000000000000019 /* Exceptions for "NozzleCastShare" folder in "NozzleCastShare" target */,
+			);
+			path = NozzleCastShare;
+			sourceTree = "<group>";
+		};
+		000000000000000000000021 /* NozzleCastWatch */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				000000000000000000000022 /* Exceptions for "NozzleCastWatch" folder in "NozzleCastWatch" target */,
+			);
+			path = NozzleCastWatch;
+			sourceTree = "<group>";
+		};
+		000000000000000000000023 /* NozzleCastWatchWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				000000000000000000000024 /* Exceptions for "NozzleCastWatchWidgets" folder in "NozzleCastWatchWidgets" target */,
+			);
+			path = NozzleCastWatchWidgets;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -142,6 +237,23 @@
 			files = (
 			);
 		};
+		000000000000000630000000 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+		000000000000000730000000 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				700000000000000000000002 /* NozzleCastShared in Frameworks */,
+			);
+		};
+		000000000000000830000000 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				800000000000000000000002 /* NozzleCastShared in Frameworks */,
+			);
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -151,6 +263,9 @@
 				000000000000000000000010 /* NozzleCast */,
 				000000000000000000000011 /* NozzleCastNSE */,
 				000000000000000000000013 /* NozzleCastWidgets */,
+				000000000000000000000018 /* NozzleCastShare */,
+				000000000000000000000021 /* NozzleCastWatch */,
+				000000000000000000000023 /* NozzleCastWatchWidgets */,
 				000000000000000000000017 /* NozzleCastTests */,
 				000000000000000000000020 /* Products */,
 			);
@@ -162,6 +277,9 @@
 				000000000000000000000120 /* NozzleCast.app */,
 				000000000000000000000121 /* NozzleCastNSE.appex */,
 				000000000000000000000123 /* NozzleCastWidgets.appex */,
+				000000000000000000000127 /* NozzleCastShare.appex */,
+				000000000000000000000129 /* NozzleCastWatch.app */,
+				000000000000000000000133 /* NozzleCastWatchWidgets.appex */,
 				000000000000000000000125 /* NozzleCastTests.xctest */,
 			);
 			name = Products;
@@ -178,12 +296,15 @@
 				000000000000000130000000 /* Frameworks */,
 				000000000000000140000000 /* Resources */,
 				000000000000000150000000 /* Embed Foundation Extensions */,
+				000000000000000151000000 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				000000000000000260000000 /* PBXTargetDependency */,
 				000000000000000460000000 /* PBXTargetDependency */,
+				000000000000000660000000 /* PBXTargetDependency */,
+				000000000000000760000000 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				000000000000000000000010 /* NozzleCast */,
@@ -261,6 +382,70 @@
 			productReference = 000000000000000000000125 /* NozzleCastTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		000000000000000600000000 /* NozzleCastShare */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000610000000 /* Build configuration list for PBXNativeTarget "NozzleCastShare" */;
+			buildPhases = (
+				000000000000000620000000 /* Sources */,
+				000000000000000630000000 /* Frameworks */,
+				000000000000000640000000 /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				000000000000000000000018 /* NozzleCastShare */,
+			);
+			name = NozzleCastShare;
+			productName = NozzleCastShare;
+			productReference = 000000000000000000000127 /* NozzleCastShare.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		000000000000000700000000 /* NozzleCastWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000710000000 /* Build configuration list for PBXNativeTarget "NozzleCastWatch" */;
+			buildPhases = (
+				000000000000000720000000 /* Sources */,
+				000000000000000730000000 /* Frameworks */,
+				000000000000000740000000 /* Resources */,
+				000000000000000751000000 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				000000000000000860000000 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				000000000000000000000021 /* NozzleCastWatch */,
+			);
+			name = NozzleCastWatch;
+			packageProductDependencies = (
+				700000000000000000000001 /* NozzleCastShared */,
+			);
+			productName = NozzleCastWatch;
+			productReference = 000000000000000000000129 /* NozzleCastWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		000000000000000800000000 /* NozzleCastWatchWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000810000000 /* Build configuration list for PBXNativeTarget "NozzleCastWatchWidgets" */;
+			buildPhases = (
+				000000000000000820000000 /* Sources */,
+				000000000000000830000000 /* Frameworks */,
+				000000000000000840000000 /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				000000000000000000000023 /* NozzleCastWatchWidgets */,
+			);
+			name = NozzleCastWatchWidgets;
+			packageProductDependencies = (
+				800000000000000000000001 /* NozzleCastShared */,
+			);
+			productName = NozzleCastWatchWidgets;
+			productReference = 000000000000000000000133 /* NozzleCastWatchWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -283,6 +468,15 @@
 					000000000000000500000000 = {
 						CreatedOnToolsVersion = 26.3;
 						TestTargetID = 000000000000000100000000;
+					};
+					000000000000000600000000 = {
+						CreatedOnToolsVersion = 26.3;
+					};
+					000000000000000700000000 = {
+						CreatedOnToolsVersion = 26.3;
+					};
+					000000000000000800000000 = {
+						CreatedOnToolsVersion = 26.3;
 					};
 				};
 			};
@@ -322,6 +516,9 @@
 				000000000000000100000000 /* NozzleCast */,
 				000000000000000200000000 /* NozzleCastNSE */,
 				000000000000000400000000 /* NozzleCastWidgets */,
+				000000000000000600000000 /* NozzleCastShare */,
+				000000000000000700000000 /* NozzleCastWatch */,
+				000000000000000800000000 /* NozzleCastWatchWidgets */,
 				000000000000000500000000 /* NozzleCastTests */,
 			);
 		};
@@ -344,6 +541,21 @@
 			);
 		};
 		000000000000000540000000 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		000000000000000640000000 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		000000000000000740000000 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		000000000000000840000000 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
 			);
@@ -371,6 +583,21 @@
 			files = (
 			);
 		};
+		000000000000000620000000 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		000000000000000720000000 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		000000000000000820000000 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -388,6 +615,21 @@
 			isa = PBXTargetDependency;
 			target = 000000000000000100000000 /* NozzleCast */;
 			targetProxy = 000000000000000550000000 /* PBXContainerItemProxy */;
+		};
+		000000000000000660000000 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000600000000 /* NozzleCastShare */;
+			targetProxy = 000000000000000650000000 /* PBXContainerItemProxy */;
+		};
+		000000000000000760000000 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000700000000 /* NozzleCastWatch */;
+			targetProxy = 000000000000000750000000 /* PBXContainerItemProxy */;
+		};
+		000000000000000860000000 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000800000000 /* NozzleCastWatchWidgets */;
+			targetProxy = 000000000000000850000000 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -807,6 +1049,180 @@
 			};
 			name = Release;
 		};
+		000000000000000611000000 /* Debug configuration for PBXNativeTarget "NozzleCastShare" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLETVOS_DEPLOYMENT_TARGET = 26.0;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = NozzleCastShare/NozzleCastShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NozzleCastShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.victormanuel.NozzleCast.NozzleCastShare;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		000000000000000612000000 /* Release configuration for PBXNativeTarget "NozzleCastShare" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLETVOS_DEPLOYMENT_TARGET = 26.0;
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = NozzleCastShare/NozzleCastShare.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NozzleCastShare/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.victormanuel.NozzleCast.NozzleCastShare;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				SDKROOT = auto;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		000000000000000711000000 /* Debug configuration for PBXNativeTarget "NozzleCastWatch" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = NozzleCastWatch/NozzleCastWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NozzleCastWatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.victormanuel.NozzleCast.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		000000000000000712000000 /* Release configuration for PBXNativeTarget "NozzleCastWatch" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = NozzleCastWatch/NozzleCastWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NozzleCastWatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 2.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.victormanuel.NozzleCast.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
+		000000000000000811000000 /* Debug configuration for PBXNativeTarget "NozzleCastWatchWidgets" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = NozzleCastWatchWidgets/NozzleCastWatchWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NozzleCastWatchWidgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.victormanuel.NozzleCast.watchkitapp.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		000000000000000812000000 /* Release configuration for PBXNativeTarget "NozzleCastWatchWidgets" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = NozzleCastWatchWidgets/NozzleCastWatchWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = NozzleCastWatchWidgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.2.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.victormanuel.NozzleCast.watchkitapp.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -847,6 +1263,30 @@
 			buildConfigurations = (
 				000000000000000511000000 /* Debug configuration for PBXNativeTarget "NozzleCastTests" */,
 				000000000000000512000000 /* Release configuration for PBXNativeTarget "NozzleCastTests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		000000000000000610000000 /* Build configuration list for PBXNativeTarget "NozzleCastShare" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000611000000 /* Debug configuration for PBXNativeTarget "NozzleCastShare" */,
+				000000000000000612000000 /* Release configuration for PBXNativeTarget "NozzleCastShare" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		000000000000000710000000 /* Build configuration list for PBXNativeTarget "NozzleCastWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000711000000 /* Debug configuration for PBXNativeTarget "NozzleCastWatch" */,
+				000000000000000712000000 /* Release configuration for PBXNativeTarget "NozzleCastWatch" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		000000000000000810000000 /* Build configuration list for PBXNativeTarget "NozzleCastWatchWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000811000000 /* Debug configuration for PBXNativeTarget "NozzleCastWatchWidgets" */,
+				000000000000000812000000 /* Release configuration for PBXNativeTarget "NozzleCastWatchWidgets" */,
 			);
 			defaultConfigurationName = Release;
 		};
@@ -892,6 +1332,16 @@
 			productName = NozzleCastShared;
 		};
 		F30A7FF92A4745103761DD3F /* NozzleCastShared */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 770656938D3A226D7E10F8D5 /* XCLocalSwiftPackageReference "NozzleCastShared" */;
+			productName = NozzleCastShared;
+		};
+		700000000000000000000001 /* NozzleCastShared */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 770656938D3A226D7E10F8D5 /* XCLocalSwiftPackageReference "NozzleCastShared" */;
+			productName = NozzleCastShared;
+		};
+		800000000000000000000001 /* NozzleCastShared */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 770656938D3A226D7E10F8D5 /* XCLocalSwiftPackageReference "NozzleCastShared" */;
 			productName = NozzleCastShared;
