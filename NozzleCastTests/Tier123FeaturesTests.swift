@@ -159,6 +159,68 @@ struct Tier123FeaturesTests {
         #expect(yesterdayBucket.cancelled == 1)
     }
 
+    @Test("DailyPrintActivity.calendarWeeks aligns buckets to 7-day columns for Sunday and Monday week starts")
+    func calendarWeeksAlignment() {
+        #expect(DailyPrintActivity.calendarWeeks(from: []).isEmpty)
+
+        var sundayCal = Calendar(identifier: .gregorian)
+        sundayCal.timeZone = TimeZone(secondsFromGMT: 0)!
+        sundayCal.firstWeekday = 1
+
+        var mondayCal = sundayCal
+        mondayCal.firstWeekday = 2
+
+        // 2026-12-01 is a Tuesday (weekday = 3 in Gregorian).
+        let startDay = sundayCal.date(from: DateComponents(year: 2026, month: 12, day: 1))!
+        let buckets: [DailyPrintActivity.Bucket] = (0..<30).map { offset in
+            let day = sundayCal.date(byAdding: .day, value: offset, to: startDay)!
+            return DailyPrintActivity.Bucket(day: day, finished: offset, failed: 0, cancelled: 0)
+        }
+
+        let sundayWeeks = DailyPrintActivity.calendarWeeks(from: buckets, calendar: sundayCal)
+        #expect(sundayWeeks.allSatisfy { $0.count == 7 })
+        #expect(sundayWeeks.first?[0] == nil)
+        #expect(sundayWeeks.first?[1] == nil)
+        #expect(sundayWeeks.first?[2] == buckets.first)
+        #expect(sundayWeeks.flatMap { $0.compactMap { $0 } } == buckets)
+
+        let mondayWeeks = DailyPrintActivity.calendarWeeks(from: buckets, calendar: mondayCal)
+        #expect(mondayWeeks.allSatisfy { $0.count == 7 })
+        #expect(mondayWeeks.first?[0] == nil)
+        #expect(mondayWeeks.first?[1] == buckets.first)
+        #expect(mondayWeeks.flatMap { $0.compactMap { $0 } } == buckets)
+    }
+
+    @Test("DailyPrintActivity all-time range spans full history and monthlyBuckets preserves contiguous totals")
+    func allTimeAndMonthlyBuckets() {
+        #expect(DailyPrintActivity.monthlyBuckets(from: []).isEmpty)
+
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0)!
+        let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 30, hour: 12))!
+        // Earliest valid record is 150 days before 2026-12-30 (2026-08-02); epoch-0 should be ignored.
+        let records = [
+            BambuddyArchiveSlimDTO(status: "completed", completedAt: "1970-01-01T00:00:00Z"),
+            BambuddyArchiveSlimDTO(status: "completed", completedAt: "2026-08-02T10:00:00Z"),
+            BambuddyArchiveSlimDTO(status: "failed", completedAt: "2026-08-15T10:00:00Z"),
+            BambuddyArchiveSlimDTO(status: "cancelled", completedAt: "2026-10-05T10:00:00Z"),
+            BambuddyArchiveSlimDTO(status: "completed", completedAt: "2026-12-30T08:00:00Z"),
+        ]
+        let buckets = DailyPrintActivity.build(from: records, range: .all, now: now, calendar: cal)
+        #expect(buckets.count == 151)
+        #expect(buckets.first?.day == cal.date(from: DateComponents(year: 2026, month: 8, day: 2)))
+        #expect(buckets.last?.day == cal.date(from: DateComponents(year: 2026, month: 12, day: 30)))
+
+        let monthly = DailyPrintActivity.monthlyBuckets(from: buckets, calendar: cal)
+        // Aug, Sep (empty), Oct, Nov (empty), Dec
+        #expect(monthly.count == 5)
+        #expect(monthly[0].finished == 1 && monthly[0].failed == 1 && monthly[0].cancelled == 0)
+        #expect(monthly[1].total == 0)
+        #expect(monthly[2].finished == 0 && monthly[2].failed == 0 && monthly[2].cancelled == 1)
+        #expect(monthly[3].total == 0)
+        #expect(monthly[4].finished == 1 && monthly[4].failed == 0 && monthly[4].cancelled == 0)
+    }
+
     @Test("Server-side Brother QL label flags, request encoding, and job decoding")
     func serverLabelPrintingDTOs() throws {
         let flagsJSON = """

@@ -201,31 +201,44 @@ struct PrintStatsView: View {
     }
 
     private func activityCard(_ buckets: [DailyPrintActivity.Bucket]) -> some View {
-        let series: [ActivityBarSeries] = buckets.flatMap { bucket in
+        let calendar = Calendar.current
+        let useMonthlyBars = range == .all && buckets.count > 90
+        let chartBuckets = useMonthlyBars ? DailyPrintActivity.monthlyBuckets(from: buckets, calendar: calendar) : buckets
+        let barUnit: Calendar.Component = useMonthlyBars ? .month : .day
+        let series: [ActivityBarSeries] = chartBuckets.flatMap { bucket in
             [
                 ActivityBarSeries(day: bucket.day, outcome: "Finished", count: bucket.finished, color: NCColor.statusPrinting),
                 ActivityBarSeries(day: bucket.day, outcome: "Failed", count: bucket.failed, color: NCColor.statusError),
                 ActivityBarSeries(day: bucket.day, outcome: "Cancelled", count: bucket.cancelled, color: NCColor.statusWarning),
             ].filter { $0.count > 0 }
         }
+        let startDay = chartBuckets.first?.day ?? Date()
+        let endDay = chartBuckets.last.flatMap { calendar.date(byAdding: barUnit, value: 1, to: $0.day) } ?? startDay
+        let spansMultipleYears = useMonthlyBars && calendar.component(.year, from: startDay) != calendar.component(.year, from: chartBuckets.last?.day ?? startDay)
+        let xAxisFormat: Date.FormatStyle = if useMonthlyBars && spansMultipleYears {
+            .dateTime.month(.abbreviated).year(.twoDigits)
+        } else if useMonthlyBars {
+            .dateTime.month(.abbreviated)
+        } else {
+            .dateTime.month(.abbreviated).day()
+        }
         return VStack(alignment: .leading, spacing: 10) {
-            Text(range == .all
-                 ? String(localized: "Print activity (last 90 days)", comment: "Statistics activity chart header")
-                 : String(localized: "Print activity", comment: "Statistics activity chart header"))
+            Text(String(localized: "Print activity", comment: "Statistics activity chart header"))
                 .ncFont(size: 13, weight: .semibold, relativeTo: .subheadline)
                 .foregroundStyle(NCColor.textSecondary)
 
             Chart(series) { item in
                 BarMark(
-                    x: .value("Day", item.day, unit: .day),
+                    x: .value("Day", item.day, unit: barUnit),
                     y: .value("Prints", item.count)
                 )
                 .foregroundStyle(item.color)
                 .cornerRadius(2)
             }
+            .chartXScale(domain: startDay...endDay)
             .chartXAxis {
                 AxisMarks(values: .automatic(desiredCount: 4)) {
-                    AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                    AxisValueLabel(format: xAxisFormat)
                         .foregroundStyle(NCColor.textTertiary)
                 }
             }
@@ -248,47 +261,84 @@ struct PrintStatsView: View {
     }
 
     private func activityHeatmap(_ buckets: [DailyPrintActivity.Bucket]) -> some View {
+        let calendar = Calendar.current
+        let weeks = DailyPrintActivity.calendarWeeks(from: buckets, calendar: calendar)
         let maxCount = max(buckets.map(\.total).max() ?? 1, 1)
-        let columns = Array(repeating: GridItem(.flexible(), spacing: 3), count: min(max((buckets.count + 6) / 7, 1), 14))
-        return LazyVGrid(columns: columns, spacing: 3) {
-            ForEach(buckets) { bucket in
-                let intensity = bucket.total == 0 ? 0.0 : Double(bucket.total) / Double(maxCount)
-                RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                    .fill(bucket.total == 0 ? Color.white.opacity(0.06) : NCColor.accent.opacity(0.28 + 0.72 * intensity))
-                    .frame(height: 9)
-                    .accessibilityLabel("\(bucket.day.formatted(date: .abbreviated, time: .omitted)): \(bucket.total) prints")
+        let cellSize: CGFloat = 15
+        let spacing: CGFloat = 3
+        let symbols = calendar.veryShortWeekdaySymbols
+        return HStack(alignment: .top, spacing: 6) {
+            VStack(spacing: spacing) {
+                ForEach(0..<7, id: \.self) { row in
+                    Text(row % 2 == 1 ? symbols[((calendar.firstWeekday - 1) + row) % 7] : "")
+                        .ncFont(size: 9.5, weight: .medium, relativeTo: .caption2)
+                        .foregroundStyle(NCColor.textTertiary)
+                        .frame(width: 12, height: cellSize)
+                }
             }
+            .accessibilityHidden(true)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: spacing) {
+                    ForEach(weeks.indices, id: \.self) { weekIndex in
+                        let week = weeks[weekIndex]
+                        VStack(spacing: spacing) {
+                            ForEach(0..<week.count, id: \.self) { dayIndex in
+                                if let bucket = week[dayIndex] {
+                                    let intensity = bucket.total == 0 ? 0.0 : Double(bucket.total) / Double(maxCount)
+                                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                        .fill(bucket.total == 0 ? Color.white.opacity(0.06) : NCColor.accent.opacity(0.28 + 0.72 * intensity))
+                                        .frame(width: cellSize, height: cellSize)
+                                        .accessibilityLabel("\(bucket.day.formatted(date: .abbreviated, time: .omitted)): \(bucket.total) prints")
+                                } else {
+                                    Color.clear
+                                        .frame(width: cellSize, height: cellSize)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .defaultScrollAnchor(.trailing)
         }
         .padding(.top, 2)
     }
 
     private func bars(_ title: String, _ rows: [(name: String, count: Int)], tint: Color = NCColor.accent) -> some View {
         let displayed = Array(rows.prefix(8))
-        let rowHeight = CGFloat(max(displayed.count, 1)) * 30
-        return VStack(alignment: .leading, spacing: 10) {
+        let maxCount = max(displayed.map(\.count).max() ?? 1, 1)
+        return VStack(alignment: .leading, spacing: 12) {
             Text(title).ncFont(size: 13, weight: .semibold, relativeTo: .subheadline).foregroundStyle(NCColor.textSecondary)
-            Chart(displayed, id: \.name) { row in
-                BarMark(
-                    x: .value("Prints", row.count),
-                    y: .value("Category", row.name)
-                )
-                .foregroundStyle(tint.opacity(0.88))
-                .cornerRadius(4)
-                .annotation(position: .trailing, spacing: 6) {
-                    Text("\(row.count)")
-                        .ncFont(size: 11.5, weight: .medium, relativeTo: .caption2)
-                        .monospacedDigit()
-                        .foregroundStyle(NCColor.textSecondary)
+            VStack(spacing: 10) {
+                ForEach(displayed, id: \.name) { row in
+                    let fraction = CGFloat(row.count) / CGFloat(maxCount)
+                    VStack(alignment: .leading, spacing: 5) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(row.name)
+                                .ncFont(size: 13.5, weight: .medium, relativeTo: .footnote)
+                                .foregroundStyle(NCColor.textPrimary)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                            Spacer(minLength: 8)
+                            Text("\(row.count)")
+                                .ncFont(size: 13, weight: .semibold, relativeTo: .footnote)
+                                .monospacedDigit()
+                                .foregroundStyle(NCColor.textSecondary)
+                        }
+                        GeometryReader { proxy in
+                            ZStack(alignment: .leading) {
+                                Capsule()
+                                    .fill(Color.white.opacity(0.08))
+                                Capsule()
+                                    .fill(tint.opacity(0.88))
+                                    .frame(width: max(proxy.size.width * fraction, 6))
+                            }
+                        }
+                        .frame(height: 7)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
             }
-            .chartXAxis(.hidden)
-            .chartYAxis {
-                AxisMarks(position: .leading) {
-                    AxisValueLabel()
-                        .foregroundStyle(NCColor.textPrimary)
-                }
-            }
-            .frame(height: rowHeight)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
