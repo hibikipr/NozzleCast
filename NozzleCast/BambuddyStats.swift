@@ -76,15 +76,20 @@ nonisolated enum DailyPrintActivity {
         calendar: Calendar = .current
     ) -> [Bucket] {
         guard !records.isEmpty else { return [] }
-        let windowDays = range.days ?? 90
         let today = calendar.startOfDay(for: now)
-        guard let startDay = calendar.date(byAdding: .day, value: -(windowDays - 1), to: today) else { return [] }
+        let minAllowedDay: Date?
+        if let windowDays = range.days {
+            minAllowedDay = calendar.date(byAdding: .day, value: -(windowDays - 1), to: today)
+        } else {
+            minAllowedDay = calendar.date(byAdding: .year, value: -5, to: today)
+        }
+        guard let minAllowedDay else { return [] }
 
         var counts: [Date: (finished: Int, failed: Int, cancelled: Int)] = [:]
         for record in records {
             guard let timestamp = parseTimestamp(record.completedAt ?? record.startedAt ?? record.createdAt) else { continue }
             let day = calendar.startOfDay(for: timestamp)
-            guard day >= startDay && day <= today else { continue }
+            guard day >= minAllowedDay && day <= today else { continue }
             var current = counts[day] ?? (0, 0, 0)
             switch record.status.lowercased() {
             case "completed", "finished", "success":
@@ -100,15 +105,60 @@ nonisolated enum DailyPrintActivity {
         }
 
         guard !counts.isEmpty else { return [] }
+        let startDay = range.days != nil ? minAllowedDay : (counts.keys.min() ?? today)
+        let totalDays = max((calendar.dateComponents([.day], from: startDay, to: today).day ?? 0) + 1, 1)
         var buckets: [Bucket] = []
-        buckets.reserveCapacity(windowDays)
-        for offset in 0..<windowDays {
+        buckets.reserveCapacity(totalDays)
+        for offset in 0..<totalDays {
             if let day = calendar.date(byAdding: .day, value: offset, to: startDay) {
                 let c = counts[day] ?? (0, 0, 0)
                 buckets.append(Bucket(day: day, finished: c.finished, failed: c.failed, cancelled: c.cancelled))
             }
         }
         return buckets
+    }
+
+    static func monthlyBuckets(from buckets: [Bucket], calendar: Calendar = .current) -> [Bucket] {
+        guard let first = buckets.first, let last = buckets.last else { return [] }
+        let firstComponents = calendar.dateComponents([.year, .month], from: first.day)
+        let lastComponents = calendar.dateComponents([.year, .month], from: last.day)
+        guard let startMonth = calendar.date(from: firstComponents),
+              let endMonth = calendar.date(from: lastComponents) else {
+            return []
+        }
+
+        var counts: [Date: (finished: Int, failed: Int, cancelled: Int)] = [:]
+        for bucket in buckets {
+            let comps = calendar.dateComponents([.year, .month], from: bucket.day)
+            guard let monthStart = calendar.date(from: comps) else { continue }
+            var current = counts[monthStart] ?? (0, 0, 0)
+            current.finished += bucket.finished
+            current.failed += bucket.failed
+            current.cancelled += bucket.cancelled
+            counts[monthStart] = current
+        }
+
+        var result: [Bucket] = []
+        var cursor = startMonth
+        while cursor <= endMonth {
+            let c = counts[cursor] ?? (0, 0, 0)
+            result.append(Bucket(day: cursor, finished: c.finished, failed: c.failed, cancelled: c.cancelled))
+            guard let next = calendar.date(byAdding: .month, value: 1, to: cursor), next > cursor else { break }
+            cursor = next
+        }
+        return result
+    }
+
+    static func calendarWeeks(from buckets: [Bucket], calendar: Calendar = .current) -> [[Bucket?]] {
+        guard let first = buckets.first else { return [] }
+        let leadingEmpty = (calendar.component(.weekday, from: first.day) - calendar.firstWeekday + 7) % 7
+        var flat: [Bucket?] = Array(repeating: nil, count: leadingEmpty)
+        flat.append(contentsOf: buckets.map { Optional($0) })
+        let remainder = flat.count % 7
+        if remainder != 0 {
+            flat.append(contentsOf: Array(repeating: nil, count: 7 - remainder))
+        }
+        return stride(from: 0, to: flat.count, by: 7).map { Array(flat[$0..<$0 + 7]) }
     }
 }
 
