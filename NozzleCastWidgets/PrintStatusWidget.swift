@@ -903,6 +903,7 @@ private struct PrintStatusAccessoryInlineView: View {
 struct PrintStatusWidgetEntryView: View {
     var entry: PrintStatusEntry
     @Environment(\.widgetFamily) private var family
+    @Environment(\.showsWidgetContainerBackground) private var showsContainerBackground
 
     var body: some View {
         let ambientTint = entry.snapshots.first?.statusColor ?? WidgetPalette.accent
@@ -910,8 +911,13 @@ struct PrintStatusWidgetEntryView: View {
             if let first = entry.snapshots.first {
                 switch family {
                 case .systemSmall:
-                    PrintStatusSmallView(snapshot: first, cover: entry.covers[first.printerID], now: entry.date)
-                        .widgetURL(first.deepLink)
+                    if !showsContainerBackground {
+                        PrintStatusStandByView(snapshot: first, now: entry.date)
+                            .widgetURL(first.deepLink)
+                    } else {
+                        PrintStatusSmallView(snapshot: first, cover: entry.covers[first.printerID], now: entry.date)
+                            .widgetURL(first.deepLink)
+                    }
                 case .systemLarge:
                     PrintStatusLargeView(snapshots: entry.snapshots, covers: entry.covers, capturedAt: entry.capturedAt, now: entry.date)
                 case .systemExtraLarge:
@@ -951,6 +957,62 @@ struct PrintStatusWidgetEntryView: View {
                 .font(.caption.weight(.semibold))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(WidgetPalette.textSecondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+// MARK: - StandBy small view
+
+private struct PrintStatusStandByView: View {
+    var snapshot: PrintStatusSnapshot
+    var now: Date
+
+    var body: some View {
+        let progress = min(max(snapshot.progress, 0), 1)
+        let color = snapshot.statusColor
+        VStack(spacing: 6) {
+            ZStack {
+                Circle()
+                    .stroke(color.opacity(0.24), lineWidth: 9)
+                Circle()
+                    .trim(from: 0, to: snapshot.isActive ? progress : 1)
+                    .stroke(color, style: StrokeStyle(lineWidth: 9, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                VStack(spacing: 2) {
+                    if snapshot.isActive {
+                        Text("\(Int((progress * 100).rounded()))%")
+                            .font(.system(size: 34, weight: .bold, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundStyle(.white)
+                            .minimumScaleFactor(0.6)
+                        if let end = snapshot.estimatedEndAt, end > now {
+                            Text(end, style: .relative)
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(color)
+                                .lineLimit(1)
+                        }
+                    } else {
+                        Image(systemName: snapshot.issueSeverity != nil ? "exclamationmark.triangle.fill" : "printer.fill")
+                            .font(.system(size: 28, weight: .semibold))
+                            .foregroundStyle(color)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(2)
+
+            HStack(spacing: 4) {
+                if snapshot.issueSeverity != nil {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(color)
+                }
+                Text(snapshot.printerName)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.88))
+                    .lineLimit(1)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

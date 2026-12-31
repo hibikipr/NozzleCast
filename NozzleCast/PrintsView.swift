@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Bambuddy's print queue and print history, with "How did it come out?" on finished prints.
 struct PrintsView: View {
-    enum Segment: Hashable { case queue, history, stats }
+    enum Segment: Hashable { case queue, history, library, stats }
 
     enum HistoryFilter: CaseIterable, Hashable {
         case all, unrated, good, rejected, failed
@@ -67,6 +67,7 @@ struct PrintsView: View {
                         Picker(selection: $segment) {
                             Text("Queue", comment: "Prints tab segment").tag(Segment.queue)
                             Text("History", comment: "Prints tab segment").tag(Segment.history)
+                            Text("Library", comment: "Prints tab segment").tag(Segment.library)
                             Text("Stats", comment: "Prints tab segment: Bambuddy's print statistics").tag(Segment.stats)
                         } label: {
                             EmptyView()
@@ -76,6 +77,8 @@ struct PrintsView: View {
 
                         if segment == .stats {
                             PrintStatsView()
+                        } else if segment == .library {
+                            LibraryView()
                         } else if isFirstLoad {
                             VStack(spacing: 14) {
                                 ProgressView().tint(NCColor.accentLight)
@@ -91,7 +94,7 @@ struct PrintsView: View {
                             switch segment {
                             case .queue: queueContent
                             case .history: historyContent
-                            case .stats: EmptyView()
+                            case .library, .stats: EmptyView()
                             }
                         }
                     }

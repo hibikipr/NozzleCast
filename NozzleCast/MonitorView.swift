@@ -7,6 +7,7 @@ struct MonitorView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.openScanner) private var openScanner
     @State private var showNotifications = false
+    @State private var showWallMode = false
     @State private var unreadCount = 0
     @State private var unreadCountTask: Task<Void, Never>?
     /// Drives the compact (iPhone, folded Duo) push/pop stack.
@@ -158,6 +159,9 @@ struct MonitorView: View {
                 NotificationsView(showsDoneButton: true)
             }
             .preferredColorScheme(appearance.colorScheme)
+        }
+        .fullScreenCover(isPresented: $showWallMode) {
+            WallModeView()
         }
         .task { await loadUnreadCount() }
         // Idle cards recap each printer's last print from the print history; a print that just
@@ -356,6 +360,20 @@ struct MonitorView: View {
                             ? Text("Switch to Bento Command grid", comment: "Accessibility label for Monitor layout toggle")
                             : Text("Switch to Studio Lens cards", comment: "Accessibility label for Monitor layout toggle")
                     )
+
+                    Button {
+                        showWallMode = true
+                    } label: {
+                        Image(systemName: "rectangle.on.rectangle.angled")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(NCColor.textPrimary)
+                            .frame(width: 38, height: 38)
+                            .glassEffect(.regular.interactive(), in: .circle)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Wall Mode", comment: "Accessibility label for Wall Mode kiosk button"))
 
                     Button {
                         showNotifications = true

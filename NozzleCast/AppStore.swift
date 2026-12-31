@@ -70,6 +70,8 @@ final class AppStore: @unchecked Sendable {
         printThumbnailCache.totalCostLimit = 30 * 1024 * 1024
         coverCache.countLimit = 40
         coverCache.totalCostLimit = 20 * 1024 * 1024
+        wireServerLabelPrinter()
+        WatchSyncManager.shared.attach(to: self)
         if config.isConfigured {
             connectionStatus = .connecting
             if autoConnect {
@@ -914,6 +916,7 @@ final class AppStore: @unchecked Sendable {
 
             saveAMSWidgetIfNeeded()
             savePrintStatusWidget()
+            WatchSyncManager.shared.push(snapshot: makeWatchFleetSnapshot())
             NozzleCastSpotlightIndexer.shared.scheduleSync(
                 printers: printers,
                 spools: spools,
@@ -928,6 +931,7 @@ final class AppStore: @unchecked Sendable {
                 || Date().timeIntervalSince(lastRelayAlertDeliveryCheckAt!) >= Self.relayAlertDeliveryTTL {
                 await updateRelayAlertDelivery()
                 await updateRelayControlStatus()
+                await refreshServerLabelPrinterStatus()
             }
             guard !Task.isCancelled else { return }
             if RelayAlertFeed.isActive {
@@ -943,6 +947,54 @@ final class AppStore: @unchecked Sendable {
             let msg = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             AppLog.network.error("Bambuddy refresh failed: \(msg, privacy: .private)")
             connectionStatus = .failed(msg)
+        }
+    }
+
+    private func wireServerLabelPrinter() {
+        labelPrinter.serverPrintAction = { [weak self] spool, tape, lengthMm, onProgress in
+            guard let self, self.isLive, let client = self.client else {
+                throw SimpleLocalizedError(String(localized: "Not connected to your Bambuddy server."))
+            }
+            guard let bbID = self.bambuddyID(spool.id) else {
+                throw SimpleLocalizedError(String(localized: "This spool isn't synced with your server."))
+            }
+            let job = try await client.printServerSpoolLabels(
+                spoolIDs: [bbID],
+                tape: tape,
+                lengthMm: lengthMm,
+                backend: self.inventoryBackend
+            )
+            let deadline = Date().addingTimeInterval(30)
+            var current = job
+            while current.state != "done" && current.state != "failed" && Date() < deadline {
+                let fraction = current.total > 0 ? Double(current.printed) / Double(current.total) : 0.25
+                onProgress(min(max(fraction, 0.1), 0.95))
+                try await Task.sleep(for: .milliseconds(400))
+                current = try await client.labelPrintJob(jobID: current.jobId)
+            }
+            if current.state == "failed" {
+                throw SimpleLocalizedError(current.error ?? String(localized: "Server label printing failed."))
+            }
+            onProgress(1.0)
+        }
+        labelPrinter.serverTestAction = { [weak self] in
+            guard let self, self.isLive, let client = self.client else {
+                throw SimpleLocalizedError(String(localized: "Not connected to your Bambuddy server."))
+            }
+            try await client.testServerLabelPrinter()
+        }
+    }
+
+    func refreshServerLabelPrinterStatus() async {
+        guard isLive, let client else {
+            labelPrinter.updateServerStatus(configured: false, tape: nil)
+            return
+        }
+        if let flags = try? await client.uiFlags() {
+            labelPrinter.updateServerStatus(
+                configured: flags.labelPrinterConfigured ?? false,
+                tape: flags.labelPrinterTape
+            )
         }
     }
 
@@ -974,6 +1026,11 @@ final class AppStore: @unchecked Sendable {
         storageLocations = []
         queueTodoGroups = []
         queueTodoCount = 0
+        libraryFolders = []
+        libraryFiles = []
+        projects = []
+        libraryLoadError = nil
+        archiveSlimRecords = []
         coverFetchFailedJobs = []
         printersWithoutCover = []
         lastGoodStatuses = [:]
@@ -1295,6 +1352,9 @@ final class AppStore: @unchecked Sendable {
             activeTrayID: (state == .printing || state == .paused) ? status?.trayNow.flatMap { $0 == 255 ? nil : $0 } : nil,
             lacksDeveloperMode: lacksDeveloperMode,
             isBambuProvider: dto.provider == nil || dto.provider?.lowercased() == "bambu",
+            speedLevel: status?.speedLevel.flatMap(PrintSpeedLevel.init(rawValue:)),
+            allowSkipParts: status?.allowSkipParts,
+            printableObjectsCount: status?.printableObjectsCount,
             nozzles: nozzles,
             nozzleRack: nozzleRack,
             toolSlots: toolSlots,
@@ -2099,6 +2159,74 @@ final class AppStore: @unchecked Sendable {
         }
     }
 
+    func setPrintSpeed(_ printerID: String, level: PrintSpeedLevel) {
+        guard let idx = printers.firstIndex(where: { $0.id == printerID }) else { return }
+        if printers[idx].lacksDeveloperMode {
+            _ = refuseWithoutDeveloperMode(printerID)
+            return
+        }
+        let previous = printers[idx].speedLevel
+        printers[idx].speedLevel = level
+        if isShowingDemoData { return }
+        guard let client, let bbID = bambuddyID(printerID) else {
+            printers[idx].speedLevel = previous
+            return
+        }
+        Task {
+            do {
+                try await client.setPrintSpeed(printerID: bbID, mode: level.rawValue)
+            } catch {
+                if let currentIdx = self.printers.firstIndex(where: { $0.id == printerID }) {
+                    self.printers[currentIdx].speedLevel = previous
+                }
+                self.actionError = error.localizedDescription
+            }
+        }
+    }
+
+    func fetchPrintableObjects(printerID: String, reload: Bool = false) async throws -> PrintableObjectsSnapshot {
+        if isShowingDemoData {
+            let demoObjects = [
+                PrintableObject(id: 1, name: "Bracket_Left", x: 70, y: 170, skipped: false),
+                PrintableObject(id: 2, name: "Bracket_Right", x: 185, y: 170, skipped: false),
+                PrintableObject(id: 3, name: "Cable_Clip", x: 128, y: 80, skipped: true),
+            ]
+            return PrintableObjectsSnapshot(objects: demoObjects, total: 3, skippedCount: 1, isPrinting: true, bboxAll: [0, 0, 256, 256])
+        }
+        guard let client, let bbID = bambuddyID(printerID) else {
+            throw BambuddyAPIError.invalidResponse
+        }
+        let dto = try await client.printableObjects(printerID: bbID, reload: reload)
+        return PrintableObjectsSnapshot(
+            objects: dto.objects.map { PrintableObject(id: $0.id, name: $0.name, x: $0.x, y: $0.y, skipped: $0.skipped) },
+            total: dto.total,
+            skippedCount: dto.skippedCount,
+            isPrinting: dto.isPrinting ?? true,
+            bboxAll: dto.bboxAll
+        )
+    }
+
+    func fetchTopDownPlateImage(printerID: String) async -> Data? {
+        guard !isShowingDemoData, let client, let bbID = bambuddyID(printerID) else { return nil }
+        if let top = try? await client.coverImageData(printerID: bbID, view: "top"), !top.isEmpty {
+            return top
+        }
+        if let fallback = try? await client.coverImageData(printerID: bbID, view: nil), !fallback.isEmpty {
+            return fallback
+        }
+        return nil
+    }
+
+    func skipObjects(printerID: String, objectIDs: [Int]) async throws -> String? {
+        if isShowingDemoData { return "Skipped \(objectIDs.count) object(s)." }
+        guard let client, let bbID = bambuddyID(printerID) else {
+            throw BambuddyAPIError.invalidResponse
+        }
+        let response = try await client.skipObjects(printerID: bbID, objectIDs: objectIDs)
+        Task { await self.refresh() }
+        return response.message
+    }
+
     func toggleSmartPlug(_ printerID: String) {
         guard let idx = printers.firstIndex(where: { $0.id == printerID }), let plug = printers[idx].smartPlug else { return }
         let newValue = !plug.isOn
@@ -2789,6 +2917,11 @@ final class AppStore: @unchecked Sendable {
     private(set) var queue: [QueuedPrint] = []
     private(set) var queueTodoGroups: [QueueTodoGroup] = []
     private(set) var queueTodoCount: Int = 0
+    private(set) var libraryFolders: [LibraryFolder] = []
+    private(set) var libraryFiles: [LibraryFile] = []
+    private(set) var projects: [BambuddyProject] = []
+    private(set) var isLoadingLibrary = false
+    private(set) var libraryLoadError: String?
     /// Newest first, paged in by `loadMorePrintHistory()`.
     private(set) var printHistory: [PrintRecord] = []
     /// Total records on the server, for knowing when the last page is in.
@@ -2929,6 +3062,7 @@ final class AppStore: @unchecked Sendable {
 
     private(set) var archiveStats: BambuddyArchiveStatsDTO?
     private(set) var failureAnalysis: BambuddyFailureAnalysisDTO?
+    private(set) var archiveSlimRecords: [BambuddyArchiveSlimDTO] = []
     private(set) var statsRange: StatsRange?
     private(set) var isLoadingStats = false
     /// Why the numbers couldn't load: a key without the stats permission, an older server, no connection.
@@ -2943,11 +3077,14 @@ final class AppStore: @unchecked Sendable {
         statsLoadError = nil
         defer { isLoadingStats = false }
         do {
-            let stats = try await client.archiveStats(range: range)
+            async let statsTask = client.archiveStats(range: range)
+            async let slimTask = try? client.archivesSlim(range: range)
+            let stats = try await statsTask
             guard !Task.isCancelled else { return }
             archiveStats = stats
             failureAnalysis = nil
             statsRange = range
+            archiveSlimRecords = await slimTask ?? []
         } catch {
             guard !Self.isCancellation(error) else { return }
             statsLoadError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
@@ -2962,6 +3099,37 @@ final class AppStore: @unchecked Sendable {
     /// Printer names by the id Bambuddy counts prints under, for the "by printer" breakdown.
     var printerNamesByID: [String: String] {
         Dictionary(printers.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    func makeWatchFleetSnapshot() -> WatchFleetSnapshot {
+        let items = printers.map { printer in
+            WatchPrinterSnapshot(
+                id: printer.id,
+                name: printer.name,
+                model: printer.model,
+                stateRaw: printer.state.rawValue,
+                jobName: printer.jobFileName,
+                progress: printer.progress,
+                remainingSeconds: printer.etaMinutesRemaining.map { $0 * 60 },
+                estimatedEndAt: printer.estimatedFinish,
+                layerCurrent: printer.currentLayer,
+                layerTotal: printer.totalLayers,
+                nozzleTemp: printer.nozzle.current,
+                bedTemp: printer.bed.current,
+                chamberLightOn: printer.lightOn,
+                awaitingPlateClear: printer.awaitingPlateClear,
+                hasAlert: printer.needsAttention,
+                alertIsError: printer.alertLevel == .error,
+                canControlPrint: printer.canPauseOrResume,
+                canToggleLight: printer.state != .offline
+            )
+        }
+        return WatchFleetSnapshot(
+            capturedAt: Date(),
+            printers: items,
+            todoCount: queueTodoCount,
+            queuedCount: queue.filter { $0.status == .pending }.count
+        )
     }
 
     func loadMorePrintHistory() async {
@@ -3418,6 +3586,154 @@ final class AppStore: @unchecked Sendable {
         )
         _ = try await client.createQueueItem(body)
         await loadPrints()
+    }
+
+    // MARK: Library & Projects
+
+    private static func mapLibraryFolder(_ dto: BambuddyLibraryFolderDTO) -> LibraryFolder {
+        LibraryFolder(
+            id: dto.id,
+            name: dto.name,
+            parentID: dto.parentId,
+            projectID: dto.projectId,
+            projectName: dto.projectName,
+            isExternal: dto.isExternal ?? false,
+            isReadOnly: dto.externalReadonly ?? false,
+            fileCount: dto.fileCount ?? 0,
+            children: (dto.children ?? []).map(mapLibraryFolder)
+        )
+    }
+
+    private static func mapLibraryFile(_ dto: BambuddyLibraryFileDTO) -> LibraryFile {
+        LibraryFile(
+            id: dto.id,
+            folderID: dto.folderId,
+            filename: dto.filename,
+            fileType: dto.fileType,
+            fileSize: dto.fileSize,
+            printCount: dto.printCount ?? 0,
+            printName: dto.printName,
+            printTimeSeconds: dto.printTimeSeconds,
+            filamentUsedGrams: dto.filamentUsedGrams,
+            slicedForModel: dto.slicedForModel,
+            clearsPlate: dto.clearsPlate ?? false,
+            externalURL: dto.externalUrl,
+            thumbnailPath: dto.thumbnailPath
+        )
+    }
+
+    func loadLibrary(folderID: Int? = nil, projectID: Int? = nil) async {
+        guard isLive, let client else { return }
+        isLoadingLibrary = true
+        libraryLoadError = nil
+        defer { isLoadingLibrary = false }
+        do {
+            async let foldersTask = client.libraryFolders()
+            async let filesTask = client.libraryFiles(folderID: folderID, projectID: projectID)
+            let (folderDTOs, fileDTOs) = try await (foldersTask, filesTask)
+            libraryFolders = folderDTOs.map(Self.mapLibraryFolder)
+            libraryFiles = fileDTOs.map(Self.mapLibraryFile)
+        } catch {
+            libraryLoadError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+
+    func fetchProjectFiles(projectID: Int) async throws -> [LibraryFile] {
+        guard isLive, let client else { return [] }
+        let dtos = try await client.libraryFiles(folderID: nil, projectID: projectID, includeRoot: false)
+        return dtos.map(Self.mapLibraryFile)
+    }
+
+    func loadProjects() async {
+        guard isLive, let client else { return }
+        do {
+            let dtos = try await client.projects()
+            projects = dtos.map { dto in
+                BambuddyProject(
+                    id: dto.id,
+                    name: dto.name,
+                    description: dto.description,
+                    colorHex: dto.color,
+                    status: dto.status,
+                    targetCount: dto.targetCount,
+                    completedCount: dto.completedCount ?? 0,
+                    failedCount: dto.failedCount ?? 0,
+                    queueCount: dto.queueCount ?? 0,
+                    archiveCount: dto.archiveCount ?? 0,
+                    progressPercent: dto.progressPercent,
+                    parentID: dto.parentId,
+                    childCount: dto.childCount ?? 0,
+                    url: dto.url
+                )
+            }
+        } catch {
+            libraryLoadError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+
+    func libraryFilamentRequirements(fileID: Int, plateID: Int? = nil) async throws -> BambuddyFilamentRequirementsDTO {
+        guard isLive, let client else {
+            throw SimpleLocalizedError(String(localized: "Not connected to your server."))
+        }
+        return try await client.libraryFileFilamentRequirements(fileID: fileID, plateID: plateID)
+    }
+
+    func libraryThumbnailData(fileID: Int) async -> Data? {
+        guard isLive, let client else { return nil }
+        return try? await client.libraryFileThumbnailData(fileID: fileID)
+    }
+
+    func enqueueLibraryFile(
+        fileID: Int,
+        printerID: String,
+        amsMapping: [Int]?,
+        plateID: Int?,
+        manualStart: Bool,
+        insertAtTop: Bool,
+        useAms: Bool = true
+    ) async throws {
+        guard isLive, let client else {
+            throw SimpleLocalizedError(String(localized: "Not connected to your server."))
+        }
+        guard let bbPrinterID = bambuddyID(printerID) else {
+            throw SimpleLocalizedError(String(localized: "Selected printer is no longer available."))
+        }
+        let body = BambuddyQueueCreateBody(
+            libraryFileId: fileID,
+            printerId: bbPrinterID,
+            amsMapping: amsMapping,
+            plateId: plateID,
+            manualStart: manualStart,
+            insertAtTop: insertAtTop,
+            useAms: useAms
+        )
+        _ = try await client.createQueueItem(body)
+        await loadPrints()
+    }
+
+    func uploadLibraryFile(data: Data, filename: String, folderID: Int?) async throws -> BambuddyFileUploadDTO {
+        guard isLive, let client else {
+            throw SimpleLocalizedError(String(localized: "Not connected to your server."))
+        }
+        let result = try await client.uploadLibraryFile(data: data, filename: filename, folderID: folderID)
+        await loadLibrary(folderID: folderID)
+        return result
+    }
+
+    func resolveMakerWorldURL(_ url: String) async throws -> BambuddyMakerWorldResolveDTO {
+        guard isLive, let client else {
+            throw SimpleLocalizedError(String(localized: "Not connected to your server."))
+        }
+        return try await client.resolveMakerWorldURL(url)
+    }
+
+    func importMakerWorld(modelID: Int, profileID: Int?, folderID: Int?) async throws -> BambuddyMakerWorldImportDTO {
+        guard isLive, let client else {
+            throw SimpleLocalizedError(String(localized: "Not connected to your server."))
+        }
+        let result = try await client.importMakerWorld(modelID: modelID, profileID: profileID, folderID: folderID)
+        await loadLibrary(folderID: folderID)
+        return result
     }
 
     private struct SimpleLocalizedError: LocalizedError {

@@ -1,13 +1,43 @@
 import SwiftUI
 
-/// Queues a reprint of a past print from Print History using Bambuddy's `POST /api/v1/queue/`
-/// (since `POST /archives/{id}/reprint` was removed and returns 410 Gone), with optional per-slot
-/// AMS mapping pre-filled from the target printer's loaded trays.
+/// Queues a reprint from Print History or a print from the Library using Bambuddy's
+/// `POST /api/v1/queue/` (since `POST /archives/{id}/reprint` was removed and returns 410 Gone),
+/// with optional per-slot AMS mapping pre-filled from the target printer's loaded trays.
 struct ReprintSheet: View {
-    var record: PrintRecord
+    enum Source {
+        case archive(PrintRecord)
+        case library(LibraryFile)
+    }
+
+    var source: Source
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @AppStorage(NCAppearance.storageKey) private var appearance: NCAppearance = .system
+
+    init(record: PrintRecord) {
+        self.source = .archive(record)
+    }
+
+    init(libraryFile: LibraryFile) {
+        self.source = .library(libraryFile)
+    }
+
+    private var record: PrintRecord? {
+        if case .archive(let record) = source { return record }
+        return nil
+    }
+
+    private var libraryFile: LibraryFile? {
+        if case .library(let file) = source { return file }
+        return nil
+    }
+
+    private var canSubmitSource: Bool {
+        switch source {
+        case .archive(let record): record.archiveID != nil
+        case .library: true
+        }
+    }
 
     enum DispatchMode: String, CaseIterable, Identifiable {
         case queueNext
@@ -55,23 +85,46 @@ struct ReprintSheet: View {
             Form {
                 Section {
                     HStack(alignment: .top, spacing: 12) {
-                        PrintThumbnailView(key: "reprint-\(record.id)", size: 56) {
-                            await store.printThumbnail(for: record, maxPixelSize: 168)
-                        }
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(record.name.humanizedJobTitle)
-                                .ncFont(size: 15, weight: .semibold, relativeTo: .headline)
-                                .foregroundStyle(NCColor.textPrimary)
-                                .lineLimit(2)
-                            if let plateID = record.plateID {
-                                Text("Plate \(plateID)", comment: "Reprint sheet: plate number inside a multi-plate 3MF")
-                                    .ncFont(size: 12.5, relativeTo: .caption)
-                                    .foregroundStyle(NCColor.textSecondary)
+                        if let record {
+                            PrintThumbnailView(key: "reprint-\(record.id)", size: 56) {
+                                await store.printThumbnail(for: record, maxPixelSize: 168)
                             }
-                            if let type = record.filamentType, !type.isEmpty {
-                                Text(type)
-                                    .ncFont(size: 12, relativeTo: .caption)
-                                    .foregroundStyle(NCColor.textTertiary)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(record.name.humanizedJobTitle)
+                                    .ncFont(size: 15, weight: .semibold, relativeTo: .headline)
+                                    .foregroundStyle(NCColor.textPrimary)
+                                    .lineLimit(2)
+                                if let plateID = record.plateID {
+                                    Text("Plate \(plateID)", comment: "Reprint sheet: plate number inside a multi-plate 3MF")
+                                        .ncFont(size: 12.5, relativeTo: .caption)
+                                        .foregroundStyle(NCColor.textSecondary)
+                                }
+                                if let type = record.filamentType, !type.isEmpty {
+                                    Text(type)
+                                        .ncFont(size: 12, relativeTo: .caption)
+                                        .foregroundStyle(NCColor.textTertiary)
+                                }
+                            }
+                        } else if let libraryFile {
+                            PrintThumbnailView(key: "lib-\(libraryFile.id)", size: 56) {
+                                (await store.libraryThumbnailData(fileID: libraryFile.id)).flatMap(UIImage.init(data:))
+                            }
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(libraryFile.displayName.humanizedJobTitle)
+                                    .ncFont(size: 15, weight: .semibold, relativeTo: .headline)
+                                    .foregroundStyle(NCColor.textPrimary)
+                                    .lineLimit(2)
+                                if let model = libraryFile.slicedForModel, !model.isEmpty {
+                                    Text(model)
+                                        .ncFont(size: 12.5, relativeTo: .caption)
+                                        .foregroundStyle(NCColor.textSecondary)
+                                }
+                                HStack(spacing: 8) {
+                                    if let dur = libraryFile.formattedDuration { Text(dur) }
+                                    if let grams = libraryFile.formattedGrams { Text(grams) }
+                                }
+                                .ncFont(size: 12, relativeTo: .caption)
+                                .foregroundStyle(NCColor.textTertiary)
                             }
                         }
                     }
@@ -157,14 +210,18 @@ struct ReprintSheet: View {
                             Spacer()
                         }
                     }
-                    .disabled(isSubmitting || selectedPrinterID.isEmpty || record.archiveID == nil)
+                    .disabled(isSubmitting || selectedPrinterID.isEmpty || !canSubmitSource)
                     .listRowBackground(NCColor.accent)
                     .foregroundStyle(NCColor.onAccent)
                 }
             }
             .scrollContentBackground(.hidden)
             .background(NCColor.canvasBackground.ignoresSafeArea())
-            .navigationTitle(Text("Reprint", comment: "Reprint sheet navigation title"))
+            .navigationTitle(
+                libraryFile != nil
+                    ? Text("Print File", comment: "Print library file sheet navigation title")
+                    : Text("Reprint", comment: "Reprint sheet navigation title")
+            )
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -173,8 +230,11 @@ struct ReprintSheet: View {
             }
             .onAppear {
                 if selectedPrinterID.isEmpty {
-                    if let original = record.printerID, store.printers.contains(where: { $0.id == original }) {
+                    if let original = record?.printerID, store.printers.contains(where: { $0.id == original }) {
                         selectedPrinterID = original
+                    } else if let sliced = libraryFile?.slicedForModel?.lowercased(),
+                              let match = store.printers.first(where: { $0.model.lowercased().contains(sliced) || sliced.contains($0.model.lowercased()) }) {
+                        selectedPrinterID = match.id
                     } else {
                         selectedPrinterID = store.printers.first?.id ?? ""
                     }
@@ -252,14 +312,20 @@ struct ReprintSheet: View {
     }
 
     private func loadRequirements() async {
-        guard let archiveID = record.archiveID else {
-            isLoadingRequirements = false
-            return
-        }
         isLoadingRequirements = true
         requirementsError = nil
         do {
-            let dto = try await store.filamentRequirements(archiveID: archiveID, plateID: record.plateID)
+            let dto: BambuddyFilamentRequirementsDTO
+            switch source {
+            case .archive(let record):
+                guard let archiveID = record.archiveID else {
+                    isLoadingRequirements = false
+                    return
+                }
+                dto = try await store.filamentRequirements(archiveID: archiveID, plateID: record.plateID)
+            case .library(let file):
+                dto = try await store.libraryFilamentRequirements(fileID: file.id, plateID: nil)
+            }
             requirements = dto.filaments
             slotSelections = ReprintAMSMatcher.autoMap(requirements: activeRequirements, options: slotOptions)
         } catch {
@@ -269,21 +335,34 @@ struct ReprintSheet: View {
     }
 
     private func submit() async {
-        guard let archiveID = record.archiveID else { return }
         isSubmitting = true
         submitError = nil
         defer { isSubmitting = false }
         let amsMapping = ReprintAMSMatcher.buildAMSMapping(requirements: activeRequirements, selections: slotSelections)
         do {
-            try await store.enqueueReprint(
-                archiveID: archiveID,
-                printerID: selectedPrinterID,
-                plateID: record.plateID,
-                amsMapping: amsMapping,
-                manualStart: mode.manualStart,
-                insertAtTop: mode.insertAtTop,
-                useAms: true
-            )
+            switch source {
+            case .archive(let record):
+                guard let archiveID = record.archiveID else { return }
+                try await store.enqueueReprint(
+                    archiveID: archiveID,
+                    printerID: selectedPrinterID,
+                    plateID: record.plateID,
+                    amsMapping: amsMapping,
+                    manualStart: mode.manualStart,
+                    insertAtTop: mode.insertAtTop,
+                    useAms: true
+                )
+            case .library(let file):
+                try await store.enqueueLibraryFile(
+                    fileID: file.id,
+                    printerID: selectedPrinterID,
+                    amsMapping: amsMapping,
+                    plateID: nil,
+                    manualStart: mode.manualStart,
+                    insertAtTop: mode.insertAtTop,
+                    useAms: true
+                )
+            }
             dismiss()
         } catch {
             submitError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
