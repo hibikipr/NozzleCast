@@ -553,6 +553,116 @@ enum SpoolLocation: Equatable {
     case storage(name: String?)
 }
 
+/// Hierarchical storage location from Bambuddy 1.4+ (e.g. "Garage / Rack 1 / Shelf 2").
+nonisolated struct StorageLocation: Identifiable, Equatable, Sendable {
+    var id: Int
+    var name: String
+    var parentID: Int?
+    var fullPath: String
+    var depth: Int
+    var spoolCount: Int?
+    var maxSpools: Int?
+}
+
+/// Resolves full paths, tree order, and descendant filtering for nested storage locations.
+nonisolated enum StorageLocationHierarchy {
+    static func build(from dtos: [BambuddyLocationDTO]) -> [StorageLocation] {
+        let byID = Dictionary(dtos.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var childrenByParent: [Int?: [BambuddyLocationDTO]] = [:]
+        for dto in dtos {
+            let parent = dto.parentId.flatMap { byID[$0] != nil ? $0 : nil }
+            childrenByParent[parent, default: []].append(dto)
+        }
+        for key in childrenByParent.keys {
+            childrenByParent[key]?.sort {
+                $0.name.localizedStandardCompare($1.name) == .orderedAscending
+            }
+        }
+
+        func resolvedPath(for dto: BambuddyLocationDTO) -> String {
+            if let serverPath = dto.path?.trimmingCharacters(in: .whitespacesAndNewlines), !serverPath.isEmpty {
+                return serverPath
+            }
+            var parts: [String] = []
+            var visited = Set<Int>()
+            var current: BambuddyLocationDTO? = dto
+            while let node = current, visited.insert(node.id).inserted {
+                parts.append(node.name)
+                current = node.parentId.flatMap { byID[$0] }
+            }
+            return parts.reversed().joined(separator: " / ")
+        }
+
+        var ordered: [StorageLocation] = []
+        var visited = Set<Int>()
+
+        func walk(parentID: Int?, depth: Int) {
+            for dto in childrenByParent[parentID] ?? [] {
+                guard visited.insert(dto.id).inserted else { continue }
+                ordered.append(
+                    StorageLocation(
+                        id: dto.id,
+                        name: dto.name,
+                        parentID: dto.parentId.flatMap { byID[$0] != nil ? $0 : nil },
+                        fullPath: resolvedPath(for: dto),
+                        depth: depth,
+                        spoolCount: dto.spoolCount,
+                        maxSpools: dto.maxSpools
+                    )
+                )
+                walk(parentID: dto.id, depth: depth + 1)
+            }
+        }
+
+        walk(parentID: nil, depth: 0)
+        // Safety net for disconnected cycles so no location is ever dropped.
+        for dto in dtos.sorted(by: { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) {
+            guard visited.insert(dto.id).inserted else { continue }
+            ordered.append(
+                StorageLocation(
+                    id: dto.id,
+                    name: dto.name,
+                    parentID: dto.parentId,
+                    fullPath: resolvedPath(for: dto),
+                    depth: 0,
+                    spoolCount: dto.spoolCount,
+                    maxSpools: dto.maxSpools
+                )
+            )
+        }
+        return ordered
+    }
+
+    static func descendantIDs(including rootID: Int, in locations: [StorageLocation]) -> Set<Int> {
+        var childrenByParent: [Int: [Int]] = [:]
+        for location in locations {
+            if let parentID = location.parentID {
+                childrenByParent[parentID, default: []].append(location.id)
+            }
+        }
+        var result = Set<Int>()
+        var stack = [rootID]
+        while let current = stack.popLast() {
+            guard result.insert(current).inserted else { continue }
+            stack.append(contentsOf: childrenByParent[current] ?? [])
+        }
+        return result
+    }
+
+    static func spool(_ spool: Spool, isInLocation rootID: Int, locations: [StorageLocation]) -> Bool {
+        let validIDs = descendantIDs(including: rootID, in: locations)
+        if let locationID = spool.storageLocationID {
+            return validIDs.contains(locationID)
+        }
+        // Fallback for Spoolman free-text locations where Bambuddy could not map a location_id.
+        guard case .storage(let rawName?) = spool.location,
+              let target = locations.first(where: { $0.id == rootID })
+        else { return false }
+        let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name == target.fullPath || name.hasPrefix("\(target.fullPath) / ")
+    }
+}
+
 struct Spool: Identifiable, Equatable {
     let id: String
     /// The raw material string, e.g. "PLA", "PETG-HF", "PC" — Bambuddy accepts any value here,
@@ -573,6 +683,8 @@ struct Spool: Identifiable, Equatable {
     var remainingPercent: Int
     var netWeightGrams: Int
     var location: SpoolLocation
+    /// Bambuddy's numeric location id for nested location filtering (nil when unmapped or in AMS).
+    var storageLocationID: Int? = nil
 
     /// Sub-brand/profile name, e.g. "PLA Basic", "PETG HF" — Bambu's `tray_sub_brands`. Also
     /// doubles as Bambuddy's multi-color marker: a value of "Multicolor" means `extraColorHexes`

@@ -11,6 +11,7 @@ import UserNotifications
 struct NotificationsView: View {
     var showsDoneButton = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @AppStorage(NCAppearance.storageKey) private var appearance: NCAppearance = .system
     @State private var entries: [PushSharedStore.HistoryEntry] = []
     @State private var mutedAlerts: [PushSharedStore.MutedAlert] = []
@@ -52,6 +53,29 @@ struct NotificationsView: View {
                         Text(entry.receivedAt.formatted(.relative(presentation: .named)))
                             .ncFont(size: 11, relativeTo: .caption2)
                             .foregroundStyle(NCColor.textTertiary)
+                        let hmsCodes = HMSCodeLookup.extractCodes(from: "\(entry.title) \(entry.body)")
+                        if !hmsCodes.isEmpty {
+                            FlowLayout(spacing: 8, rowSpacing: 4) {
+                                ForEach(hmsCodes, id: \.self) { code in
+                                    if let url = HMSCodeLookup.wikiURL(forCode: code) {
+                                        Button {
+                                            openURL(url)
+                                        } label: {
+                                            Label(
+                                                hmsCodes.count == 1
+                                                    ? String(localized: "View on Bambu Wiki", comment: "Notification row button opening Bambu HMS wiki page")
+                                                    : String(localized: "Wiki: \(code)", comment: "Notification row button opening specific Bambu HMS wiki page"),
+                                                systemImage: "arrow.up.right.square"
+                                            )
+                                            .ncFont(size: 11.5, weight: .semibold, relativeTo: .caption2)
+                                            .foregroundStyle(NCColor.accentLight)
+                                        }
+                                        .buttonStyle(.borderless)
+                                    }
+                                }
+                            }
+                            .padding(.top, 2)
+                        }
                     }
                 }
                 .padding(.vertical, 2)

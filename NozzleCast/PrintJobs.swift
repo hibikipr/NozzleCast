@@ -143,6 +143,10 @@ struct PrintRecord: Identifiable, Equatable {
     /// The queue job that started this print (Bambuddy 1.4.1+), nil when it wasn't queued or the server
     /// doesn't say.
     var queueJobID: Int? = nil
+    /// Whether Bambuddy recorded a timelapse video for this print run.
+    var hasTimelapse: Bool = false
+    /// 1-indexed plate inside a multi-plate 3MF file (when known).
+    var plateID: Int? = nil
 
     /// How long after finishing a print still asks "How did it come out?" up front. Older
     /// unanswered prints can still be rated (long-press in History), they just don't nag — a
@@ -154,5 +158,129 @@ struct PrintRecord: Identifiable, Equatable {
     var isAwaitingVerdict: Bool {
         guard acceptsVerdict, verdict == nil, let finishedAt else { return false }
         return Date().timeIntervalSince(finishedAt) < Self.verdictPromptWindow
+    }
+}
+
+// MARK: - Queue To Do (Bambuddy 1.4+)
+
+struct QueueTodoJob: Identifiable, Equatable, Sendable {
+    var id: Int
+    var name: String
+    var canStart: Bool
+}
+
+struct QueueTodoFilament: Identifiable, Equatable, Sendable {
+    var type: String
+    var colorHex: String?
+    var colorName: String?
+    var noStock: Bool
+    var nozzle: Int?
+    var isShort: Bool
+    var requiredGrams: Double?
+
+    var id: String { "\(type)|\(colorHex ?? "")|\(nozzle ?? -1)|\(isShort)" }
+}
+
+struct QueueTodoEntry: Identifiable, Equatable, Sendable {
+    enum Kind: Equatable, Sendable {
+        case plateClear
+        case plateChangerEmpty
+        case noSDCard
+        case loadFilament
+        case startStaged
+        case sensorInterlock
+        case powerOnFailed
+        case lastPrintFailed
+        case restoreFile
+        case other(String)
+
+        init(_ raw: String) {
+            switch raw.lowercased() {
+            case "plate_clear": self = .plateClear
+            case "plate_changer_empty": self = .plateChangerEmpty
+            case "no_sd_card": self = .noSDCard
+            case "load_filament": self = .loadFilament
+            case "start_staged": self = .startStaged
+            case "sensor_interlock": self = .sensorInterlock
+            case "power_on_failed": self = .powerOnFailed
+            case "last_print_failed": self = .lastPrintFailed
+            case "restore_file": self = .restoreFile
+            default: self = .other(raw)
+            }
+        }
+
+        var rawKey: String {
+            switch self {
+            case .plateClear: "plate_clear"
+            case .plateChangerEmpty: "plate_changer_empty"
+            case .noSDCard: "no_sd_card"
+            case .loadFilament: "load_filament"
+            case .startStaged: "start_staged"
+            case .sensorInterlock: "sensor_interlock"
+            case .powerOnFailed: "power_on_failed"
+            case .lastPrintFailed: "last_print_failed"
+            case .restoreFile: "restore_file"
+            case .other(let raw): raw
+            }
+        }
+
+        var title: String {
+            switch self {
+            case .plateClear: String(localized: "Clear build plate", comment: "Queue To Do item title")
+            case .plateChangerEmpty: String(localized: "Refill plate changer", comment: "Queue To Do item title")
+            case .noSDCard: String(localized: "Insert SD card", comment: "Queue To Do item title")
+            case .loadFilament: String(localized: "Load filament", comment: "Queue To Do item title")
+            case .startStaged: String(localized: "Start staged job", comment: "Queue To Do item title")
+            case .sensorInterlock: String(localized: "Check printer interlock", comment: "Queue To Do item title")
+            case .powerOnFailed: String(localized: "Smart plug power-on failed", comment: "Queue To Do item title")
+            case .lastPrintFailed: String(localized: "Previous print failed", comment: "Queue To Do item title")
+            case .restoreFile: String(localized: "Restore missing file", comment: "Queue To Do item title")
+            case .other(let raw): raw.replacingOccurrences(of: "_", with: " ").capitalized
+            }
+        }
+
+        var symbol: String {
+            switch self {
+            case .plateClear: "checkmark.square"
+            case .plateChangerEmpty: "square.stack.3d.up"
+            case .noSDCard: "sdcard"
+            case .loadFilament: "circle.dotted"
+            case .startStaged: "hand.raised.fill"
+            case .sensorInterlock: "exclamationmark.shield"
+            case .powerOnFailed: "bolt.slash"
+            case .lastPrintFailed: "exclamationmark.triangle.fill"
+            case .restoreFile: "arrow.uturn.backward.circle"
+            case .other: "wrench.and.screwdriver"
+            }
+        }
+
+        var isWarning: Bool {
+            switch self {
+            case .noSDCard, .sensorInterlock, .powerOnFailed, .lastPrintFailed, .restoreFile: true
+            default: false
+            }
+        }
+    }
+
+    var kind: Kind
+    var jobs: [QueueTodoJob]
+    var filaments: [QueueTodoFilament]
+    var detail: String?
+
+    var id: String {
+        let jobIDs = jobs.map { String($0.id) }.joined(separator: ",")
+        return "\(kind.rawKey)|\(jobIDs)"
+    }
+}
+
+struct QueueTodoGroup: Identifiable, Equatable, Sendable {
+    /// Local printer ID (`bb-<n>`) when pinned to one printer.
+    var printerID: String?
+    var printerName: String
+    var targetModel: String?
+    var entries: [QueueTodoEntry]
+
+    var id: String {
+        printerID ?? "model-\(targetModel ?? printerName)"
     }
 }
