@@ -85,6 +85,9 @@ struct WallModeView: View {
                 Text(context.date, format: .dateTime.hour().minute())
                     .ncFont(size: 28, weight: .bold, relativeTo: .title)
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .fixedSize(horizontal: true, vertical: false)
                     .foregroundStyle(NCColor.textPrimary)
             }
 
@@ -97,11 +100,13 @@ struct WallModeView: View {
                 }
             }
             .ncFont(size: 13.5, weight: .semibold, relativeTo: .subheadline)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
             .glassCard(cornerRadius: 14)
 
-            Spacer()
+            Spacer(minLength: 0)
 
             Button {
                 Task { await store.refreshFromUser() }
