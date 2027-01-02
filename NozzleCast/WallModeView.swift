@@ -87,7 +87,7 @@ struct WallModeView: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    .fixedSize(horizontal: true, vertical: false)
+                    .layoutPriority(1)
                     .foregroundStyle(NCColor.textPrimary)
             }
 
