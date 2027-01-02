@@ -171,19 +171,28 @@ struct RelayControlTests {
             reachable: true,
             actions: [.pause, .resume, .stop, .print],
             printers: [
-                .init(id: "samp1s", name: "Sam P1S", serial: "01P00C591900438", actions: ["pause", "resume", "stop", "print"]),
-                .init(id: "vich2c", name: "Vic H2C", serial: "31B8AP610800367", actions: ["pause", "resume", "stop"]),
+                .init(id: "officep1s", name: "Office P1S", serial: "01P00A391200123", actions: ["pause", "resume", "stop", "print"]),
+                .init(id: "studioh2c", name: "Studio H2C", serial: "0948CA541200999", actions: ["pause", "resume", "stop"]),
+                .init(id: "noactions", name: "Disabled", serial: "000000000000002", actions: []),
                 .init(id: "legacy", name: "Legacy", serial: "000000000000001"),
             ]
         )
-        #expect(status.actions(forPrinterName: "Sam P1S", serial: nil) == [.pause, .resume, .stop, .print])
-        #expect(status.actions(forPrinterName: "Vic H2C", serial: nil) == [.pause, .resume, .stop])
+        #expect(status.actions(forPrinterName: "Office P1S", serial: nil) == [.pause, .resume, .stop, .print])
+        #expect(status.actions(forPrinterName: "Studio H2C", serial: nil) == [.pause, .resume, .stop])
+        #expect(status.actions(forPrinterName: "Disabled", serial: nil).isEmpty)
         #expect(status.actions(forPrinterName: "Legacy", serial: nil) == [.pause, .resume, .stop, .print])
+
+        let defaultRequest = RelayControlClient.PrintRequest(source: .archive, id: 585, plate: 1, amsMapping: [0])
+        #expect(defaultRequest.allowColorMismatch == false)
+        let encodedRequest = try JSONSerialization.jsonObject(with: JSONEncoder().encode(defaultRequest)) as? [String: Any]
+        #expect(encodedRequest?["allowColorMismatch"] as? Bool == false)
+        #expect(encodedRequest?["useAms"] as? Bool == true)
+        #expect(encodedRequest?["timelapse"] as? Bool == true)
 
         let session = makeMockSession()
         MockRelayURLProtocol.handler = { request in
             #expect(request.httpMethod == "POST")
-            #expect(request.url?.absoluteString == "https://relay.example.com/control/samp1s/print")
+            #expect(request.url?.absoluteString == "https://relay.example.com/control/officep1s/print")
             #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
             let body = """
             {"ok":true,"jobId":"job-12345678","state":"running","stage":"downloading"}
@@ -191,8 +200,8 @@ struct RelayControlTests {
             return (HTTPURLResponse(url: request.url!, statusCode: 202, httpVersion: nil, headerFields: nil)!, Data(body.utf8))
         }
         let started = try await RelayControlClient.startPrint(
-            RelayControlClient.PrintRequest(source: .archive, id: 585, plate: 1, amsMapping: [0]),
-            printerName: "Sam P1S",
+            defaultRequest,
+            printerName: "Office P1S",
             configProvider: { Self.relayConfig },
             session: session
         )
@@ -222,7 +231,7 @@ struct RelayControlTests {
         do {
             _ = try await RelayControlClient.startPrint(
                 RelayControlClient.PrintRequest(source: .archive, id: 585, plate: 1, amsMapping: [0]),
-                printerName: "Vic H2C",
+                printerName: "Studio H2C",
                 configProvider: { Self.relayConfig },
                 session: session
             )

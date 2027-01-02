@@ -66,6 +66,7 @@ struct ReprintSheet: View {
     @State private var requirementsError: String?
     @State private var slotSelections: [Int: Int] = [:]
     @State private var singleRelayTrayID: Int?
+    @State private var allowColorMismatch = false
     @State private var mode: DispatchMode = .queueNext
     @State private var isSubmitting = false
     @State private var relayJobStage: String?
@@ -86,6 +87,12 @@ struct ReprintSheet: View {
     private var slotOptions: [ReprintAMSMatcher.SlotOption] {
         guard let selectedPrinter else { return [] }
         return ReprintAMSMatcher.loadedOptions(for: selectedPrinter, spoolsByID: store.spoolsByID)
+    }
+
+    private var effectiveSlotOptions: [ReprintAMSMatcher.SlotOption] {
+        mode == .relayNow
+            ? slotOptions.filter { !(128...135).contains($0.globalID) }
+            : slotOptions
     }
 
     private var activeRequirements: [BambuddyRequiredFilamentDTO] {
@@ -141,7 +148,7 @@ struct ReprintSheet: View {
         case "inspecting": String(localized: "Inspecting file…")
         case "checking": String(localized: "Checking printer…")
         case "printing": String(localized: "Uploading & starting print…")
-        case "completed": String(localized: "Started")
+        case "completed": String(localized: "Print started", comment: "Relay print job status when printer accepted the job")
         default: String(localized: "Starting print…")
         }
     }
@@ -244,6 +251,9 @@ struct ReprintSheet: View {
                             filamentRow(req)
                         }
                     }
+                    if mode == .relayNow {
+                        Toggle(String(localized: "Allow color mismatch", comment: "Reprint sheet toggle for relay prints"), isOn: $allowColorMismatch)
+                    }
                     if let relayValidationError {
                         Label(relayValidationError, systemImage: "exclamationmark.triangle.fill")
                             .ncFont(size: 12, relativeTo: .caption)
@@ -345,9 +355,22 @@ struct ReprintSheet: View {
                 syncDefaultSingleRelayTray()
             }
             .onChange(of: selectedPrinterID) {
-                slotSelections = ReprintAMSMatcher.autoMap(requirements: activeRequirements, options: slotOptions)
                 syncModeForSelectedPrinter()
+                slotSelections = ReprintAMSMatcher.autoMap(requirements: activeRequirements, options: effectiveSlotOptions)
                 syncDefaultSingleRelayTray()
+            }
+            .onChange(of: mode) {
+                if mode == .relayNow {
+                    slotSelections = slotSelections.filter { !(128...135).contains($0.value) }
+                    let used = Set(slotSelections.values)
+                    let availableOptions = effectiveSlotOptions.filter { !used.contains($0.globalID) }
+                    let missingReqs = activeRequirements.filter { slotSelections[$0.slotId] == nil }
+                    let auto = ReprintAMSMatcher.autoMap(requirements: missingReqs, options: availableOptions)
+                    for (slotID, gid) in auto {
+                        slotSelections[slotID] = gid
+                    }
+                    syncDefaultSingleRelayTray()
+                }
             }
             .onDisappear {
                 relayPollTask?.cancel()
@@ -393,8 +416,9 @@ struct ReprintSheet: View {
 
     @ViewBuilder
     private func filamentRow(_ req: BambuddyRequiredFilamentDTO) -> some View {
+        let options = effectiveSlotOptions
         let chosenGlobalID = slotSelections[req.slotId]
-        let chosenOption = chosenGlobalID.flatMap { gid in slotOptions.first { $0.globalID == gid } }
+        let chosenOption = chosenGlobalID.flatMap { gid in options.first { $0.globalID == gid } }
         let isMismatch = chosenOption.map { !ReprintAMSMatcher.sameMaterialFamily($0.material, req.type) } ?? false
 
         VStack(alignment: .leading, spacing: 4) {
@@ -423,12 +447,12 @@ struct ReprintSheet: View {
                         } label: {
                             Label(String(localized: "Auto (Server)", comment: "Reprint AMS picker: let server auto-match"), systemImage: chosenGlobalID == nil ? "checkmark" : "wand.and.stars")
                         }
-                        if !slotOptions.isEmpty {
+                        if !options.isEmpty {
                             Divider()
                         }
                     }
-                    if !slotOptions.isEmpty {
-                        ForEach(slotOptions) { option in
+                    if !options.isEmpty {
+                        ForEach(options) { option in
                             Button {
                                 slotSelections[req.slotId] = option.globalID
                             } label: {
@@ -474,7 +498,7 @@ struct ReprintSheet: View {
                 dto = try await store.libraryFilamentRequirements(fileID: file.id, plateID: nil)
             }
             requirements = dto.filaments
-            slotSelections = ReprintAMSMatcher.autoMap(requirements: activeRequirements, options: slotOptions)
+            slotSelections = ReprintAMSMatcher.autoMap(requirements: activeRequirements, options: effectiveSlotOptions)
         } catch {
             requirementsError = String(localized: "Couldn't read filament slots; your server will match automatically.", comment: "Reprint sheet non-fatal error when filament-requirements fails")
         }
@@ -515,12 +539,15 @@ struct ReprintSheet: View {
                 relayPollTask = nil
             }
             do {
+                let useAms = !(mapping.count == 1 && (mapping[0] == 254 || mapping[0] == 255))
                 var job = try await store.startPrintViaRelay(
                     source: relaySource,
                     id: sourceID,
                     printerID: targetPrinterID,
                     plateID: plateID,
-                    amsMapping: mapping
+                    amsMapping: mapping,
+                    useAms: useAms,
+                    allowColorMismatch: allowColorMismatch
                 )
                 relayJobStage = job.stage
 

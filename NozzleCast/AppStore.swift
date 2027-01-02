@@ -3603,7 +3603,7 @@ final class AppStore: @unchecked Sendable {
         plateID: Int?,
         amsMapping: [Int],
         useAms: Bool = true,
-        allowColorMismatch: Bool = true,
+        allowColorMismatch: Bool = false,
         timelapse: Bool = true
     ) async throws -> RelayControlClient.PrintJob {
         guard let printer = printer(printerID) else {

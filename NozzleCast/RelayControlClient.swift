@@ -26,7 +26,7 @@ nonisolated enum RelayControlClient {
         var plate: Int?
         var amsMapping: [Int]
         var useAms: Bool = true
-        var allowColorMismatch: Bool = true
+        var allowColorMismatch: Bool = false
         var timelapse: Bool = true
     }
 
