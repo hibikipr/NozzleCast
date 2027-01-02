@@ -80,29 +80,59 @@ struct WallModeView: View {
     }
 
     private var topBar: some View {
-        HStack(spacing: 14) {
-            TimelineView(.periodic(from: .now, by: 30)) { context in
-                Text(context.date, format: .dateTime.hour().minute())
-                    .ncFont(size: 28, weight: .bold, relativeTo: .title)
-                    .monospacedDigit()
-                    .foregroundStyle(NCColor.textPrimary)
+        // Wide layouts keep everything on one row; a narrow iPhone portrait
+        // width drops the status pills onto their own row instead of wrapping.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) {
+                clock
+                statusPills
+                Spacer(minLength: 0)
+                topBarButtons
             }
-
-            HStack(spacing: 10) {
-                Label("\(printingCount) printing", systemImage: "cube.fill")
-                    .foregroundStyle(printingCount > 0 ? NCColor.statusPrinting : NCColor.textSecondary)
-                if attentionCount > 0 {
-                    Label("\(attentionCount) attention", systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(NCColor.statusWarning)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 14) {
+                    clock
+                    Spacer(minLength: 0)
+                    topBarButtons
                 }
+                statusPills
             }
-            .ncFont(size: 13.5, weight: .semibold, relativeTo: .subheadline)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .glassCard(cornerRadius: 14)
+        }
+        // Accessibility sizes overflow even the two-row layout, so the top bar stops scaling at xxxLarge.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .padding(.horizontal, 16)
+    }
 
-            Spacer()
+    private var clock: some View {
+        TimelineView(.periodic(from: .now, by: 30)) { context in
+            Text(context.date, format: .dateTime.hour().minute())
+                .ncFont(size: 28, weight: .bold, relativeTo: .title)
+                .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .foregroundStyle(NCColor.textPrimary)
+        }
+    }
 
+    private var statusPills: some View {
+        HStack(spacing: 10) {
+            Label("\(printingCount) printing", systemImage: "cube.fill")
+                .foregroundStyle(printingCount > 0 ? NCColor.statusPrinting : NCColor.textSecondary)
+            if attentionCount > 0 {
+                Label("\(attentionCount) attention", systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(NCColor.statusWarning)
+            }
+        }
+        .ncFont(size: 13.5, weight: .semibold, relativeTo: .subheadline)
+        .lineLimit(1)
+        .fixedSize(horizontal: true, vertical: false)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .glassCard(cornerRadius: 14)
+    }
+
+    private var topBarButtons: some View {
+        HStack(spacing: 14) {
             Button {
                 Task { await store.refreshFromUser() }
                 bumpControlsVisibility()
@@ -124,6 +154,7 @@ struct WallModeView: View {
                     Text("Exit", comment: "Wall mode exit button")
                 }
                 .ncFont(size: 14, weight: .semibold, relativeTo: .subheadline)
+                .lineLimit(1)
                 .foregroundStyle(NCColor.textPrimary)
                 .padding(.horizontal, 14)
                 .frame(height: 40)
@@ -131,7 +162,6 @@ struct WallModeView: View {
             }
             .buttonStyle(.plain)
         }
-        .padding(.horizontal, 16)
     }
 
     private var bottomStrip: some View {
