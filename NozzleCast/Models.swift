@@ -478,6 +478,7 @@ struct Printer: Identifiable, Equatable {
     var isDualNozzle: Bool { nozzles.count > 1 }
     var routesPauseResumeViaRelay: Bool { relayControlActions.contains(.pause) && relayControlActions.contains(.resume) }
     var routesStopViaRelay: Bool { relayControlActions.contains(.stop) }
+    var canPrintViaRelay: Bool { relayControlActions.contains(.print) }
     var canPauseOrResume: Bool { !lacksDeveloperMode || routesPauseResumeViaRelay }
     var canStop: Bool { !lacksDeveloperMode || routesStopViaRelay }
 

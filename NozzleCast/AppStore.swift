@@ -1031,6 +1031,7 @@ final class AppStore: @unchecked Sendable {
         projects = []
         libraryLoadError = nil
         archiveSlimRecords = []
+        archiveFileSizesByID = [:]
         coverFetchFailedJobs = []
         printersWithoutCover = []
         lastGoodStatuses = [:]
@@ -2944,6 +2945,8 @@ final class AppStore: @unchecked Sendable {
 
     var hasMorePrintHistory: Bool { printHistory.count < printHistoryTotal }
 
+    private(set) var archiveFileSizesByID: [Int: Int] = [:]
+
     /// Reloads the queue and the first page of history.
     func loadPrints() async {
         guard !isShowingDemoData, let client, !isLoadingPrints else { return }
@@ -2954,7 +2957,11 @@ final class AppStore: @unchecked Sendable {
             async let firstPage = client.printLog(limit: Self.printHistoryPageSize, offset: 0)
             // Fail-open: older Bambuddy versions and PrintBuddy don't expose /queue/todo.
             async let todoDTO: BambuddyQueueTodoResponseDTO? = try? client.queueTodo()
-            let (queueItems, page, todo) = try await (queueDTOs, firstPage, todoDTO)
+            async let archiveSizes: [Int: Int]? = try? client.archiveFileSizes(limit: 500)
+            let (queueItems, page, todo, sizes) = try await (queueDTOs, firstPage, todoDTO, archiveSizes)
+            if let sizes {
+                archiveFileSizesByID = sizes
+            }
             queue = mapQueue(queueItems)
             if let todo {
                 queueTodoGroups = todo.groups.map(mapQueueTodoGroup)
@@ -3494,7 +3501,8 @@ final class AppStore: @unchecked Sendable {
             acceptsVerdict: false,
             queueJobID: dto.queueItemId,
             hasTimelapse: dto.timelapsePath?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false,
-            plateID: dto.plateId
+            plateID: dto.plateId,
+            hasFile: dto.hasFile ?? dto.fileSize.map { $0 > 0 } ?? dto.archiveId.flatMap { archiveFileSizesByID[$0].map { $0 > 0 } }
         )
     }
 
@@ -3586,6 +3594,38 @@ final class AppStore: @unchecked Sendable {
         )
         _ = try await client.createQueueItem(body)
         await loadPrints()
+    }
+
+    func startPrintViaRelay(
+        source: RelayControlClient.PrintSource,
+        id: Int,
+        printerID: String,
+        plateID: Int?,
+        amsMapping: [Int],
+        useAms: Bool = true,
+        allowColorMismatch: Bool = false,
+        timelapse: Bool = true
+    ) async throws -> RelayControlClient.PrintJob {
+        guard let printer = printer(printerID) else {
+            throw SimpleLocalizedError(String(localized: "Selected printer is no longer available."))
+        }
+        guard printer.canPrintViaRelay else {
+            throw SimpleLocalizedError(String(localized: "Relay print start is not enabled for \(printer.name)."))
+        }
+        let request = RelayControlClient.PrintRequest(
+            source: source,
+            id: id,
+            plate: plateID,
+            amsMapping: amsMapping,
+            useAms: useAms,
+            allowColorMismatch: allowColorMismatch,
+            timelapse: timelapse
+        )
+        return try await RelayControlClient.startPrint(request, printerName: printer.name)
+    }
+
+    func relayPrintJobStatus(jobId: String) async throws -> RelayControlClient.PrintJob {
+        try await RelayControlClient.printJobStatus(jobId: jobId)
     }
 
     // MARK: Library & Projects

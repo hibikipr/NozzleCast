@@ -664,7 +664,7 @@ private struct HistoryRow: View {
 
                     PrintFacts(duration: record.duration, grams: record.filamentGrams, type: record.filamentType, colorHex: record.filamentColorHex)
                     let canWatchTimelapse = record.hasTimelapse && record.archiveID != nil
-                    let canReprint = record.archiveID != nil && store.isLive
+                    let canReprint = record.canReprint && store.isLive
                     if record.queueJobID != nil || canWatchTimelapse || canReprint {
                         FlowLayout(spacing: 12, rowSpacing: 6) {
                             if let queueJobID = record.queueJobID {
@@ -739,7 +739,7 @@ private struct HistoryRow: View {
                     Label(String(localized: "Watch Timelapse", comment: "History context menu: open timelapse player"), systemImage: "film")
                 }
             }
-            if record.archiveID != nil && store.isLive {
+            if record.canReprint && store.isLive {
                 Button { reprintingRecord = record } label: {
                     Label(String(localized: "Reprint…", comment: "History context menu: open reprint sheet"), systemImage: "arrow.clockwise")
                 }

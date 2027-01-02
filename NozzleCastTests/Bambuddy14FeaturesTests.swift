@@ -31,6 +31,41 @@ struct Bambuddy14FeaturesTests {
         #expect(legacyDTO.plateId == nil)
     }
 
+    @Test func decodesFileSizeFieldsAndGatesReprint() throws {
+        let decoder = BambuddyAPIClient.makeDecoder()
+        let entryJSON = """
+        {"id":12,"archive_id":44,"status":"completed","file_size":0,"has_file":false,"created_at":"2026-12-30T12:00:00Z"}
+        """
+        let entry = try decoder.decode(BambuddyPrintLogEntryDTO.self, from: Data(entryJSON.utf8))
+        #expect(entry.fileSize == 0)
+        #expect(entry.hasFile == false)
+
+        let archiveJSON = """
+        {"id":44,"filename":"part.3mf","file_size":123456}
+        """
+        let archive = try decoder.decode(BambuddyArchiveSummaryDTO.self, from: Data(archiveJSON.utf8))
+        #expect(archive.fileSize == 123456)
+
+        let base = PrintRecord(
+            id: "log-1", logID: 1, archiveID: 44, name: "Part",
+            printerID: nil, printerName: nil, outcome: .completed,
+            startedAt: nil, finishedAt: nil, duration: nil,
+            filamentGrams: nil, filamentType: nil, filamentColorHex: nil,
+            cost: nil, failureReason: nil, verdict: nil, acceptsVerdict: false
+        )
+        var missing = base
+        missing.hasFile = false
+        #expect(missing.canReprint == false)
+
+        var present = base
+        present.hasFile = true
+        #expect(present.canReprint == true)
+
+        var unknown = base
+        unknown.hasFile = nil
+        #expect(unknown.canReprint == true)
+    }
+
     // MARK: - Queue To Do decoding
 
     @Test func decodesQueueTodoResponseAndHandlesUnknownKindsGracefully() throws {
