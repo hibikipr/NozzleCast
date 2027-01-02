@@ -162,5 +162,73 @@ struct RelayControlTests {
         let store = AppStore(config: BambuddyConfig(), autoConnect: false)
         store.printers = [printer]
         #expect(store.canControlDrying("bb-1") == false)
+        #expect(printer.canPrintViaRelay == false)
+    }
+
+    @Test func perPrinterActionsAndAsyncPrintJobClientWork() async throws {
+        let status = RelayControlClient.Status(
+            enabled: true,
+            reachable: true,
+            actions: [.pause, .resume, .stop, .print],
+            printers: [
+                .init(id: "samp1s", name: "Sam P1S", serial: "01P00C591900438", actions: ["pause", "resume", "stop", "print"]),
+                .init(id: "vich2c", name: "Vic H2C", serial: "31B8AP610800367", actions: ["pause", "resume", "stop"]),
+                .init(id: "legacy", name: "Legacy", serial: "000000000000001"),
+            ]
+        )
+        #expect(status.actions(forPrinterName: "Sam P1S", serial: nil) == [.pause, .resume, .stop, .print])
+        #expect(status.actions(forPrinterName: "Vic H2C", serial: nil) == [.pause, .resume, .stop])
+        #expect(status.actions(forPrinterName: "Legacy", serial: nil) == [.pause, .resume, .stop, .print])
+
+        let session = makeMockSession()
+        MockRelayURLProtocol.handler = { request in
+            #expect(request.httpMethod == "POST")
+            #expect(request.url?.absoluteString == "https://relay.example.com/control/samp1s/print")
+            #expect(request.value(forHTTPHeaderField: "Content-Type") == "application/json")
+            let body = """
+            {"ok":true,"jobId":"job-12345678","state":"running","stage":"downloading"}
+            """
+            return (HTTPURLResponse(url: request.url!, statusCode: 202, httpVersion: nil, headerFields: nil)!, Data(body.utf8))
+        }
+        let started = try await RelayControlClient.startPrint(
+            RelayControlClient.PrintRequest(source: .archive, id: 585, plate: 1, amsMapping: [0]),
+            printerName: "Sam P1S",
+            configProvider: { Self.relayConfig },
+            session: session
+        )
+        #expect(started.jobId == "job-12345678")
+        #expect(started.isRunning == true)
+
+        MockRelayURLProtocol.handler = { request in
+            #expect(request.httpMethod == "GET")
+            #expect(request.url?.absoluteString == "https://relay.example.com/control/jobs/job-12345678")
+            let body = """
+            {"jobId":"job-12345678","state":"succeeded","stage":"completed","error":null}
+            """
+            return (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data(body.utf8))
+        }
+        let done = try await RelayControlClient.printJobStatus(
+            jobId: "job-12345678",
+            configProvider: { Self.relayConfig },
+            session: session
+        )
+        #expect(done.isSucceeded == true)
+        #expect(done.stage == "completed")
+
+        MockRelayURLProtocol.handler = { request in
+            let body = "{\"error\":\"Print start is not enabled for this printer\"}"
+            return (HTTPURLResponse(url: request.url!, statusCode: 403, httpVersion: nil, headerFields: nil)!, Data(body.utf8))
+        }
+        do {
+            _ = try await RelayControlClient.startPrint(
+                RelayControlClient.PrintRequest(source: .archive, id: 585, plate: 1, amsMapping: [0]),
+                printerName: "Vic H2C",
+                configProvider: { Self.relayConfig },
+                session: session
+            )
+            Issue.record("Expected RelayControlClient.ControlError to be thrown")
+        } catch let error as RelayControlClient.ControlError {
+            #expect(error.message == "Print start is not enabled for this printer")
+        }
     }
 }

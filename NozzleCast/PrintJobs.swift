@@ -147,6 +147,11 @@ struct PrintRecord: Identifiable, Equatable {
     var hasTimelapse: Bool = false
     /// 1-indexed plate inside a multi-plate 3MF file (when known).
     var plateID: Int? = nil
+    /// Whether the backing archive has a downloadable 3MF file (`file_size > 0`), or `nil` when unknown.
+    var hasFile: Bool? = nil
+
+    /// Offers Reprint whenever an archive ID exists and the server hasn't reported the file missing.
+    var canReprint: Bool { archiveID != nil && hasFile != false }
 
     /// How long after finishing a print still asks "How did it come out?" up front. Older
     /// unanswered prints can still be rated (long-press in History), they just don't nag — a

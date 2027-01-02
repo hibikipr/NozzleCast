@@ -83,6 +83,7 @@ nonisolated struct BambuddyArchiveSummaryDTO: Codable, Sendable {
     var filename: String?
     var printName: String?
     var thumbnailPath: String?
+    var fileSize: Int?
 }
 
 nonisolated struct BambuddyNozzleRackSlotDTO: Codable, Sendable {
@@ -768,6 +769,9 @@ nonisolated struct BambuddyPrintLogEntryDTO: Codable, Sendable {
     /// The queue job that started this print (Bambuddy 1.4.1+); nil for a print started elsewhere and
     /// absent on older servers and PrintBuddy.
     var queueItemId: Int?
+    /// Optional archive file size / presence metadata when reported by the server.
+    var fileSize: Int?
+    var hasFile: Bool?
     var createdAt: String
 }
 
@@ -1584,6 +1588,21 @@ nonisolated struct BambuddyAPIClient: Sendable {
             URLQueryItem(name: "printer_id", value: String(printerID)),
             URLQueryItem(name: "limit", value: String(limit)),
         ])
+    }
+
+    /// Maps archive IDs to their reported 3MF `file_size` so Print History hides Reprint when an archive has no file.
+    func archiveFileSizes(limit: Int = 500) async throws -> [Int: Int] {
+        let archives: [BambuddyArchiveSummaryDTO] = try await get("/api/v1/archives/", query: [
+            URLQueryItem(name: "limit", value: String(limit)),
+        ])
+        var map: [Int: Int] = [:]
+        map.reserveCapacity(archives.count)
+        for archive in archives {
+            if let size = archive.fileSize {
+                map[archive.id] = size
+            }
+        }
+        return map
     }
 
     func archiveThumbnailData(archiveID: Int) async throws -> Data {
