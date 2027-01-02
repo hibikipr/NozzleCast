@@ -272,47 +272,7 @@ struct PrintStatsView: View {
     }
 
     private func activityHeatmap(_ buckets: [DailyPrintActivity.Bucket]) -> some View {
-        let calendar = Calendar.current
-        let weeks = DailyPrintActivity.calendarWeeks(from: buckets, calendar: calendar)
-        let maxCount = max(buckets.map(\.total).max() ?? 1, 1)
-        let cellSize: CGFloat = 15
-        let spacing: CGFloat = 3
-        let symbols = calendar.veryShortWeekdaySymbols
-        return HStack(alignment: .top, spacing: 6) {
-            VStack(spacing: spacing) {
-                ForEach(0..<7, id: \.self) { row in
-                    Text(row % 2 == 1 ? symbols[((calendar.firstWeekday - 1) + row) % 7] : "")
-                        .ncFont(size: 9.5, weight: .medium, relativeTo: .caption2)
-                        .foregroundStyle(NCColor.textTertiary)
-                        .frame(width: 12, height: cellSize)
-                }
-            }
-            .accessibilityHidden(true)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: spacing) {
-                    ForEach(weeks.indices, id: \.self) { weekIndex in
-                        let week = weeks[weekIndex]
-                        VStack(spacing: spacing) {
-                            ForEach(0..<week.count, id: \.self) { dayIndex in
-                                if let bucket = week[dayIndex] {
-                                    let intensity = bucket.total == 0 ? 0.0 : Double(bucket.total) / Double(maxCount)
-                                    RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                        .fill(bucket.total == 0 ? Color.white.opacity(0.06) : NCColor.accent.opacity(0.28 + 0.72 * intensity))
-                                        .frame(width: cellSize, height: cellSize)
-                                        .accessibilityLabel("\(bucket.day.formatted(date: .abbreviated, time: .omitted)): \(bucket.total) prints")
-                                } else {
-                                    Color.clear
-                                        .frame(width: cellSize, height: cellSize)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            .defaultScrollAnchor(.trailing)
-        }
-        .padding(.top, 2)
+        ActivityHeatmap(buckets: buckets)
     }
 
     private func bars(_ title: String, _ rows: [(name: String, count: Int)], tint: Color = NCColor.accent) -> some View {
@@ -412,5 +372,108 @@ struct PrintStatsView: View {
         }
         return Measurement(value: grams, unit: UnitMass.grams)
             .formatted(.measurement(width: .abbreviated, usage: .asProvided, numberFormatStyle: .number.precision(.fractionLength(0))))
+    }
+}
+
+
+/// Weekday-by-week grid of print counts. It always fits the card width (cells shrink for long ranges, so it never
+/// scrolls sideways) and labels the columns with month names.
+private struct ActivityHeatmap: View {
+    let buckets: [DailyPrintActivity.Bucket]
+    @State private var width: CGFloat = 0
+
+    private let labelWidth: CGFloat = 18
+    private let labelGap: CGFloat = 6
+    private let maxCell: CGFloat = 22
+
+    var body: some View {
+        let calendar = Calendar.current
+        let weeks = DailyPrintActivity.calendarWeeks(from: buckets, calendar: calendar)
+        let maxCount = max(buckets.map(\.total).max() ?? 1, 1)
+        let gridWidth = max((width > 0 ? width : 300) - labelWidth - labelGap, 1)
+        let count = max(weeks.count, 1)
+        let spacing: CGFloat = gridWidth / CGFloat(count) < 9 ? 1.5 : 3
+        let cell = min(max((gridWidth - spacing * CGFloat(count - 1)) / CGFloat(count), 2), maxCell)
+        let pitch = cell + spacing
+        let symbols = calendar.veryShortWeekdaySymbols
+        let labels = monthLabels(weeks, calendar: calendar, pitch: pitch, gridWidth: gridWidth)
+        return VStack(alignment: .leading, spacing: 4) {
+            ZStack(alignment: .topLeading) {
+                ForEach(labels, id: \.column) { label in
+                    Text(label.text)
+                        .ncFont(size: 9.5, weight: .medium, relativeTo: .caption2)
+                        .foregroundStyle(NCColor.textTertiary)
+                        .fixedSize()
+                        .offset(x: CGFloat(label.column) * pitch)
+                }
+            }
+            .padding(.leading, labelWidth + labelGap)
+            .frame(maxWidth: .infinity, minHeight: 12, alignment: .topLeading)
+            .accessibilityHidden(true)
+
+            HStack(alignment: .top, spacing: labelGap) {
+                VStack(spacing: spacing) {
+                    ForEach(0..<7, id: \.self) { row in
+                        Text(row % 2 == 1 ? symbols[((calendar.firstWeekday - 1) + row) % 7] : "")
+                            .ncFont(size: 9.5, weight: .medium, relativeTo: .caption2)
+                            .foregroundStyle(NCColor.textTertiary)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .frame(width: labelWidth, height: cell, alignment: .leading)
+                    }
+                }
+                .accessibilityHidden(true)
+
+                HStack(alignment: .top, spacing: spacing) {
+                    ForEach(weeks.indices, id: \.self) { weekIndex in
+                        let week = weeks[weekIndex]
+                        VStack(spacing: spacing) {
+                            ForEach(0..<week.count, id: \.self) { dayIndex in
+                                if let bucket = week[dayIndex] {
+                                    let intensity = bucket.total == 0 ? 0.0 : Double(bucket.total) / Double(maxCount)
+                                    RoundedRectangle(cornerRadius: min(3, cell / 4), style: .continuous)
+                                        .fill(bucket.total == 0 ? Color.white.opacity(0.06) : NCColor.accent.opacity(0.28 + 0.72 * intensity))
+                                        .frame(width: cell, height: cell)
+                                        .accessibilityLabel("\(bucket.day.formatted(date: .abbreviated, time: .omitted)): \(bucket.total) prints")
+                                } else {
+                                    Color.clear.frame(width: cell, height: cell)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 2)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+    }
+
+    private struct MonthLabel {
+        var column: Int
+        var text: String
+    }
+
+    /// One label where a new month starts, skipping any that would overlap the previous label or run past the edge.
+    private func monthLabels(_ weeks: [[DailyPrintActivity.Bucket?]], calendar: Calendar, pitch: CGFloat, gridWidth: CGFloat) -> [MonthLabel] {
+        let days = weeks.compactMap { $0.compactMap { $0 }.first?.day }
+        guard let first = days.first, let last = days.last else { return [] }
+        let multiYear = calendar.component(.year, from: first) != calendar.component(.year, from: last)
+        let style: Date.FormatStyle = multiYear ? .dateTime.month(.abbreviated).year(.twoDigits) : .dateTime.month(.abbreviated)
+        let textWidth: CGFloat = multiYear ? 44 : 30
+        var result: [MonthLabel] = []
+        var lastMonth: Int?
+        var lastEnd: CGFloat = -.infinity
+        for (index, week) in weeks.enumerated() {
+            guard let day = week.compactMap({ $0 }).first?.day else { continue }
+            let month = calendar.component(.month, from: day)
+            guard month != lastMonth else { continue }
+            lastMonth = month
+            let x = CGFloat(index) * pitch
+            guard x >= lastEnd, x + textWidth <= gridWidth + 8 else { continue }
+            result.append(MonthLabel(column: index, text: day.formatted(style)))
+            lastEnd = x + textWidth + 4
+        }
+        return result
     }
 }
