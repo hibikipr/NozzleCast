@@ -98,6 +98,8 @@ struct WallModeView: View {
                 statusPills
             }
         }
+        // Accessibility sizes overflow even the two-row layout, so the top bar stops scaling at xxxLarge.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .padding(.horizontal, 16)
     }
 
