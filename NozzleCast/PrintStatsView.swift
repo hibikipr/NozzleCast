@@ -56,9 +56,9 @@ struct PrintStatsView: View {
             }
             .padding(.horizontal, 16)
 
-            outcomeCard(stats)
-
             let dailyBuckets = DailyPrintActivity.build(from: store.archiveSlimRecords, range: range)
+            outcomeCard(stats, buckets: dailyBuckets)
+
             if !dailyBuckets.isEmpty {
                 activityCard(dailyBuckets)
             }
@@ -108,11 +108,22 @@ struct PrintStatsView: View {
         var id: String { label }
     }
 
-    private func outcomeCard(_ stats: BambuddyArchiveStatsDTO) -> some View {
-        let cancelled = stats.cancelledPrints ?? 0
+    private func outcomeCard(_ stats: BambuddyArchiveStatsDTO, buckets: [DailyPrintActivity.Bucket]) -> some View {
+        var finished = stats.successfulPrints
+        var failed = stats.failedPrints
+        var cancelled = stats.cancelledPrints ?? 0
+        // Bambuddy counts "aborted" prints as failed, but the activity bars file them under cancelled.
+        // When the print records cover the whole range (same total as the server), use their split so the
+        // donut and the bars agree. Otherwise keep the server's numbers.
+        let recordTotal = buckets.reduce(0) { $0 + $1.total }
+        if recordTotal > 0, recordTotal == stats.totalPrints {
+            finished = buckets.reduce(0) { $0 + $1.finished }
+            failed = buckets.reduce(0) { $0 + $1.failed }
+            cancelled = buckets.reduce(0) { $0 + $1.cancelled }
+        }
         let slices: [OutcomeSlice] = [
-            OutcomeSlice(label: String(localized: "Finished", comment: "Statistics outcome"), count: stats.successfulPrints, color: NCColor.statusPrinting),
-            OutcomeSlice(label: String(localized: "Failed", comment: "Statistics outcome"), count: stats.failedPrints, color: NCColor.statusError),
+            OutcomeSlice(label: String(localized: "Finished", comment: "Statistics outcome"), count: finished, color: NCColor.statusPrinting),
+            OutcomeSlice(label: String(localized: "Failed", comment: "Statistics outcome"), count: failed, color: NCColor.statusError),
             OutcomeSlice(label: String(localized: "Cancelled", comment: "Statistics outcome"), count: cancelled, color: NCColor.statusWarning),
         ]
         let nonZero = slices.filter { $0.count > 0 }
